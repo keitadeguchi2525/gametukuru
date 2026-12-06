@@ -229,7 +229,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.53';
+const VERSION='v9.54';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -730,7 +730,7 @@ function abEnd(r){const sk=k=>G.skills.includes(k);let res,cls='out',add=0;
   if(r==='hr'){res=b1+b2+b3===3?'満塁ホームラン！！':'ホームラン！！';cls='hr';add=1+b1+b2+b3;M.hr++;M.h++}
   else if(r==='2b'){res='ツーベースヒット！';cls='hit';add=b3+b2+(b1?ch(.45+G.st.speed/400):0)+later(.25);M.h++}
   else if(r==='1b'){res='ヒット！';cls='hit';add=b3+(b2?ch(.55+.1*skLv(G.skills,'steal')):0)+later(.12);M.h++}
-  else if(r==='bb'){res='フォアボール';cls='hit';add=(b1&&b2&&b3?1:0)+later(.06)}
+  else if(r==='bb'){res=takeHbp()?'デッドボール':'フォアボール';cls='hit';add=(b1&&b2&&b3?1:0)+later(.06)}
   else if(r==='k')res='三振……';
   else{res=pick(['セカンドゴロ……','センターフライ……','ショートライナー……','レフトフライ……']);
     if(b3&&st.outs<2&&/フライ/.test(res)&&Math.random()<.55){res=res.replace('……','！ 犠牲フライ！');cls='hit';add=1}}
@@ -856,7 +856,7 @@ function pPAEnd(r){const b=M.base,i=M.cur-1;let sc=0;M.bi++;M.cnt={b:0,s:0};
     else if(r==='2b'){sc=b[1]+b[2];const r1=b[0];b.fill(0);b[1]=1;if(r1){if(Math.random()<.45)sc++;else b[2]=1}}
     else{sc=b[2];const r2=b[1],r1=b[0];b.fill(0);b[0]=1;if(r2){if(Math.random()<.55)sc++;else b[2]=1}if(r1)b[1]=1}}
   M.op[i]+=sc;if(sc)sfx('fail');
-  const msg={k:'三振！',out:'打ち取った！',bb:'フォアボール……','1b':'ヒットを打たれた','2b':'ツーベースを打たれた',hr:'ホームランを打たれた……'}[r]+(sc?`（${sc}点）`:'');
+  const msg={k:'三振！',out:'打ち取った！',bb:takeHbp()?'デッドボール……':'フォアボール……','1b':'ヒットを打たれた','2b':'ツーベースを打たれた',hr:'ホームランを打たれた……'}[r]+(sc?`（${sc}点）`:'');
   toast(msg);
   if(M.out>=3){M.ii++;if(M.ii<M.inns.length)setTimeout(()=>pInningEnd(),300);else setTimeout(finish,300);return}
   pBatter()}
@@ -1063,6 +1063,7 @@ function contact(bt,q,tf,pw,defs,ext={}){const s=bt.st,sk=k=>bt.skills.includes(
   const fp=fieldPlay(bt,ball,defs);return {kind:'inplay',...fp,sk:fp.hit==='2b'&&L('powerhit')?(L('powerhit')>1?'hrking':'powerhit'):fp.hit==='1b'&&L('avg')&&Math.random()<.5?(L('avg')>1?'hitmc':'avg'):fp.hit!=='out'?sk2():null}}
 // CPUの打者（自分が投げるとき）
 function cpuSwing(bt,p,cnt,defs){const z=inZone(p),pm=p.pp,sw=Math.random()<(z?.78:.28)+(cnt.s>=2?.12:0)+(pm&&p.t!=='st'&&!z?(pm.brk-40)/400:0);   // 変化球がいいとボール球を振らせやすい
+  if(hbpAt(bt,p))return {swing:false,kind:'ball',hbp:true};   // 体に当たる球は振らない→デッドボール
   if(!sw)return {swing:false,kind:z?'strike':'ball'};
   const edge=Math.max(Math.abs(p.x),Math.abs(p.y)),hitP=.5+bt.st.meet/250-(edge>.7?.12:0)-(z?0:.3)-(p.t==='st'?0:.06);
     // 投手の能力（v9）：球速・ノビはストレート、変化球の能力は変化球、追い込んだら奪三振、ランナーがいたらピンチ◯
@@ -1072,7 +1073,7 @@ function cpuSwing(bt,p,cnt,defs){const z=inZone(p),pm=p.pp,sw=Math.random()<(z?.
   if(pm&&r.kind==='inplay'&&r.hit==='out')r.psk=pm.pinch&&p.runners?(pm.pinch>1?'hikeshi':'pinch'):pm.heavy&&Math.random()<.5?(pm.heavy>1?'namari':'heavy'):null;
   return {swing:true,...r}}
 // 凡打の文字は1回だけ決めて r.txt に覚えておく（毎フレーム選び直すと文字がパラパラ切り替わってしまうため。v5.1で修正）
-const resTxt=r=>r.kind==='inplay'&&r.txt?r.txt:r.kind==='ball'?'ボール':r.kind==='strike'?(r.swing?'空振り！':'見逃しストライク'):r.kind==='foul'?'ファウル':
+const resTxt=r=>r.hbp?'デッドボール！':r.kind==='inplay'&&r.txt?r.txt:r.kind==='ball'?'ボール':r.kind==='strike'?(r.swing?'空振り！':'見逃しストライク'):r.kind==='foul'?'ファウル':
   r.hit==='out'?(r.txt||(r.txt=pick(['センターフライ','ショートゴロ','セカンドライナー','レフトフライ']))):
   ({hr:'ホームラン！！','2b':'ツーベース！','1b':'ヒット！'})[r.hit];
 
@@ -1469,7 +1470,7 @@ function actionPitch(cv,bt,p,done,opt={}){const g=cv.getContext('2d'),dpr=Math.m
     const fl=p.t==='kn'?k*(1-k)*4:0,sd=(p.x*7+p.y*13)%6;   // ナックル：途中でゆらゆら
     return {x:rel.x+(px(tx)-rel.x)*e+bx*hw*b3+fl*Math.sin(k*19+sd)*hw*.14,y:rel.y+(py(ty)-rel.y)*e+by*hh*b3+fl*Math.cos(k*15+sd)*hh*.1,r:2+10*e,k}};
   function judge(){const t=(swingAt??performance.now())/1000-t0/1000;
-    if(swingAt===null)return {swing:false,kind:inZone(p)?'strike':'ball'};
+    if(swingAt===null)return hbpAt(bt,p)?{swing:false,kind:'ball',hbp:true}:{swing:false,kind:inZone(p)?'strike':'ball'};
     const dt=t-dur;if(Math.abs(dt)>WIN)return {swing:true,kind:'strike',miss:true,dt};
     const cm=czm(),csk=czk(),dx=(p.x-CUR.x)/(rx*cm),dy=(p.y-CUR.y)/(ry*cm),d=Math.sqrt(dx*dx+dy*dy);
     if(d>1){const pk=opt.pk||{};return {swing:true,kind:'strike',miss:true,dt,far:true,psk:pk.kplus&&pk.s>=2?(pk.kplus>1?'kking':'kplus'):pk.nobi&&p.t==='st'?(pk.nobi>1?'unari':'nobi'):null}}
@@ -1539,7 +1540,7 @@ function actionPitch(cv,bt,p,done,opt={}){const g=cv.getContext('2d'),dpr=Math.m
     // 見るだけのとき：opt.res（CPU打者の結果）があれば、球が届いたところで打球まで見せる
     if(opt.watch){if(opt.res&&!res&&t>=dur){res=opt.res;res.t0=now;if(!res.play)skCut(res,true);showUntil=now+(res.play?(res.play.dur+.8)*1000:0)+(opt.show??1100)}
       if(res?now>=showUntil:t>dur+.6){stop();done(null);return}raf=requestAnimationFrame(loop);return}
-    if(!res&&(swingAt!==null||t>dur+WIN+.02)){res=judge();res.t0=now;showUntil=now+(res.play?(res.play.dur+.8)*1000:0)+(opt.show??1100);res.play?sfx('bat'):(sfx(res.kind==='ball'?'click':'fail'),skCut(res))}   // 前に飛んだときは打った音だけ。ヒット/アウトの音は結果が決まった瞬間に（v7.2）
+    if(!res&&(swingAt!==null||t>dur+WIN+.02)){res=judge();res.t0=now;showUntil=now+(res.play?(res.play.dur+.8)*1000:0)+(opt.show??1100);res.play?sfx('bat'):(sfx(res.hbp?'fail':res.kind==='ball'?'click':'fail'),skCut(res))}   // 前に飛んだときは打った音だけ。ヒット/アウトの音は結果が決まった瞬間に（v7.2）
     if(res&&now>=showUntil){stop();done(res);return}
     raf=requestAnimationFrame(loop)}
   const mv=(x,y)=>{CUR.x=clamp(x,-1.6,1.6);CUR.y=clamp(y,-1.6,1.6)};
@@ -1558,7 +1559,12 @@ function actionPitch(cv,bt,p,done,opt={}){const g=cv.getContext('2d'),dpr=Math.m
   function stop(){if(fin)return;fin=true;cancelAnimationFrame(raf);cv.removeEventListener('pointerdown',onDown);cv.removeEventListener('pointermove',onMove);cv.removeEventListener('pointerup',onUp);cv.removeEventListener('pointercancel',onCancel);removeEventListener('keydown',onKey)}
   sfx('ev');raf=requestAnimationFrame(loop);return stop}
 // カウント（B・S）を進める。戻り値：打席が終わったら 'k','bb','1b','2b','hr','out'、続くなら null
-function countStep(c,r){if(r.kind==='ball'){c.b++;return c.b>=4?'bb':null}
+// v9.54：デッドボール（r.hbp）は一球で出塁。'bb'（フォアボール）と同じ扱いにして、表示だけ takeHbp() で分ける
+let LAST_HBP=false;const takeHbp=()=>{const v=LAST_HBP;LAST_HBP=false;return v};
+// 体に当たる位置か：打者の体に近いがわのゾーンの外（横1.3より外）、高さは頭からひざまで
+const hbpAt=(bt,p)=>(p.x*(batsOf(bt)==='L'?-1:1))<-1.3&&p.y>-1.9&&p.y<1.6;
+function countStep(c,r){if(r.hbp){c.hbp=1;LAST_HBP=true;return 'bb'}
+  if(r.kind==='ball'){c.b++;return c.b>=4?'bb':null}
   if(r.kind==='strike'){c.s++;return c.s>=3?'k':null}
   if(r.kind==='foul'){if(c.s<2)c.s++;c.f=(c.f||0)+1;return c.f>=8?'out':null}
   return r.hit}
@@ -1647,7 +1653,7 @@ function doPA(E,bonus,key,forced){const S=E.S,sd=S.sd,T=E.T[sd].players,i=S.idx[
       if(r1>=0){if(b[2]<0&&Math.random()<spd(r1)/250)b[2]=r1;else b[1]=r1}
       if(bt.skills.includes('steal')&&b[1]<0&&Math.random()<(skLv(bt.skills,'steal')>1?.6:.35)){b[1]=i;b[0]=-1}}}
   bx[3]+=sc;S.line[sd][S.line[sd].length-1]+=sc;
-  const nm={'k':'三振','bb':'フォアボール','out':'アウト','1b':'ヒット','ih':'内野安打','2b':'ツーベース','hr':'ホームラン！'}[r];
+  const nm={'k':'三振','bb':takeHbp()?'デッドボール':'フォアボール','out':'アウト','1b':'ヒット','ih':'内野安打','2b':'ツーベース','hr':'ホームラン！'}[r];
   if(key)glog(S,`${half(S)} 勝負の打席：${bt.name} → ${nm}${sc?`（${sc}点）`:''}`);
   else if(r==='hr')glog(S,`${half(S)} ${bt.name}の${sc>1?sc+'ラン':'ソロ'}ホームラン！`);
   else if(sc)glog(S,`${half(S)} ${bt.name}の${nm}で${sc}点`);
@@ -1789,7 +1795,7 @@ function hostPitch(p){const g=GM;if(!g||!g.host)return;const S=g.S,pd=S.pend;if(
   sendState();if(!g.anim)gameScreen()}
 // ホスト：1球の結果が決まった
 function hostSwing(r,no){const g=GM;if(!g||!g.host)return;const S=g.S,pd=S.pend;if(!pd||pd.ph!=='swing'||no!==pd.no)return;
-  const res={swing:!!r.swing,kind:['ball','strike','foul','inplay'].includes(r.kind)?r.kind:'strike',hit:['1b','2b','hr','out'].includes(r.hit)?r.hit:'out',txt:r.txt?String(r.txt).slice(0,20):''};
+  const res={...(r.hbp&&r.kind==='ball'?{hbp:true}:{}),swing:!!r.swing,kind:['ball','strike','foul','inplay'].includes(r.kind)?r.kind:'strike',hit:['1b','2b','hr','out'].includes(r.hit)?r.hit:'out',txt:r.txt?String(r.txt).slice(0,20):''};
   // v9.33：投げた側も打球を見られるように、1球ぶん（球・結果・打球の動き）を S.lp に入れて送る（オンライン対戦のみ）
   if(!g.cpu){let play=null;try{if(r.play&&typeof r.play==='object'&&res.kind==='inplay'&&JSON.stringify(r.play).length<8000)play=JSON.parse(JSON.stringify(r.play))}catch(e){}
     S.lp={k:pd.id+'-'+pd.no,bat:pd.bat,i:pd.i,pitch:pd.pitch,res:{...res,play,sk:SKILLS[r.sk]?r.sk:null,psk:SKILLS[r.psk]?r.psk:null,...(SKILLS[r.dsk]?{dsk:r.dsk,dlook:cleanLook(r.dlook)}:{})}}}
@@ -1976,7 +1982,7 @@ function prThrow(p){const ps=prCpuTeam().players,bt=ps[PR.cpuI%9],cv=$('#ppc');i
   const r=cpuSwing(bt,{...p,sp:1},PR.cnt,myTeam().players);
   PR.stop=actionPitch(cv,bt,{...p,sp:1},()=>{PR.stop=null;const end=countStep(PR.cnt,r),S=PR.st;
     PR.last=`${PITCHES[p.t].n} → ${resTxt(r)}`;
-    if(end){S[end==='k'?'k':end==='bb'?'bb':end==='out'?'out':'hit']++;PR.last+=`　${({k:'三振！',bb:'フォアボール',out:'打ち取った！','1b':'打たれた','2b':'打たれた',hr:'ホームランを打たれた……'})[end]}`;PR.cpuI++;PR.cnt={b:0,s:0}}
+    if(end){S[end==='k'?'k':end==='bb'?'bb':end==='out'?'out':'hit']++;PR.last+=`　${({k:'三振！',bb:takeHbp()?'デッドボール':'フォアボール',out:'打ち取った！','1b':'打たれた','2b':'打たれた',hr:'ホームランを打たれた……'})[end]}`;PR.cpuI++;PR.cnt={b:0,s:0}}
     practice()},{watch:true,wait:900,msg:'あなたの投球！',res:r})}
 
 if(window.SOUNDTEST)soundTest();else title();
