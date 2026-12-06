@@ -229,7 +229,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.49';
+const VERSION='v9.50';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -300,6 +300,14 @@ const SKILLS={
   tough:{n:'ケガしにくさ◯',d:'練習の失敗とケガが減る',cost:{men:35},val:6},
   wide:{n:'広角打法',d:'狙い球が外れても打ちやすい',cost:{men:30,tec:25},val:8},
   comeback:{n:'逆境◯',d:'負けている試合で打ちやすい',cost:{men:35},val:6},
+  // v9.50 打撃の特殊能力。打者は右打ち（キャッチャーから見て左に立つ）なので、インコース＝画面の左、アウトコース＝画面の右
+  pull:{n:'プルヒッター',d:'引っぱった打球（三塁側）が強く遠くへ飛ぶ',cost:{men:25,str:25},val:6},
+  oppo:{n:'流し打ち◯',d:'流した打球（一塁側）が強く遠くへ飛ぶ',cost:{men:25,tec:25},val:6},
+  incs:{n:'インコース◯',d:'インコース（左）でミートカーソルが大きくなる',cost:{men:20,tec:20},val:5},
+  outcs:{n:'アウトコース◯',d:'アウトコース（右）でミートカーソルが大きくなる',cost:{men:20,tec:20},val:5},
+  hiball:{n:'ハイボールヒッター',d:'高めでミートカーソルが大きくなる',cost:{men:20,tec:20},val:5},
+  loball:{n:'ローボールヒッター',d:'低めでミートカーソルが大きくなる',cost:{men:20,tec:20},val:5},
+  taiace:{n:'対エース◯',d:'大会・対戦で相手エースからミートと飛距離が上がる',cost:{men:40},val:6},
   // 投手用（p:1）
   kplus:{n:'奪三振',d:'追い込むと空振りがとりやすい',cost:{men:30,tec:25},val:10,p:1},
   pinch:{n:'ピンチ◯',d:'ランナーがいると打たれにくい',cost:{men:35},val:8,p:1},
@@ -535,7 +543,7 @@ function checkCharEv(id){const s=G.cev[id];if(s<3&&G.fr[id]>=FR_TH[s]){G.cev[id]
 // ランダムイベント（練習・休みのあと）
 const REV=[
   ()=>({t:'雨のグラウンド',txt:'朝から雨。グラウンドが使えない。',ch:[{t:'室内で素振り',fx:{tec:6,hp:-5}},{t:'しっかり休む',fx:{hp:12}}]}),
-  ()=>({t:'OBの先輩',txt:'卒業した先輩が練習を見に来た。<br>「バットは振った数だけウソをつかねえぞ」',ch:[{t:'教えてください！',fx:{tec:5,str:5,ev:1}},{t:'コツを聞く',fx:()=>({hint:{[pick(['avg','wide','powerhit'])]:1}})}]}),
+  ()=>({t:'OBの先輩',txt:'卒業した先輩が練習を見に来た。<br>「バットは振った数だけウソをつかねえぞ」',ch:[{t:'教えてください！',fx:{tec:5,str:5,ev:1}},{t:'コツを聞く',fx:()=>({hint:{[pick(['avg','wide','powerhit','pull','oppo','incs','outcs','hiball','loball','taiace'])]:1}})}]}),
   ()=>({t:'定期テスト',txt:'テスト期間がやってきた。赤点を取ると練習に出られない……',ch:[{t:'まじめに勉強',fx:{men:8,hp:-5}},{t:'一夜漬けで乗り切る',fx:()=>Math.random()<.5?{msg:'なんとか乗り切った',men:3}:{msg:'赤点……補習だ',mood:-1,ev:-2}}]}),
   ()=>({t:'夜の素振り',txt:'寝る前に、なんとなくバットを握った。',ch:[{t:'あと100本！',fx:{tec:7,hp:-10}},{t:'今日はもう寝る',fx:{hp:6}}]}),
   ()=>({t:'少年野球の手伝い',txt:'近所の少年野球チームのコーチを頼まれた。',fx:{men:6,ev:2,mood:1}}),
@@ -680,7 +688,7 @@ function matchIntro(){musPlay('match');if(isP(G))return pMatchIntro();const d=T.
   const all=st?[1,3,6,8]:[8],play=st?all.slice().sort(()=>Math.random()-.5).slice(0,rnd(1,2)).sort((a,b)=>a-b):all;
   M={nm,opp,team,st,ab:0,abs:play,my:Array(9).fill(0),op:Array(9).fill(0),res:[],h:0,hr:0,cur:0};
   for(let i=runs(team,opp);i>0;i--)M.my[rnd(0,8)]++;
-  for(const inn of all){if(play.includes(inn))continue;const r=pa({st:G.st,skills:G.skills,traj:trajOf(G)},(opp-50)/350,{},0);
+  for(const inn of all){if(play.includes(inn))continue;const r=pa({st:G.st,skills:G.skills,traj:trajOf(G)},(opp-50)/350,{ace:1},0);
     if(r==='hr'){M.hr++;M.h++;M.my[inn-1]++;M.inv=(M.inv||0)+1;M.res.push('ホームラン！！')}else if(r==='1b'||r==='2b'||r==='ih'){M.h++;M.res.push('ヒット')}else if(r!=='bb')M.res.push('凡退')}
   // 守備：守備力が高いと相手の点を防ぐ
   for(let i=runs(opp,team);i>0;i--){if(Math.random()<G.st.field/260+.15*skLv(G.skills,'glove')&&st)continue;M.op[rnd(0,8)]++}
@@ -715,7 +723,7 @@ function atBat(){if(!M.pit)M.pit=oppPitcher(M.opp);tSave();const inn=M.abs[M.ab]
   if(M.on.length)setTimeout(()=>M.on.forEach(k=>cutIn(skName(G.skills,k))),400)}   // カットインはイニングの最初だけ、発動したぶんを並べて出す
 function pitchLoop(){const cv=$('#abc');if(!cv)return;const pt=M.pit||oppPitcher(M.opp),p=cpuPitch(M.fast?.62:.32,clamp(1.1-(pt.vel-40)/300,.85,1.15),pkOf(pt));
   p.bk=.6+pt.brk/100*.8;p.kmh=p.t==='st'?KMH(pt.vel)+rnd(-2,1):Math.round(KMH(pt.vel)*pkSpd(p.t));   // v9.44：相手エースの能力で球速・曲がりが決まる
-  actionPitch(cv,M.bt,p,r=>{const end=countStep(M.cnt,r);const cb=$('#cntBox');if(cb)cb.innerHTML=countHTML(M.cnt);end?abEnd(end):pitchLoop()},{def:M.def})}
+  actionPitch(cv,M.bt,p,r=>{const end=countStep(M.cnt,r);const cb=$('#cntBox');if(cb)cb.innerHTML=countHTML(M.cnt);end?abEnd(end):pitchLoop()},{def:M.def,ace:1})}
 function abEnd(r){const sk=k=>G.skills.includes(k);let res,cls='out',add=0;
   // 得点＝塁上のランナーがかえった数＋（ヒット・四球のとき）自分がこのあとホームにかえれた分
   const st=M.sit||{outs:0,base:[0,0,0]},[b1,b2,b3]=st.base,ch=p=>Math.random()<p?1:0,later=p=>ch(p+.12*skLv(G.skills,'steal')+G.st.speed/700);
@@ -1042,12 +1050,15 @@ const endOf=(sel,bk=1)=>{const b=brkOf(sel.t,bk);return {x:clamp(sel.x+b.bx,-4.5
 // defs＝守っているチームの選手（捕れるかの判定に使う）、ext.off＝カーソルの芯より球が下なら+（ゴロ）上なら-（フライ）、ext.ang＝引っぱり（-）〜流し（+）
 function contact(bt,q,tf,pw,defs,ext={}){const s=bt.st,sk=k=>bt.skills.includes(k),Q=q*.55+tf*.45;
   if(Q<.3)return {kind:'foul'};
-  const L=k=>skLv(bt.skills,k),dist=Q*(.55+s.power/100*.75)*(pw?1.2:1)+(pw?.06:0)+.08*L('powerhit')+(trajOf(bt)-2)*.03+Math.random()*.1;
-  const a=clamp((ext.ang??rr(-30,30))+rr(-10,10),-44,44);
-  if(dist>1.0)return {kind:'inplay',hit:'hr',txt:'ホームラン！！',play:hrPlay(a),sk:L('powerhit')?(L('powerhit')>1?'hrking':'powerhit'):null};
+  const L=k=>skLv(bt.skills,k);let dist=Q*(.55+s.power/100*.75)*(pw?1.2:1)+(pw?.06:0)+.08*L('powerhit')+(trajOf(bt)-2)*.03+Math.random()*.1;
+  let a=clamp((ext.ang??rr(-30,30))+rr(-10,10),-44,44);
+  // v9.50：引っぱり（a<-12）ならプルヒッター、流し（a>12）なら流し打ち◯で打球が強くなる。対エース◯は相手エースのときに飛距離アップ
+  const dk=a<-12&&sk('pull')?'pull':a>12&&sk('oppo')?'oppo':null;dist+=(dk?.09:0)+(ext.ace&&sk('taiace')?.05:0);
+  const sk2=()=>dk||(ext.ace&&sk('taiace')?'taiace':null)||ext.csk||null;
+  if(dist>1.0)return {kind:'inplay',hit:'hr',txt:'ホームラン！！',play:hrPlay(a),sk:L('powerhit')?(L('powerhit')>1?'hrking':'powerhit'):sk2()};
   const o=(ext.off??rr(-1,1))+rr(-.35,.35)-(trajOf(bt)-2)*.2,type=o>.3?'ground':o<-.3?'fly':'liner';   // 弾道が高いほど打球が上がる
   const ball={type,a,v:clamp(dist,0,1),m:type==='fly'?(o<-.9?rr(15,40):clamp(dist*108,30,105)):type==='liner'?clamp(dist*95,25,90):0};
-  const fp=fieldPlay(bt,ball,defs);return {kind:'inplay',...fp,sk:fp.hit==='2b'&&L('powerhit')?(L('powerhit')>1?'hrking':'powerhit'):fp.hit==='1b'&&L('avg')&&Math.random()<.5?(L('avg')>1?'hitmc':'avg'):null}}
+  const fp=fieldPlay(bt,ball,defs);return {kind:'inplay',...fp,sk:fp.hit==='2b'&&L('powerhit')?(L('powerhit')>1?'hrking':'powerhit'):fp.hit==='1b'&&L('avg')&&Math.random()<.5?(L('avg')>1?'hitmc':'avg'):fp.hit!=='out'?sk2():null}}
 // CPUの打者（自分が投げるとき）
 function cpuSwing(bt,p,cnt,defs){const z=inZone(p),pm=p.pp,sw=Math.random()<(z?.78:.28)+(cnt.s>=2?.12:0)+(pm&&p.t!=='st'&&!z?(pm.brk-40)/400:0);   // 変化球がいいとボール球を振らせやすい
   if(!sw)return {swing:false,kind:z?'strike':'ball'};
@@ -1401,9 +1412,12 @@ function hrFront(txt,ms){const el=document.createElement('div');el.className='hr
 function actionPitch(cv,bt,p,done,opt={}){const g=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1);
   const W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);
   const cx=W/2,cy=H*.64,hw=Math.min(W*.2,82),hh=hw*1.2,rx0=(.06+bt.st.meet*.0039+.04*skLv(bt.skills,'wide'))*.5*(opt.pk&&opt.pk.kplus&&opt.pk.s>=2?1-.12*opt.pk.kplus:1),WIN=.2;   // v7.4：全体をもう一回り（8割）小さく   // ミートが高いほど大きい（v7.1：今までの標準の大きさ＝ミートA(80)。G(10)で約0.1、S(100)で約0.45）
-  let rx=rx0*(CUR.pw?.6:1),ry=rx*.8;   // 強振はカーソルが6割の大きさ
+  let rx=rx0*(CUR.pw?.6:1)*(opt.ace&&bt.skills.includes('taiace')?1.15:1),ry=rx*.8;   // 強振はカーソルが6割の大きさ。対エース◯は相手エースのとき1.15倍（v9.50）
+  // v9.50：コースの特殊能力。カーソルの真ん中がそのコースにあるとカーソルが1.3倍
+  const CZ=[['incs',c=>c.x<-.33],['outcs',c=>c.x>.33],['hiball',c=>c.y<-.33],['loball',c=>c.y>.33]].filter(([k])=>bt.skills.includes(k));
+  const czk=()=>{const z=CZ.find(([,f])=>f(CUR));return z?z[0]:null},czm=()=>czk()?1.3:1;
   const PB={x:W-86,y:30,w:78,h:30};    // 強振ボタン（画面右上）
-  const setPw=v=>{CUR.pw=v;rx=rx0*(v?.6:1);ry=rx*.8;sfx('click')};
+  const setPw=v=>{CUR.pw=v;rx=rx0*(v?.6:1)*(opt.ace&&bt.skills.includes('taiace')?1.15:1);ry=rx*.8;sfx('click')};
   const u=H/290,fy=H*.27,RP=PK[3][1].th;
   const P=PITCHES[p.t],dur=P.dur*(p.sp||1),kmh=p.kmh||Math.round(rr(...P.kmh)/(p.sp||1)),px=x=>cx+x*hw,py=y=>cy+y*hh,rel={x:cx+RP[0]*u,y:fy+RP[1]*u};
   // 打席に入ってから投げるまでの間（ここで構えてカーソルを動かせる）
@@ -1416,10 +1430,10 @@ function actionPitch(cv,bt,p,done,opt={}){const g=cv.getContext('2d'),dpr=Math.m
   function judge(){const t=(swingAt??performance.now())/1000-t0/1000;
     if(swingAt===null)return {swing:false,kind:inZone(p)?'strike':'ball'};
     const dt=t-dur;if(Math.abs(dt)>WIN)return {swing:true,kind:'strike',miss:true,dt};
-    const dx=(p.x-CUR.x)/rx,dy=(p.y-CUR.y)/ry,d=Math.sqrt(dx*dx+dy*dy);
+    const cm=czm(),csk=czk(),dx=(p.x-CUR.x)/(rx*cm),dy=(p.y-CUR.y)/(ry*cm),d=Math.sqrt(dx*dx+dy*dy);
     if(d>1){const pk=opt.pk||{};return {swing:true,kind:'strike',miss:true,dt,far:true,psk:pk.kplus&&pk.s>=2?(pk.kplus>1?'kking':'kplus'):pk.nobi&&p.t==='st'?(pk.nobi>1?'unari':'nobi'):null}}
     const pk=opt.pk||{},qm=(p.t==='st'&&pk.nobi?1-.08*pk.nobi:1)*(pk.pinch&&pk.runners?1-.06*pk.pinch:1)*(pk.heavy?Math.pow(.88,pk.heavy):1);
-    const cr=contact(bt,(1-d)*qm,1-Math.abs(dt)/WIN,CUR.pw,opt.def,{off:clamp(dy,-1,1),ang:clamp(dt/WIN,-1,1)*32});if(cr.kind==='inplay'&&cr.hit!=='out'&&d>.75&&bt.skills.includes('wide'))cr.sk=skLv(bt.skills,'wide')>1?'zenhoui':'wide';return {swing:true,...cr,dt,pw:CUR.pw}}
+    const cr=contact(bt,(1-d)*qm,1-Math.abs(dt)/WIN,CUR.pw,opt.def,{off:clamp(dy,-1,1),ang:clamp(dt/WIN,-1,1)*32,ace:!!opt.ace,csk});if(cr.kind==='inplay'&&cr.hit!=='out'&&d>.75&&bt.skills.includes('wide'))cr.sk=skLv(bt.skills,'wide')>1?'zenhoui':'wide';return {swing:true,...cr,dt,pw:CUR.pw}}
   // 特殊能力のカットイン：打つ側は打者の特殊能力、見る側（自分が投げる）は投手の特殊能力
   const skCut=r=>{if(opt.noCut||r.cut)return;r.cut=1;if(r.sk&&SKILLS[r.sk])cutIn(SKILLS[r.sk].n,bt.look);if(r.psk&&SKILLS[r.psk])cutIn(SKILLS[r.psk].n,opt.pitLook);if(r.dsk&&SKILLS[r.dsk])cutIn(SKILLS[r.dsk].n,r.dlook)};   // dsk＝守備の能力（v9.47）   // v9.45：打者・投手どちらの能力も出す
   function draw(now){const t=(now-t0)/1000;
@@ -1449,7 +1463,8 @@ function actionPitch(cv,bt,p,done,opt={}){const g=cv.getContext('2d'),dpr=Math.m
       g.fillStyle='#fff';g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill();g.strokeStyle='#d33';g.lineWidth=1;g.beginPath();g.arc(b.x-b.r*.5,b.y,b.r*.7,-.9,.9);g.arc(b.x+b.r*.5,b.y,b.r*.7,2.24,4.04);g.stroke()}
     // カーソル（つかんでいる間は明るく）
     if(!opt.watch){const ex=px(CUR.x),ey=py(CUR.y);g.fillStyle=drag?'rgba(255,210,63,.36)':'rgba(255,210,63,.2)';g.strokeStyle='#ffd23f';g.lineWidth=drag?3:2;
-      g.beginPath();g.ellipse(ex,ey,rx*hw,ry*hh,0,0,7);g.fill();g.stroke();g.fillStyle='rgba(255,140,40,.55)';g.beginPath();g.ellipse(ex,ey,rx*hw*.3,ry*hh*.3,0,0,7);g.fill();
+      const cm=czm();if(cm>1){g.fillStyle='rgba(120,220,255,.28)';g.strokeStyle='#8fe3ff'}
+      g.beginPath();g.ellipse(ex,ey,rx*cm*hw,ry*cm*hh,0,0,7);g.fill();g.stroke();g.fillStyle='rgba(255,140,40,.55)';g.beginPath();g.ellipse(ex,ey,rx*cm*hw*.3,ry*cm*hh*.3,0,0,7);g.fill();
       if(swingAt!==null&&now-swingAt<180){g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=7;g.lineCap='round';const a=(now-swingAt)/180;g.beginPath();g.moveTo(ex-hw*1.6+a*hw*.6,ey+hh*.6);g.lineTo(ex+hw*1.2*a,ey-hh*.2*a);g.stroke()}}
     // 強振ボタン
     if(!opt.watch){g.fillStyle=CUR.pw?'#e2483a':'rgba(0,0,0,.35)';g.strokeStyle=CUR.pw?'#ffd23f':'rgba(255,255,255,.6)';g.lineWidth=2;
@@ -1534,7 +1549,7 @@ const HELPER=i=>({look:{face:i%3,hair:(i+1)%3,uni:2},name:`助っ人${i+1}`,pos:
 function clean(p){p=p&&typeof p==='object'?p:{};const st={},ps0=p.st&&typeof p.st==='object'?p.st:{};let pst=null,ps=ps0;
   if(String(p.pos)==='投手'){pst={};for(const s of PSTATS)pst[s.k]=clamp(Math.round(+(p.pst||ps0)[s.k]||1),1,100);ps=p.pst?ps0:{meet:22,power:24,speed:35,arm:pst.vel,field:35}}
   for(const s of STATS)st[s.k]=clamp(Math.round(+ps[s.k]||1),1,100);
-  return {look:cleanLook(p.look),name:String(p.name||'選手').slice(0,10),pos:String(p.pos||'野手').slice(0,4),st,traj:trajOf(p),...(pst?{fav:favOf(p),pk:pkOf(p)}:{}),...(pst?{pst}:{}),skills:Array.isArray(p.skills)?p.skills.filter(k=>SKILLS[k]).slice(0,16):[]}}
+  return {look:cleanLook(p.look),name:String(p.name||'選手').slice(0,10),pos:String(p.pos||'野手').slice(0,4),st,traj:trajOf(p),...(pst?{fav:favOf(p),pk:pkOf(p)}:{}),...(pst?{pst}:{}),skills:Array.isArray(p.skills)?p.skills.filter(k=>SKILLS[k]).slice(0,30):[]}}
 function lineup(players){const a=(Array.isArray(players)?players:[]).slice(0,9).map(clean);while(a.length<9)a.push(clean(HELPER(a.length)));return a}
 function myPlayers(){const b=getBook();return TM.ids.map(id=>b.find(c=>c.id===id)).filter(Boolean)}
 const myTeam=()=>({name:(TM.name||'わたしのチーム').slice(0,16),players:lineup(myPlayers())});
@@ -1553,9 +1568,9 @@ function cpuTeam(c){const r=seeded(c.id),ks=Object.keys(SKILLS);
 // ---- 試合エンジン（ホストだけが動かす）。T[0]＝先攻、T[1]＝後攻 ----
 function defOf(ps){const a=ps.reduce((s,p)=>s+p.st.field+p.st.arm,0)/(ps.length*2);return (a-50)/350+ps.reduce((s,p)=>s+skLv(p.skills,'glove'),0)*.008}
 function pa(bt,dfn,ctx,bonus){const s=bt.st,sk=k=>bt.skills.includes(k);
-  const L=k=>skLv(bt.skills,k),p=.08+s.meet/300+.04*L('avg')+.02*L('wide')+(ctx.risp?.04*L('chance'):0)+(ctx.behind?.04*L('comeback'):0)-dfn+bonus;
+  const L=k=>skLv(bt.skills,k),p=.08+s.meet/300+.04*L('avg')+.02*L('wide')+(ctx.risp?.04*L('chance'):0)+(ctx.behind?.04*L('comeback'):0)+(ctx.ace?.03*L('taiace'):0)+.008*(L('incs')+L('outcs')+L('hiball')+L('loball'))-dfn+bonus;   // v9.50：コース系・対エース◯
   const x=Math.random();if(x<.08)return 'bb';
-  if(x<.08+p){const y=Math.random(),hr=.02+s.power/520+.06*L('powerhit')+(trajOf(bt)-2)*.012+Math.max(0,bonus)*.3,db=.12+s.power/700+s.speed/900;return y<hr?'hr':y<hr+db?'2b':'1b'}
+  if(x<.08+p){const y=Math.random(),hr=.02+s.power/520+.06*L('powerhit')+.015*(L('pull')+L('oppo'))+(ctx.ace?.012*L('taiace'):0)+(trajOf(bt)-2)*.012+Math.max(0,bonus)*.3,db=.12+s.power/700+s.speed/900;return y<hr?'hr':y<hr+db?'2b':'1b'}
   if(Math.random()<s.speed/1000+.02*L('steal'))return 'ih';
   return 'out'}
 const tot=(S,i)=>S.line[i].reduce((a,b)=>a+(+b||0),0);
@@ -1568,7 +1583,7 @@ function runGame(E){const S=E.S;
     if(!S.key&&(risp||S.pa>=2)){S.key=true;S.pend={id:++S.seq,bat:S.sd,i:S.idx[S.sd]%9,b:0,s:0,f:0,no:0,ph:'pitch',pitch:null,last:'',t:Date.now()};return}
     doPA(E,0,null)}}
 function doPA(E,bonus,key,forced){const S=E.S,sd=S.sd,T=E.T[sd].players,i=S.idx[sd]%9,bt=T[i],bx=S.box[sd][i];S.idx[sd]++;S.pa++;
-  const r=forced||pa(bt,E.dfn[sd],{risp:S.b[1]>=0||S.b[2]>=0,behind:tot(S,sd)<tot(S,1-sd)},bonus);let sc=0,b=S.b;const spd=j=>j>=0?T[j].st.speed:50;
+  const r=forced||pa(bt,E.dfn[sd],{risp:S.b[1]>=0||S.b[2]>=0,behind:tot(S,sd)<tot(S,1-sd),ace:1},bonus);let sc=0,b=S.b;const spd=j=>j>=0?T[j].st.speed:50;
   if(r==='bb'){if(b[0]>=0){if(b[1]>=0){if(b[2]>=0)sc++;b[2]=b[1]}b[1]=b[0]}b[0]=i}
   else if(r==='k'){S.outs++;bx[0]++}
   else if(r==='out'){S.outs++;bx[0]++;if(b[2]>=0&&S.outs<3&&Math.random()<.22){sc++;b[2]=-1}}
@@ -1824,7 +1839,7 @@ function startSwingView(g,pd,bt0,key){g.anim=true;
   if(on.length&&!pd.no&&!pd.b&&!pd.s&&!pd.f)setTimeout(()=>on.forEach(k=>cutIn(skName(bt0.skills,k))),300);
   setTimeout(()=>{const cv=$('#abc');if(!cv){g.anim=false;return}
   actionPitch(cv,bt,pd.pitch,r=>{g.anim=false;g.played=key;const res={swing:r.swing,kind:r.kind,hit:r.hit,txt:r.txt,play:r.play||null,sk:r.sk||null,psk:r.psk||null,dsk:r.dsk||null,dlook:r.dlook||null};
-    if(g.host)hostSwing(res,pd.no);else{g.nr.emit('act',{id:pd.id,no:pd.no,r:res}).catch(()=>{});gameScreen()}},{def:g.T[1-pd.bat].players,pk,pitLook:ace?ace.look:null})},30)}
+    if(g.host)hostSwing(res,pd.no);else{g.nr.emit('act',{id:pd.id,no:pd.no,r:res}).catch(()=>{});gameScreen()}},{def:g.T[1-pd.bat].players,pk,ace:1,pitLook:ace?ace.look:null})},30)}
 
 // ===================== チーム編成（v9.1） =====================
 // 名鑑の選手から9人を選んで打順を決める。守備位置は自動（posMap）。チームの総合力を5つの力とランクで見せる
@@ -1873,7 +1888,7 @@ function practice(){musStop();G=null;onTeam=false;if(PR.stop){PR.stop();PR.stop=
       <div class="lkrow" style="grid-template-columns:4em repeat(4,minmax(0,1fr));margin-top:8px" data-g="pt"><span>球種</span>${[opt('any',PR.pt,'全部'),...PKEYS.map(k=>opt(k,PR.pt,PITCHES[k].s))].map((h,i)=>(i&&i%4===0?'<span></span>':'')+h).join('')}</div>
       <div class="lkrow" style="grid-template-columns:4em repeat(3,minmax(0,1fr));margin-top:6px" data-g="spd"><span>球速</span>${opt('1.25',String(PR.spd),'おそい')}${opt('1',String(PR.spd),'ふつう')}${opt('0.85',String(PR.spd),'はやい')}</div>
       <div class="lkrow" style="grid-template-columns:4em repeat(3,minmax(0,1fr));margin-top:6px" data-g="brk"><span>変化</span>${opt('25',String(PR.brk||50),'小さい')}${opt('50',String(PR.brk||50),'ふつう')}${opt('85',String(PR.brk||50),'大きい')}</div>
-      <div class="lkrow" style="grid-template-columns:4em repeat(2,minmax(0,1fr));margin-top:6px" data-g="hint"><span>ヒント</span>${opt('0',String(PR.hint|0),'なし')}${opt('1',String(PR.hint|0),'届く位置を見せる')}</div>
+      <div class="lkrow" style="grid-template-columns:4em repeat(2,minmax(0,1fr));margin-top:6px" data-g="hint"><span>着弾地点</span>${opt('1',String(PR.hint|0),'ON（×で表示）')}${opt('0',String(PR.hint|0),'OFF')}</div>
       ${pitcherCard(prPitcher(),'練習場')}
       <p class="sit" style="margin-top:8px">${esc(bt.name)}　ミート${pRankV(bt.st.meet)} パワー${pRankV(bt.st.power)}</p>
       ${(()=>{const pt=prPitcher();return `<p class="sit" style="margin-top:2px;font-size:12px">相手投手　<b>${KMH(pt.vel)}</b>km/h　コン${pRankV(pt.ctl)}　スタ${pRankV(pt.sta)}　${PR.pt==='any'||PR.pt==='st'?'変化':PITCHES[PR.pt].s}<b class="blv" style="color:#6cc3ff">${PR.pt==='any'||PR.pt==='st'?BRKLV(pt.brk,'sl'):BRKLV(pt.brk,PR.pt)}</b></p>`})()}
