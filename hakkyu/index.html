@@ -198,6 +198,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 .pcard .pav{width:52px;height:52px;border-radius:10px;overflow:hidden;background:#fff;flex:none}.pcard .pav svg{width:100%;height:100%;display:block}
 .pcard .pinfo{flex:1;min-width:0;font-size:12px}.pcard .pinfo>div:first-child{display:flex;align-items:center;gap:6px}.pcard .pinfo small{color:var(--dim)}.pcard .rkc{margin-left:auto}
 .pcard .pst{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px}.pcard .pst b{font-size:14px}.pcard .blv{color:#6cc3ff}
+.cfgrow{display:grid;grid-template-columns:1fr;gap:4px;margin:8px 0}.cfgrow label{font-size:13px;font-weight:700}.cfgrow input{width:100%;accent-color:#ffd23f}.cfgrow b{font-size:13px;color:var(--gold);text-align:right;margin-top:-4px}
 .mini-av{display:inline-block;width:30px;height:30px;border-radius:50%;overflow:hidden;background:#0d3324;flex:none;vertical-align:middle}.mini-av svg{width:100%;height:100%;display:block}
 .cardhead{display:flex;align-items:center;gap:10px}.card .av2{width:64px;height:64px;background:#2a1a08}
 .lkbox{display:flex;gap:12px;align-items:center;background:var(--board);border:1px solid var(--line);border-radius:12px;padding:10px}
@@ -228,7 +229,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.45';
+const VERSION='v9.47';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -379,11 +380,19 @@ function save(){try{localStorage.setItem(SAVE,JSON.stringify(G))}catch(e){}}
 
 // ===================== 効果音（Web Audio でその場で合成） =====================
 let AC=null,SOUND=load(SNDKEY)!==false;
+// 設定（v9.46）：sens＝カーソル感度（0.4〜2.5倍）、bgm／se＝音量（0〜1.5）。localStorage hakkyuRoad_cfg
+const CFGKEY='hakkyuRoad_cfg',CFG=Object.assign({sens:1,bgm:.8,se:1},load(CFGKEY)||{});
+const saveCfg=()=>{try{localStorage.setItem(CFGKEY,JSON.stringify(CFG))}catch(e){}applyVol()};
+// 音の出口を「BGM」と「効果音」の2本に分けて、それぞれの音量をかける。曲を鳴らしている間だけ SND_CH='bgm'
+let SND_CH='se';
+function dest(){const A=AC;if(!A)return null;if(!A._mst){A._mst={};for(const ch of['se','bgm']){const g=A.createGain();g.connect(A.destination);A._mst[ch]=g}applyVol()}return A._mst[SND_CH]}
+function applyVol(){if(AC&&AC._mst){AC._mst.se.gain.value=CFG.se;AC._mst.bgm.gain.value=CFG.bgm}}
+const asBgm=f=>{const o=SND_CH;SND_CH='bgm';try{return f()}finally{SND_CH=o}};
 function sfx(k){if(!SOUND)return;if(k==='bat'){play(SK.kakiin);return}try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume();
   const seq={ok:[[660,.08],[880,.12]],fail:[[300,.15],[200,.22]],hit:[[1400,.04],[1000,.16]],hr:[[784,.1],[988,.1],[1175,.1],[1568,.3]],
     win:[[523,.12],[659,.12],[784,.12],[1046,.35]],lose:[[392,.25],[330,.25],[262,.4]],click:[[900,.04]],bat:[[1700,.025],[520,.06]],up:[[700,.05],[1050,.08]],ev:[[587,.08],[784,.14]]}[k]||[];
   let t=AC.currentTime;for(const[f,d]of seq){const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;
-    g.gain.setValueAtTime(.14,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.03);t+=d*.85}}catch(e){}}
+    g.gain.setValueAtTime(.14,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(dest());o.start(t);o.stop(t+d+.03);t+=d*.85}}catch(e){}}
 // 大成功の演出：パチスロ風のファンファーレ＋コインのジャラジャラ＋虹色の「大成功！！」
 function jackpot(msg,head='大成功！！'){const ov=document.createElement('div');ov.className='jp';ov.innerHTML=`<div class="jpin"><b>${esc(head)}</b><span>${esc(msg)}</span></div>`;
   for(let i=0;i<28;i++){const c=document.createElement('i');c.style.left=Math.random()*100+'%';c.style.animationDelay=(Math.random()*.9)+'s';c.style.background=['#ffd23f','#ff5a8a','#4fd1ff','#7dff6a','#fff'][i%5];ov.appendChild(c)}
@@ -416,7 +425,8 @@ const MUS={cur:null,timer:0,next:0,step:0};
 function musPlay(name){if(name==='match'&&BGM.on)bgmStop();   // 試合中はバーストのフィーバーBGMを止める（v9.21）
   if(MUS.cur===name&&MUS.timer)return;musStop();MUS.cur=name;if(!SOUND||!BGMON)return;try{const A=ac();MUS.next=A.currentTime+.1;MUS.step=0;MUS.timer=setInterval(musTick,50)}catch(e){}}
 function musStop(){clearInterval(MUS.timer);MUS.timer=0;MUS.cur=null}
-function musTick(){const S=SONGS[MUS.cur];if(!S||!SOUND||!BGMON){const c=MUS.cur;musStop();MUS.cur=c;return}const A=ac(),e8=60/S.bpm/2;
+function musTick(){return asBgm(musTick0)}
+function musTick0(){const S=SONGS[MUS.cur];if(!S||!SOUND||!BGMON){const c=MUS.cur;musStop();MUS.cur=c;return}const A=ac(),e8=60/S.bpm/2;
   while(MUS.next<A.currentTime+.2){const t=MUS.next,st=MUS.step%64,bar=Math.floor(st/8),b=st%8;
     if(!BGM.on){   // バーストのフィーバーBGM中は休む
       const[ro,tones]=CHD[S.prog[bar]],root=130.81*Math.pow(2,ro/12),ch=tones.map(x=>root*2*Math.pow(2,x/12));
@@ -754,6 +764,24 @@ function tourBonus(){if(!T)return;let fx=null,head='',msg='',good=true;
   Q.push({run:()=>{if(good)jackpot(msg,head);else{sfx('fail');toast(`${head} ${msg}`)}setTimeout(runQ,good?1400:300)}});
   Q.push({t:good?`大会の活躍ボーナス：${head}`:`監督の評価が下がった`,txt:good?`${msg}！ 監督の評価もうなぎのぼりだ。（ポイント合計+${pts}）`:`${msg}。監督「次は結果を出せよ」`,fx})}
 
+// 設定画面（v9.46）
+function settings(){musPlay('title');const row=(id,lab,min,max,st,v,fmt)=>`<div class="cfgrow"><label for="${id}">${lab}</label><input type="range" id="${id}" min="${min}" max="${max}" step="${st}" value="${v}"><b id="${id}v">${fmt(v)}</b></div>`;
+  const pc=v=>Math.round(v*100)+'%';
+  $('#app').innerHTML=`<header class="top"><div><span class="yr">設定</span></div><button class="btn sub mini" id="back">タイトルへ</button></header>
+  <section class="panel"><div class="sect">操作</div>${row('cs','カーソル感度（打つときにドラッグで動く量）',.4,2.5,.05,CFG.sens,v=>(+v).toFixed(2)+'倍')}
+    <p class="note">大きいほど少し指を動かしただけでカーソルが大きく動く。</p><button class="btn sub mini" id="tryb">打撃練習でためす</button></section>
+  <section class="panel"><div class="sect">音量</div>${row('bv','BGM',0,1.5,.05,CFG.bgm,pc)}${row('sv','効果音',0,1.5,.05,CFG.se,pc)}
+    <div class="chs"><button class="btn sub mini" data-sd="1" id="tse">効果音をためす</button><button class="btn sub mini" data-sd="1" id="thr">ホームランの音</button></div>
+    <p class="note">右下の「BGM ON/OFF」「効果音 ON/OFF」で、音を全部止めることもできる。</p></section>
+  <div class="tbtns"><button class="btn sub" id="rst">はじめの設定にもどす</button></div>`;
+  const bind=(id,k,fmt)=>{const el=$('#'+id);el.oninput=()=>{CFG[k]=+el.value;$('#'+id+'v').textContent=fmt(el.value);saveCfg()}};
+  bind('cs','sens',v=>(+v).toFixed(2)+'倍');bind('bv','bgm',pc);bind('sv','se',pc);
+  $('#sv').onchange=()=>sfx('ok');
+  $('#tse').onclick=()=>{if(!SOUND){SOUND=true;sndBtn()}sfx('win')};$('#thr').onclick=()=>{if(!SOUND){SOUND=true;sndBtn()}play(SK.homer)};
+  $('#tryb').onclick=practice;
+  $('#rst').onclick=()=>{CFG.sens=1;CFG.bgm=.8;CFG.se=1;saveCfg();sfx('click');settings()};
+  $('#back').onclick=title}
+
 // ===================== 投手の試合（v9） =====================
 // スタメン（評価45以上）なら先発：1・4・7・9回を自分で投げる（ほかの回は能力で自動）。控えなら9回だけリリーフ
 // 球種とコースを選んで投げる。コントロールが低いと狙いからずれ、スタミナが切れるとさらにずれる
@@ -908,8 +936,9 @@ function title(){bgmStop();musPlay('title');G=null;onTeam=false;if(PR.stop){PR.s
       <button class="btn" id="teb">チーム編成<small style="display:block;font-size:11px;opacity:.8">チーム対戦（オンライン・CPU）もここから</small></button>
       <button class="btn" id="prb">練習モード（打撃・投球）</button>
       <button class="btn sub" id="bk">選手名鑑（${book.length}人）</button>
+      <button class="btn sub mini" id="cfgb" style="justify-self:center">⚙ 設定</button>
 </div></div>`;
-  $('#sc').onclick=successMenu;$('#teb').onclick=teamEdit;$('#prb').onclick=practice;$('#bk').onclick=showBook}
+  $('#sc').onclick=successMenu;$('#teb').onclick=teamEdit;$('#prb').onclick=practice;$('#bk').onclick=showBook;$('#cfgb').onclick=settings}
 // 効果音テスト：ゲーム中の音をボタンで1つずつ鳴らせる（v9.4）
 const SNDLIST=[
   ['打撃',[['ヒット',()=>sfx('hit')],['ホームラン',()=>play(SK.homer)],['アウト・空振り',()=>sfx('fail')],['ボール',()=>sfx('click')]]],
@@ -1107,13 +1136,13 @@ function contFx(col){const ov=document.createElement('div');ov.className='jp bst
 // ---- 音 ----
 function ac(){AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume();return AC}
 function tone2(f,t,d,type='square',v=.08,f2){const A=ac(),o=A.createOscillator(),g=A.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
-  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+d+.02)}
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(dest());o.start(t);o.stop(t+d+.02)}
 function noise(t,d,v=.06,hp=6000){const A=ac(),n=A.sampleRate*d,buf=A.createBuffer(1,n,A.sampleRate),a=buf.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;
-  const s=A.createBufferSource(),f=A.createBiquadFilter(),g=A.createGain();s.buffer=buf;f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(g);g.connect(A.destination);s.start(t)}
+  const s=A.createBufferSource(),f=A.createBiquadFilter(),g=A.createGain();s.buffer=buf;f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f);f.connect(g);g.connect(dest());s.start(t)}
 // ---- スロット風の音キット（v9.2） ----
 // 共通の出口に短いエコー（ディレイ）をかけて、きらびやかに響かせる
-function bus(){const A=ac();if(!A._bus){const o=A.createGain(),dl=A.createDelay(),fb=A.createGain(),wet=A.createGain();o.gain.value=.9;dl.delayTime.value=.12;fb.gain.value=.3;wet.gain.value=.3;
-  o.connect(A.destination);o.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(A.destination);A._bus=o}return A._bus}
+function bus(){const A=ac(),K='_bus'+SND_CH;if(!A[K]){const o=A.createGain(),dl=A.createDelay(),fb=A.createGain(),wet=A.createGain();o.gain.value=.9;dl.delayTime.value=.12;fb.gain.value=.3;wet.gain.value=.3;
+  o.connect(dest());o.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(dest());A[K]=o}return A[K]}
 // 音1つ：type＝波形、f2＝終わりの音程、vib＝ビブラート(Hz)、det＝少しずらした2本目（厚みが出る）
 function vt(f,t,d,o={}){const A=ac(),g=A.createGain(),v=o.v??.06;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0008,t+d);g.connect(bus());
   for(const dt of o.det?[-o.det,o.det]:[0]){const x=A.createOscillator();x.type=o.type||'square';x.frequency.setValueAtTime(f,t);x.detune.value=dt;if(o.f2)x.frequency.exponentialRampToValueAtTime(o.f2,t+(o.ft||d));
@@ -1127,7 +1156,7 @@ const SK={
     for(const x of[o,o2]){x.frequency.setValueAtTime(12500,t);x.frequency.exponentialRampToValueAtTime(1900,t+.08);x.frequency.exponentialRampToValueAtTime(330,t+.19);x.frequency.exponentialRampToValueAtTime(130,t+.32);x.frequency.exponentialRampToValueAtTime(85,t+.45);x.frequency.exponentialRampToValueAtTime(48,t+1.0)}
     o2.detune.value=25;f.type='lowpass';f.frequency.setValueAtTime(16000,t);f.frequency.exponentialRampToValueAtTime(900,t+.5);
     e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.22,t+.01);e.gain.setValueAtTime(.2,t+.6);e.gain.linearRampToValueAtTime(.12,t+.85);e.gain.linearRampToValueAtTime(0,t+1.1);
-    o.connect(f);o2.connect(f);f.connect(e);e.connect(A.destination);o.start(t);o2.start(t);o.stop(t+1.15);o2.stop(t+1.15)},
+    o.connect(f);o2.connect(f);f.connect(e);e.connect(dest());o.start(t);o2.start(t);o.stop(t+1.15);o2.stop(t+1.15)},
   // ホームラン（v9.19）：ドン！→歓声がわき上がる→駆け上がる和音→キラキラ→メダル
   homer:t=>{const A=ac();DX.impact(t,.7);
     const n=Math.floor(A.sampleRate*2.6),buf=A.createBuffer(1,n,A.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;   // 歓声：帯域ノイズがふくらんで引いていく
@@ -1148,9 +1177,9 @@ const SK={
   kakiin:t=>SK.bat[BATSND](t),
   crack:(t,fq=3000,v=1)=>{const A=ac(),n=Math.floor(A.sampleRate*.08),buf=A.createBuffer(1,n,A.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
     const src=A.createBufferSource(),f=A.createBiquadFilter(),g=A.createGain();src.buffer=buf;f.type='bandpass';f.frequency.value=fq;f.Q.value=1;
-    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);src.connect(f);f.connect(g);g.connect(A.destination);src.start(t)},
+    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);src.connect(f);f.connect(g);g.connect(dest());src.start(t)},
   ring:(t,f,d,v,type='sine',f2)=>{const A=ac(),o=A.createOscillator(),g=A.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2||f*.97,t+d);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+d+.02)},
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.004);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(dest());o.start(t);o.stop(t+d+.02)},
   bat:[
     t=>{SK.crack(t,3000,1);SK.ring(t,2500,.35,.09)},                                        // A：標準のカキーン
     t=>{SK.crack(t,3400,1);SK.ring(t,3000,.5,.08);SK.ring(t,6000,.25,.025)},                // B：キーンが長くて高い
@@ -1163,10 +1192,10 @@ const SK={
 };
 // ---- ドパる音の強化キット（v9.11） ----
 // 残響：ノイズから作ったインパルスで広いホールのように響かせる
-function rev(){const A=ac();if(!A._rev){const len=A.sampleRate*2.2,ir=A.createBuffer(2,len,A.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
-  const cv=A.createConvolver(),g=A.createGain();cv.buffer=ir;g.gain.value=.35;cv.connect(g);g.connect(A.destination);A._rev=cv}return A._rev}
+function rev(){const A=ac(),K='_rev'+SND_CH;if(!A[K]){const len=A.sampleRate*2.2,ir=A.createBuffer(2,len,A.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}
+  const cv=A.createConvolver(),g=A.createGain();cv.buffer=ir;g.gain.value=.35;cv.connect(g);g.connect(dest());A[K]=cv}return A[K]}
 // 出口：そのまま＋残響へ少し送る
-function outG(v,wet=.5){const A=ac(),g=A.createGain();g.gain.value=v;g.connect(A.destination);const w=A.createGain();w.gain.value=wet;g.connect(w);w.connect(rev());return g}
+function outG(v,wet=.5){const A=ac(),g=A.createGain();g.gain.value=v;g.connect(dest());const w=A.createGain();w.gain.value=wet;g.connect(w);w.connect(rev());return g}
 const DX={
   // ドン！：低い音が落ちる＋短い破裂（体に来る重さ）
   impact:(t,v=.55)=>{const A=ac(),o=A.createOscillator(),g=outG(1,.3),e=A.createGain();o.type='sine';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(38,t+.45);
@@ -1227,7 +1256,8 @@ const BGM={on:false,timer:0,next:0,step:0};
 const bgmN=()=>BGM.test||(G?bAct().length:0);   // 効果音テストでは BGM.test 人ぶんで鳴らす
 function bgmStart(){if(BGM.on||!SOUND||!bgmN()||(!BGM.test&&MUS.cur==='match'))return;try{const A=ac();BGM.on=true;BGM.next=A.currentTime+.05;BGM.step=0;BGM.timer=setInterval(bgmTick,60)}catch(e){}}
 function bgmStop(){BGM.on=false;BGM.test=0;clearInterval(BGM.timer)}
-function bgmTick(){if(!SOUND||!bgmN()||(!BGM.test&&MUS.cur==='match')){bgmStop();return}const A=ac(),sp=60/(172+10*(bgmN()-1))/4;   // 172BPMの16分音符（同時バーストの人数ぶん速くなる）
+function bgmTick(){return asBgm(bgmTick0)}
+function bgmTick0(){if(!SOUND||!bgmN()||(!BGM.test&&MUS.cur==='match')){bgmStop();return}const A=ac(),sp=60/(172+10*(bgmN()-1))/4;   // 172BPMの16分音符（同時バーストの人数ぶん速くなる）
   const prog=[[0,4,7],[-3,0,4],[-7,-3,0],[-5,-1,2]],root=262;
   while(BGM.next<A.currentTime+.15){const s=BGM.step%64,bar=Math.floor(s/16),b=s%16,ch=prog[bar],t=BGM.next,hz=n=>root*Math.pow(2,n/12);
     if(b%4===0)tone2(110,t,.12,'sine',.18,45);                 // キック
@@ -1286,7 +1316,9 @@ function fieldPlay(bt,ball,defs){const D9=posMap(lineup(defs||[])),{type,a,m}=ba
   else if(caught){hit='out';txt=SLOTN[best.k]+(type==='fly'?'フライ':'ライナー')}
   else{pl.end=pol(Math.min(m+14,104),a+(Math.random()-.5)*8);
     if(m>78||best.D>22){hit='2b';txt=dirN(a)+(m>85?'オーバーのツーベース！':'へのツーベース！')}else{hit='1b';txt=dirN(a)+'前ヒット！'}}
-  return {hit,txt,play:pl}}
+  // v9.47：守備職人／守備の名手の野手が、簡単ではない打球（能力なしなら捕れる確率90%未満）をアウトにしたらカットイン
+  const gl=skLv(f.skills,'glove'),dsk=gl&&hit==='out'&&caught&&p-.04*gl<.68?(gl>1?'meishu':'glove'):null;
+  return {hit,txt,play:pl,...(dsk?{dsk,dlook:cleanLook(f.look)}:{})}}
 // ホームラン用（フェンスの向こうへ）
 function hrPlay(a){let k='CF';if(a<-15)k='LF';if(a>15)k='RF';return {type:'fly',a,m:118,k,caught:false,hr:1,pt:pol(104,a),end:pol(118,a),dur:2}}
 
@@ -1368,7 +1400,7 @@ function actionPitch(cv,bt,p,done,opt={}){const g=cv.getContext('2d'),dpr=Math.m
     const pk=opt.pk||{},qm=(p.t==='st'&&pk.nobi?1-.08*pk.nobi:1)*(pk.pinch&&pk.runners?1-.06*pk.pinch:1)*(pk.heavy?Math.pow(.88,pk.heavy):1);
     const cr=contact(bt,(1-d)*qm,1-Math.abs(dt)/WIN,CUR.pw,opt.def,{off:clamp(dy,-1,1),ang:clamp(dt/WIN,-1,1)*32});if(cr.kind==='inplay'&&cr.hit!=='out'&&d>.75&&bt.skills.includes('wide'))cr.sk=skLv(bt.skills,'wide')>1?'zenhoui':'wide';return {swing:true,...cr,dt,pw:CUR.pw}}
   // 特殊能力のカットイン：打つ側は打者の特殊能力、見る側（自分が投げる）は投手の特殊能力
-  const skCut=r=>{if(opt.noCut||r.cut)return;r.cut=1;if(r.sk&&SKILLS[r.sk])cutIn(SKILLS[r.sk].n,bt.look);if(r.psk&&SKILLS[r.psk])cutIn(SKILLS[r.psk].n,opt.pitLook)};   // v9.45：打者・投手どちらの能力も出す
+  const skCut=r=>{if(opt.noCut||r.cut)return;r.cut=1;if(r.sk&&SKILLS[r.sk])cutIn(SKILLS[r.sk].n,bt.look);if(r.psk&&SKILLS[r.psk])cutIn(SKILLS[r.psk].n,opt.pitLook);if(r.dsk&&SKILLS[r.dsk])cutIn(SKILLS[r.dsk].n,r.dlook)};   // dsk＝守備の能力（v9.47）   // v9.45：打者・投手どちらの能力も出す
   function draw(now){const t=(now-t0)/1000;
     // 前に飛んだら、上から見た球場で打球と守備を見せる。結果の文字は打球が落ち着いてから
     if(res&&res.play){const el=(now-res.t0)/1000;drawField(g,W,H,res.play,el);
@@ -1430,7 +1462,7 @@ function actionPitch(cv,bt,p,done,opt={}){const g=cv.getContext('2d'),dpr=Math.m
     // 強振ボタンをタップ：振る前ならいつでも切り替え（スイングはしない）
     if(qx>=PB.x&&qx<=PB.x+PB.w&&qy>=PB.y-4&&qy<=PB.y+PB.h+4){if(swingAt===null&&!res)setPw(!CUR.pw);e.preventDefault();return}
     last={x:e.clientX,y:e.clientY};drag=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()};
-  const onMove=e=>{if(!last)return;mv(CUR.x+(e.clientX-last.x)*1.25/hw,CUR.y+(e.clientY-last.y)*1.25/hh);last={x:e.clientX,y:e.clientY};e.preventDefault()};
+  const onMove=e=>{if(!last)return;mv(CUR.x+(e.clientX-last.x)*1.25*CFG.sens/hw,CUR.y+(e.clientY-last.y)*1.25*CFG.sens/hh);last={x:e.clientX,y:e.clientY};e.preventDefault()};
   const onUp=()=>{if(!last)return;last=null;drag=false;doSwing()};
   const onCancel=()=>{last=null;drag=false};
   const doSwing=()=>{if(swingAt===null&&!res&&performance.now()>t0+80){swingAt=performance.now();sfx('click')}};
@@ -1671,7 +1703,7 @@ function hostSwing(r,no){const g=GM;if(!g||!g.host)return;const S=g.S,pd=S.pend;
   const res={swing:!!r.swing,kind:['ball','strike','foul','inplay'].includes(r.kind)?r.kind:'strike',hit:['1b','2b','hr','out'].includes(r.hit)?r.hit:'out',txt:r.txt?String(r.txt).slice(0,20):''};
   // v9.33：投げた側も打球を見られるように、1球ぶん（球・結果・打球の動き）を S.lp に入れて送る（オンライン対戦のみ）
   if(!g.cpu){let play=null;try{if(r.play&&typeof r.play==='object'&&res.kind==='inplay'&&JSON.stringify(r.play).length<8000)play=JSON.parse(JSON.stringify(r.play))}catch(e){}
-    S.lp={k:pd.id+'-'+pd.no,bat:pd.bat,i:pd.i,pitch:pd.pitch,res:{...res,play,sk:SKILLS[r.sk]?r.sk:null,psk:SKILLS[r.psk]?r.psk:null}}}
+    S.lp={k:pd.id+'-'+pd.no,bat:pd.bat,i:pd.i,pitch:pd.pitch,res:{...res,play,sk:SKILLS[r.sk]?r.sk:null,psk:SKILLS[r.psk]?r.psk:null,...(SKILLS[r.dsk]?{dsk:r.dsk,dlook:cleanLook(r.dlook)}:{})}}}
   const end=countStep(pd,res);pd.last=`${PITCHES[pd.pitch.t].n} → ${resTxt(res)}`;
   if(end){const bt=g.E.T[pd.bat].players[pd.i];glog(S,`${half(S)} 勝負の打席（${bt.name}）：${pd.last}`);S.pend=null;doPA(g.E,0,true,end);runGame(g.E)}
   else{pd.ph='pitch';pd.t=Date.now()}
@@ -1769,7 +1801,7 @@ function startSwingView(g,pd,bt0,key){g.anim=true;
   const pk={kplus:skLv(ak,'kplus'),nobi:skLv(ak,'nobi'),pinch:skLv(ak,'pinch'),heavy:skLv(ak,'heavy'),s:pd.s,runners:(S.b||[]).some(x=>x>=0)};
   if(on.length&&!pd.no&&!pd.b&&!pd.s&&!pd.f)setTimeout(()=>on.forEach(k=>cutIn(skName(bt0.skills,k))),300);
   setTimeout(()=>{const cv=$('#abc');if(!cv){g.anim=false;return}
-  actionPitch(cv,bt,pd.pitch,r=>{g.anim=false;g.played=key;const res={swing:r.swing,kind:r.kind,hit:r.hit,txt:r.txt,play:r.play||null,sk:r.sk||null,psk:r.psk||null};
+  actionPitch(cv,bt,pd.pitch,r=>{g.anim=false;g.played=key;const res={swing:r.swing,kind:r.kind,hit:r.hit,txt:r.txt,play:r.play||null,sk:r.sk||null,psk:r.psk||null,dsk:r.dsk||null,dlook:r.dlook||null};
     if(g.host)hostSwing(res,pd.no);else{g.nr.emit('act',{id:pd.id,no:pd.no,r:res}).catch(()=>{});gameScreen()}},{def:g.T[1-pd.bat].players,pk,pitLook:ace?ace.look:null})},30)}
 
 // ===================== チーム編成（v9.1） =====================
