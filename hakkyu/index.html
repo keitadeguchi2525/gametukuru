@@ -224,7 +224,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.35';
+const VERSION='v9.36';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -1294,7 +1294,7 @@ function hrFront(txt,ms){const el=document.createElement('div');el.className='hr
   document.body.appendChild(el);setTimeout(()=>el.remove(),Math.max(800,ms))}
 function actionPitch(cv,bt,p,done,opt={}){const g=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1);
   const W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);
-  const cx=W/2,cy=H*.64,hw=Math.min(W*.2,82),hh=hw*1.2,rx0=(.06+bt.st.meet*.0039+.04*skLv(bt.skills,'wide'))*.8*(opt.pk&&opt.pk.kplus&&opt.pk.s>=2?1-.12*opt.pk.kplus:1),WIN=.2;   // v7.4：全体をもう一回り（8割）小さく   // ミートが高いほど大きい（v7.1：今までの標準の大きさ＝ミートA(80)。G(10)で約0.1、S(100)で約0.45）
+  const cx=W/2,cy=H*.64,hw=Math.min(W*.2,82),hh=hw*1.2,rx0=(.06+bt.st.meet*.0039+.04*skLv(bt.skills,'wide'))*.5*(opt.pk&&opt.pk.kplus&&opt.pk.s>=2?1-.12*opt.pk.kplus:1),WIN=.2;   // v7.4：全体をもう一回り（8割）小さく   // ミートが高いほど大きい（v7.1：今までの標準の大きさ＝ミートA(80)。G(10)で約0.1、S(100)で約0.45）
   let rx=rx0*(CUR.pw?.6:1),ry=rx*.8;   // 強振はカーソルが6割の大きさ
   const PB={x:W-86,y:30,w:78,h:30};    // 強振ボタン（画面右上）
   const setPw=v=>{CUR.pw=v;rx=rx0*(v?.6:1);ry=rx*.8;sfx('click')};
