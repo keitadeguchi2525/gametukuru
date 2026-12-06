@@ -229,7 +229,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.50';
+const VERSION='v9.51';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -863,7 +863,8 @@ function pInningEnd(){const i=M.cur-1;modal(`<h3>${M.cur}回表 ピンチ終了<
   <div class="chs"><button class="btn gold" id="nx">試合を進める（次のピンチは${M.inns[M.ii]}回）</button></div>`);$('#nx').onclick=pinchIntro}
 
 // ===================== エンディング =====================
-const score=g=>{const st=isP(g)&&g.pst?g.pst:g.st;return ST(g).reduce((a,s)=>a+(+st[s.k]||0),0)/ST(g).length+g.skills.reduce((a,k)=>a+SKILLS[k].val,0)/5+(isP(g)?(pkOf(g).length-1)*.8:0)};   // v9.49：覚えた変化球1つにつき+0.8
+// v9.51：虹の特殊能力は査定の点数を2.5倍に（ユーザー希望）
+const score=g=>{const st=isP(g)&&g.pst?g.pst:g.st;return ST(g).reduce((a,s)=>a+(+st[s.k]||0),0)/ST(g).length+g.skills.reduce((a,k)=>a+SKILLS[k].val*(SKILLS[k].gold?2.5:1),0)/5+(isP(g)?(pkOf(g).length-1)*.8:0)};   // v9.49：覚えた変化球1つにつき+0.8
 // 卒業：まず余ったポイントを振り分ける強化画面（G.final）→「名鑑に登録する」で登録（v8.4）
 function ending(){bgmStop();G.final=true;save();sfx('win');powerUp()}
 function graduate(){G.final=false;const sc=score(G),r=rank(Math.round(sc));
