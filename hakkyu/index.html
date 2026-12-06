@@ -224,7 +224,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.36';
+const VERSION='v9.38';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -679,7 +679,7 @@ function atBat(){tSave();const inn=M.abs[M.ab];M.cur=inn;M.fast=Math.random()<.5
   M.bt={st:{...G.st,meet},traj:trajOf(G),skills:[...G.skills],look:G.look};M.cnt={b:0,s:0};M.def=M.def||cpuDef(M.opp);
   modal(`<h3>${inn}回裏　第${M.ab+1}打席${M.st?'':'（代打）'}</h3>${lineScore(inn,inn-1)}
     <p class="sit">${outs}　${run}　${my<op?'<span style="color:var(--red)">負けている！</span>':my>op?'リードしている':'同点'}　<span id="cntBox">${countHTML(M.cnt)}</span></p>
-    <p class="tend">${M.fast?'相手投手は、ストレートで押してくるタイプのようだ。':'相手投手は、変化球が多いタイプのようだ。'}</p>${M.on.length?`<p class="tend" style="color:var(--gold);font-weight:900">発動中：${M.on.map(k=>SKILLS[k].n).join('・')}</p>`:''}
+    <p class="tend">${M.fast?'相手投手は、ストレートで押してくるタイプのようだ。':'相手投手は、変化球が多いタイプのようだ。'}</p>${M.on.length?`<p class="tend" style="color:var(--gold);font-weight:900">発動中：${M.on.map(k=>skLv(G.skills,k)>1?`<span class="sk gold">${skName(G.skills,k)}</span>`:skName(G.skills,k)).join('・')}</p>`:''}
     <canvas id="abc" class="abc"></canvas><p class="note">カーソルをドラッグで動かして、はなすとスイング（投球前にはなしても振らない）。右上の「強振」でカーソルが小さくなるかわりに遠くへ飛ぶ。PCはスペースで振る、Zで強振</p>`);
   setTimeout(pitchLoop,30);
   if(M.on.length)setTimeout(()=>M.on.forEach(k=>cutIn(skName(G.skills,k))),400)}   // カットインはイニングの最初だけ、発動したぶんを並べて出す
@@ -705,7 +705,7 @@ function finish(){let my=M.my.reduce((a,b)=>a+b,0),op=M.op.reduce((a,b)=>a+b,0);
   const win=my>op,d=T.def,n=M.my.length;M.cur=99;
   const fx=M.p?(win?{tec:5,str:5,agi:4,men:5,ev:3+M.k}:{men:6,ev:Math.max(0,M.k-M.h)}):win?{tec:5,str:4,agi:4,men:5,ev:2+M.h*2}:{men:6,ev:M.h};
   const r=apply(fx);if(!M.p)T.hits+=M.h;sfx(win?'win':'lose');M.done=1;M.win=win;tSave();
-  const ip=M.p?M.inns.slice(0,M.ii).length:0,er=M.p?M.inns.slice(0,M.ii).reduce((a,n)=>a+M.op[n-1],0):0,pline=M.p?`${ip}イニング ${M.np}球 被安打${M.h} 奪三振${M.k} 四球${M.bb} 失点${er}`:'';
+  const ip=M.p?M.inns.slice(0,M.ii).length:0,er=M.p?M.inns.slice(0,M.ii).reduce((a,n)=>a+M.op[n-1],0):0,pline=M.p?`ピンチ登板${ip}回 ${M.np}球 被安打${M.h} 奪三振${M.k} 四球${M.bb} 失点${er}`:'';
   log(`${d.n}${d.rounds[T.r]} vs ${M.nm}：${my}-${op}で${win?'勝利':'敗戦'}（${M.p?pline:M.res.length+'打数'+M.h+'安打'}）`);
   modal(`<h3>${win?'勝利！':'敗戦……'}　${my} - ${op}</h3>${lineScore(n,n)}
     <p>きみの成績：${M.p?pline:`${M.res.length}打数 ${M.h}安打${M.hr?` ${M.hr}本塁打`:''}`}</p><p class="res">${r}</p>
@@ -725,25 +725,38 @@ function endTourney(won){const d=T.def,y=CAL[G.turn].y,label=won?'優勝':(d.rou
 function pitcherMods(st,skills,tired=0,fav=-1){const sk=k=>skills.includes(k);
   return {fav,vel:st.vel,ctl:Math.max(5,st.ctl-tired),brk:st.brk,kplus:skLv(skills,'kplus'),pinch:skLv(skills,'pinch'),nobi:skLv(skills,'nobi'),heavy:skLv(skills,'heavy')}}
 // 狙ったコース→実際のコース（コントロールで散らばる）、球速・変化量をつける
-function throwPitch(sel,pm){const fav=pm.fav>=0&&cellOf(sel.x,sel.y)===pm.fav,F=fav?FAV_BUF:{kmh:0,bk:1,sp:1,ctl:1};   // 得意コースを狙ったらバフ（v9.35）
+function throwPitch(sel,pm){const bk0=.6+pm.brk/100*.8,e0=endOf({...sel,t:PKEYS.includes(sel.t)?sel.t:'st'},bk0),fav=pm.fav>=0&&cellOf(e0.x,e0.y)===pm.fav,F=fav?FAV_BUF:{kmh:0,bk:1,sp:1,ctl:1};   // 得意コースに届く球はバフ（v9.35、v9.38から届く位置で判定）
   const sc=((1-pm.ctl/100)*.55+.04)*F.ctl,g=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5;
   const t=PKEYS.includes(sel.t)?sel.t:'st',kmh=(t==='st'?KMH(pm.vel)+rnd(-2,1):Math.round(KMH(pm.vel)*({sl:.88,cv:.75,fk:.9})[t]))+F.kmh;
-  return {t,x:clamp(sel.x+g()*sc,-1.7,1.7),y:clamp(sel.y+g()*sc,-1.7,1.7),sp:clamp(PITCHES[t].dur*1.0/PITCHES[t].dur*(1.1-(pm.vel-40)/300),.85,1.15)*F.sp,kmh,bk:(.6+pm.brk/100*.8)*F.bk,pp:pm,...(fav?{fav:1}:{})}}
+  const bk=bk0*F.bk,b=brkOf(t,bk),ax=sel.x+g()*sc,ay=sel.y+g()*sc;   // ずれはカーソルにかかり、そこから曲がる
+  return {t,x:clamp(ax+b.bx,-4.5,4.5),y:clamp(ay+b.by,-4.5,4.5),ax:sel.x,ay:sel.y,sp:clamp(PITCHES[t].dur*1.0/PITCHES[t].dur*(1.1-(pm.vel-40)/300),.85,1.15)*F.sp,kmh,bk,pp:pm,...(fav?{fav:1}:{})}}
 const pPow=()=>(G.st.vel*.35+G.st.ctl*.3+G.st.brk*.25+G.st.sta*.1);
 function pMatchIntro(){musPlay('match');const d=T.def,opp=d.opp[T.r]+rnd(-3,3);let nm;do nm=pick(SCHOOLS);while(T.used.includes(nm));T.used.push(nm);
   const st=isStarter(),team=teamPow(),pp=pPow();
-  M={p:1,nm,opp,team,st,inns:st?[1,4,7,9]:[9],ii:0,my:Array(9).fill(0),op:Array(9).fill(0),res:[],h:0,hr:0,k:0,bb:0,np:0,cur:0,bi:0,
+  // ピンチの回を決める：先発は1〜9回、控えは8・9回から。相手が強いほどピンチになりやすい。最大2回（控えは1回）
+  const cand=st?[1,2,3,4,5,6,7,8,9]:[8,9],pr=clamp(.14+(opp-(st?pp:team))/220,.06,.4),pins=cand.filter(()=>Math.random()<pr).sort(()=>Math.random()-.5).slice(0,st?2:1).sort((a,b)=>a-b);
+  const PIN={};for(const n of pins)PIN[n]={out:rnd(0,1),base:pick([[0,1,0],[1,1,0],[0,1,1],[1,0,1],[1,1,1]])};
+  M={p:1,nm,opp,team,st,inns:pins,pin:PIN,ii:0,my:Array(9).fill(0),op:Array(9).fill(0),res:[],h:0,hr:0,k:0,bb:0,np:0,cur:0,bi:0,
     bats:cpuDef(opp).map(b=>({...b,name:pick(FAM)})),def:cpuDef(team)};
   for(let i=runs(team,opp);i>0;i--)M.my[rnd(0,8)]++;
   // 自分が投げない回の失点：先発なら自分の能力で、控えなら控え投手（チーム力）で決める
   for(let i=0;i<9;i++){if(M.inns.includes(i+1))continue;const mine=st,pw=mine?pp+(i>=6?-(100-G.st.sta)/5:0):team-4;
     let r=0;for(let k=0;k<3;k++)if(Math.random()<clamp(.1+(opp-pw)/180,.02,.45))r++;M.op[i]=r}
   modal(`<h3>${d.n}　${d.rounds[T.r]}</h3><p>対戦相手：<b>${nm}高校</b>　強さ <span style="color:var(--gold)">${stars(opp)}</span><br>こちらのチーム力 <span style="color:var(--gold)">${stars(team)}</span></p>
-    <p>${st?'きみは<b>先発</b>！ 1・4・7・9回の勝負のイニングを自分で投げる。':'監督評価が足りず<b>ブルペン待機</b>……（評価45以上で先発）<br>9回のリリーフで結果を出せ！'}</p>
+    <p>${st?'きみは<b>先発</b>！ 試合は自動で進み、<b>ピンチの場面だけ</b>自分で投げる。':'監督評価が足りず<b>ブルペン待機</b>……（評価45以上で先発）<br>終盤にピンチが来たら、リリーフで登板だ！'}</p>
     <div class="chs"><button class="btn gold" id="go">プレイボール！</button></div>`);
-  $('#go').onclick=pInning}
+  $('#go').onclick=()=>pins.length?pinchIntro():pNoPinch()}
+// ピンチの場面の前置き
+function pinchIntro(){const inn=M.inns[M.ii],pn=M.pin[inn]||{out:0,base:[0,1,0]},rn=['一','二','三'].filter((_,j)=>pn.base[j]);
+  const my=M.my.slice(0,inn).reduce((a,b)=>a+b,0),op=M.op.slice(0,inn-1).reduce((a,b)=>a+b,0);sfx('ev');
+  modal(`<h3 style="color:var(--red)">ピンチ！</h3>${lineScore(inn,inn-1)}<p class="res">${inn}回表　${pn.out}アウト　ランナー${rn.join('・')}塁</p>
+    <p>${my<op?'負けている':my>op?'リードしている':'同点'}場面。${M.st?'ここをしのげるか！':'リリーフでマウンドへ！'}</p>
+    <div class="chs"><button class="btn gold" id="go">マウンドへ！</button></div>`);$('#go').onclick=pInning}
+// ピンチがなかった：そのまま試合終了
+function pNoPinch(){modal(`<h3>ピンチなし！</h3>${lineScore(9,9)}<p class="res">${M.st?'大きなピンチもなく、最後まで投げ切った。':'出番はなかった……'}</p>
+  <div class="chs"><button class="btn gold" id="go">試合結果へ</button></div>`);$('#go').onclick=finish}
 // 1イニングを投げる
-function pInning(){tSave();const inn=M.inns[M.ii];M.cur=inn;M.out=0;M.base=[0,0,0];M.cnt={b:0,s:0};sfx('ev');pBatter()}
+function pInning(){tSave();const inn=M.inns[M.ii],pn=(M.pin&&M.pin[inn])||{out:0,base:[0,0,0]};M.cur=inn;M.out=pn.out;M.base=[...pn.base];M.cnt={b:0,s:0};sfx('ev');pBatter()}
 function pBatter(){const inn=M.cur,bt=M.bats[M.bi%9],tired=Math.max(0,(inn-1)*6-G.st.sta*.55)|0;
   M.pm=pitcherMods(G.st,G.skills,tired,favOf(G));
   const my=M.my.slice(0,inn).reduce((a,b)=>a+b,0),op=M.op.slice(0,inn-1).reduce((a,b)=>a+b,0)+M.op[inn-1];
@@ -754,7 +767,7 @@ function pBatter(){const inn=M.cur,bt=M.bats[M.bi%9],tired=Math.max(0,(inn-1)*6-
     <canvas id="ppc" class="abc pp"></canvas>
     <div class="ptype">${PKEYS.map((k,i)=>`<button class="btn mini sub ptb${i?'':' on'}" data-pt="${k}">${PITCHES[k].n}</button>`).join('')}</div><button class="btn gold swing" id="ppGo">投げる！</button>
     <p class="note">球種を選んで、投げたいところをタップ。コントロールが低いと狙いからずれる。</p>`);
-  setTimeout(()=>{const cv=$('#ppc');if(cv)pitchPicker(cv,pThrow,{types:[...document.querySelectorAll('.ptb')],go:$('#ppGo'),fav:favOf(G)})},30)}
+  setTimeout(()=>{const cv=$('#ppc');if(cv)pitchPicker(cv,pThrow,{types:[...document.querySelectorAll('.ptb')],go:$('#ppGo'),fav:favOf(G),bk:.6+G.st.brk/100*.8})},30)}
 function pThrow(sel){const bt=M.bats[M.bi%9],p=throwPitch(sel,M.pm);p.runners=M.base.some(Boolean);M.np++;
   document.querySelectorAll('.ptb,#ppGo').forEach(b=>b.disabled=true);
   const r=cpuSwing(bt,p,M.cnt,M.def),cv=$('#ppc');cv.classList.remove('pp');
@@ -772,8 +785,8 @@ function pPAEnd(r){const b=M.base,i=M.cur-1;let sc=0;M.bi++;M.cnt={b:0,s:0};
   toast(msg);
   if(M.out>=3){M.ii++;if(M.ii<M.inns.length)setTimeout(()=>pInningEnd(),300);else setTimeout(finish,300);return}
   pBatter()}
-function pInningEnd(){const i=M.cur-1;modal(`<h3>${M.cur}回表 終了</h3>${lineScore(M.cur,M.cur)}<p class="res">${M.op[i]?`この回 ${M.op[i]}失点`:'この回 無失点！'}</p>
-  <div class="chs"><button class="btn gold" id="nx">次の勝負のイニング（${M.inns[M.ii]}回）へ</button></div>`);$('#nx').onclick=pInning}
+function pInningEnd(){const i=M.cur-1;modal(`<h3>${M.cur}回表 ピンチ終了</h3>${lineScore(M.cur,M.cur)}<p class="res">${M.op[i]?`この回 ${M.op[i]}失点`:'この回 無失点！'}</p>
+  <div class="chs"><button class="btn gold" id="nx">試合を進める（次のピンチは${M.inns[M.ii]}回）</button></div>`);$('#nx').onclick=pinchIntro}
 
 // ===================== エンディング =====================
 const score=g=>{const st=isP(g)&&g.pst?g.pst:g.st;return ST(g).reduce((a,s)=>a+(+st[s.k]||0),0)/ST(g).length+g.skills.reduce((a,k)=>a+SKILLS[k].val,0)/5};
@@ -934,6 +947,12 @@ function cpuPitch(fast,spd=1){const t=Math.random()<fast?'st':pick(['sl','cv','f
   if(Math.random()<.65){x=rr(-.9,.9);y=rr(-.9,.9)}else if(Math.random()<.5){x=(Math.random()<.5?-1:1)*rr(1.15,1.6);y=rr(-1,1)}else{x=rr(-1,1);y=(Math.random()<.5?-1:1)*rr(1.15,1.6)}
   return {t,x,y,sp:spd}}
 const inZone=p=>Math.abs(p.x)<=1&&Math.abs(p.y)<=1;
+// 変化の大きさ（v9.38：2.3倍→その2.5倍）。p.x,p.y＝実際に届く位置、p.ax,p.ay＝投手が狙ったカーソルの位置（球は最初そこへ向かって、手元で曲がる）
+const BKMUL=2.3*2.5;
+const brkOf=(t,bk=1)=>{const P=PITCHES[t]||PITCHES.st;return {bx:P.bx*BKMUL*bk,by:P.by*BKMUL*bk}};
+const aimOf=p=>{if(Number.isFinite(p.ax)&&Number.isFinite(p.ay))return {x:p.ax,y:p.ay};const b=brkOf(p.t,p.bk||1);return {x:p.x-b.bx,y:p.y-b.by}};
+// 投手のカーソル→実際に届く位置（散らばりなし）
+const endOf=(sel,bk=1)=>{const b=brkOf(sel.t,bk);return {x:clamp(sel.x+b.bx,-4.5,4.5),y:clamp(sel.y+b.by,-4.5,4.5)}};
 // 打球の結果：q＝芯に近いほど1、tf＝タイミングが合うほど1
 // pw＝強振：カーソルが小さいかわりに、当たれば遠くへ飛ぶ
 // defs＝守っているチームの選手（捕れるかの判定に使う）、ext.off＝カーソルの芯より球が下なら+（ゴロ）上なら-（フライ）、ext.ang＝引っぱり（-）〜流し（+）
@@ -1303,8 +1322,8 @@ function actionPitch(cv,bt,p,done,opt={}){const g=cv.getContext('2d'),dpr=Math.m
   // 打席に入ってから投げるまでの間（ここで構えてカーソルを動かせる）
   let t0=performance.now()+(opt.wait??2300),swingAt=null,fin=false,raf=0,res=null,showUntil=0,drag=false;
   // 変化球の曲がり：BK倍（v9で1.7倍に。投手の変化球の能力 p.bk でさらに変わる）。手元で急に曲がるよう k^3.4
-  const BK=2.3*(p.bk||1),bx=P.bx*BK,by=P.by*BK;   // v9.34：1.7→2.3倍（もっと曲がる）
-  const ball=t=>{const k=clamp(t/dur,0,1),e=Math.pow(k,1.7),b3=Math.pow(k,3.4),tx=p.x-bx,ty=p.y-by;
+  const {bx,by}=brkOf(p.t,p.bk||1),AIM=aimOf(p);   // v9.38：曲がり方は brkOf。打者に見えるのは AIM（投手のカーソル）だけ
+  const ball=t=>{const k=clamp(t/dur,0,1),e=Math.pow(k,1.7),b3=Math.pow(k,3.4),tx=AIM.x,ty=AIM.y,bx=p.x-AIM.x,by=p.y-AIM.y;
     return {x:rel.x+(px(tx)-rel.x)*e+bx*hw*b3,y:rel.y+(py(ty)-rel.y)*e+by*hh*b3,r:2+10*e,k}};
   function judge(){const t=(swingAt??performance.now())/1000-t0/1000;
     if(swingAt===null)return {swing:false,kind:inZone(p)?'strike':'ball'};
@@ -1330,7 +1349,10 @@ function actionPitch(cv,bt,p,done,opt={}){const g=cv.getContext('2d'),dpr=Math.m
     g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=2;g.strokeRect(px(-1),py(-1),hw*2,hh*2);
     g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=1;g.beginPath();for(const v of[-1/3,1/3]){g.moveTo(px(v),py(-1));g.lineTo(px(v),py(1));g.moveTo(px(-1),py(v));g.lineTo(px(1),py(v))}g.stroke();
     // タイミングサークル：球が届く場所に出て、だんだん縮む。ボールの大きさまで縮んだ瞬間が打ち頃
-    if(t>=0&&t<=dur+.05&&!res){const k=clamp(t/dur,0,1),R=12+(1-k)*hw*.9,tx=px(p.x),ty=py(p.y);
+    {const ax=clamp(px(AIM.x),8,W-8),ay=clamp(py(AIM.y),8,H-8);   // 投手のカーソル（画面の外なら端に寄せる）
+      if(t<=dur+.05&&!res){g.strokeStyle='rgba(108,195,255,.95)';g.lineWidth=2;g.setLineDash([4,3]);g.beginPath();g.arc(ax,ay,10,0,7);g.stroke();g.setLineDash([]);
+        g.fillStyle='rgba(108,195,255,.95)';g.font='700 10px "M PLUS 1p"';g.textAlign='center';g.fillText('投手のカーソル',ax,ay-14)}}
+    if(t>=0&&t<=dur+.05&&!res){const k=clamp(t/dur,0,1),R=12+(1-k)*hw*.9,tx=clamp(px(opt.watch?p.x:AIM.x),8,W-8),ty=clamp(py(opt.watch?p.y:AIM.y),8,H-8);
       g.strokeStyle=k>.85?'rgba(255,90,60,.95)':'rgba(255,255,255,.85)';g.lineWidth=2.5;g.setLineDash(k>.85?[]:[6,5]);g.beginPath();g.arc(tx,ty,R,0,7);g.stroke();g.setLineDash([]);
       g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1.5;g.beginPath();g.arc(tx,ty,12,0,7);g.stroke()}
     // ボール
@@ -1389,17 +1411,22 @@ function countStep(c,r){if(r.kind==='ball'){c.b++;return c.b>=4?'bb':null}
 const countHTML=c=>{const B=clamp(c.b|0,0,3),St=clamp(c.s|0,0,2);return `<span class="cnt">B ${'<i class="b"></i>'.repeat(B)}${'<i></i>'.repeat(3-B)}　S ${'<i class="s"></i>'.repeat(St)}${'<i></i>'.repeat(2-St)}</span>`};
 // 投げる側：球種とコースを選ぶ画面（cv＝canvas）。choose({t,x,y})
 function pitchPicker(cv,choose,opt={}){const g=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);
-  const cx=W/2,cy=H*.5,hw=Math.min(W*.22,90),hh=hw*1.2;let sel={t:'st',x:0,y:0};
+  const cx=W/2,cy=H*.5,hw=Math.min(W*.09,34),hh=hw*1.2;let sel={t:'st',x:0,y:0};const XR=(W/2-12)/hw,YR=(H/2-12)/hh,bk=opt.bk||1;   // v9.38：曲がる先まで入るようにゾーンを小さく描く
   function draw(){g.fillStyle='#0b2a1c';g.fillRect(0,0,W,H);g.fillStyle='rgba(255,255,255,.06)';g.fillRect(cx-hw*1.6,cy-hh*1.6,hw*3.2,hh*3.2);
     if(opt.fav>=0){const fx=cx+((opt.fav%3)-1.5)*hw*2/3,fy=cy+(Math.floor(opt.fav/3)-1.5)*hh*2/3,a=.22+.12*Math.sin(performance.now()/180);   // 得意コースのマス
       g.fillStyle=`rgba(255,210,63,${a})`;g.fillRect(fx,fy,hw*2/3,hh*2/3);g.strokeStyle='#ffd23f';g.lineWidth=2;g.strokeRect(fx,fy,hw*2/3,hh*2/3);
       g.fillStyle='#ffd23f';g.font='900 11px "M PLUS 1p"';g.textAlign='center';g.fillText('得意',fx+hw/3,fy+hh/3+4)}
     g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=2;g.strokeRect(cx-hw,cy-hh,hw*2,hh*2);
     g.strokeStyle='rgba(255,255,255,.2)';g.lineWidth=1;g.beginPath();for(const v of[-1/3,1/3]){g.moveTo(cx+v*hw,cy-hh);g.lineTo(cx+v*hw,cy+hh);g.moveTo(cx-hw,cy+v*hh);g.lineTo(cx+hw,cy+v*hh)}g.stroke();
-    const bx=cx+sel.x*hw,by=cy+sel.y*hh;g.fillStyle='#fff';g.beginPath();g.arc(bx,by,9,0,7);g.fill();g.strokeStyle=inZone(sel)?'#ffd23f':'#6cc3ff';g.lineWidth=3;g.beginPath();g.arc(bx,by,15,0,7);g.stroke();
-    g.fillStyle='#fff';g.font='700 13px "M PLUS 1p"';g.textAlign='left';g.fillText(`${PITCHES[sel.t].n}・${inZone(sel)?'ストライクゾーン':'ボール球'}`,10,20);
-    if(opt.fav>=0&&cellOf(sel.x,sel.y)===opt.fav){g.fillStyle='#ffd23f';g.font='900 13px "M PLUS 1p"';g.fillText('得意コース！ 球速アップ・よく曲がる',10,38)}}
-  cv.onpointerdown=e=>{const r=cv.getBoundingClientRect();sel.x=clamp((e.clientX-r.left-cx)/hw,-1.6,1.6);sel.y=clamp((e.clientY-r.top-cy)/hh,-1.6,1.6);draw()};
+    const e=endOf(sel,bk),ax=cx+sel.x*hw,ay=cy+sel.y*hh,ex=cx+e.x*hw,ey=cy+e.y*hh;
+    // 曲がる道すじ（カーソル→届く位置）
+    if(Math.hypot(ex-ax,ey-ay)>3){g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;g.setLineDash([5,4]);g.beginPath();g.moveTo(ax,ay);g.quadraticCurveTo(ax+(ex-ax)*.15,ay+(ey-ay)*.15+(ey-ay)*.0,ex,ey);g.stroke();g.setLineDash([])}
+    g.strokeStyle='#6cc3ff';g.lineWidth=3;g.beginPath();g.arc(ax,ay,13,0,7);g.stroke();g.fillStyle='#6cc3ff';g.font='700 10px "M PLUS 1p"';g.textAlign='center';g.fillText('カーソル',ax,ay-17);
+    g.fillStyle='#fff';g.beginPath();g.arc(ex,ey,8,0,7);g.fill();g.strokeStyle=inZone(e)?'#ffd23f':'#ff8a3d';g.lineWidth=3;g.beginPath();g.arc(ex,ey,12,0,7);g.stroke();
+    g.fillStyle=inZone(e)?'#ffd23f':'#ff8a3d';g.fillText('届く位置',ex,ey+24);
+    g.fillStyle='#fff';g.font='700 13px "M PLUS 1p"';g.textAlign='left';g.fillText(`${PITCHES[sel.t].n}・届く位置は${inZone(e)?'ストライク':'ボール'}`,10,20);g.font='400 11px "M PLUS 1p"';g.fillStyle='rgba(255,255,255,.7)';g.fillText('打者に見えるのは青いカーソルだけ',10,H-10);g.font='700 13px "M PLUS 1p"';
+    if(opt.fav>=0&&cellOf(e.x,e.y)===opt.fav){g.fillStyle='#ffd23f';g.font='900 13px "M PLUS 1p"';g.fillText('得意コース！ 球速アップ・よく曲がる',10,38)}}
+  cv.onpointerdown=e=>{const r=cv.getBoundingClientRect();sel.x=clamp((e.clientX-r.left-cx)/hw,-XR,XR);sel.y=clamp((e.clientY-r.top-cy)/hh,-YR,YR);draw()};
   opt.types.forEach(b=>b.onclick=()=>{sel.t=b.dataset.pt;opt.types.forEach(x=>x.classList.toggle('on',x===b));draw()});
   opt.go.onclick=()=>{cv.onpointerdown=null;clearInterval(blink);choose({...sel})};draw();const blink=opt.fav>=0?setInterval(()=>{if(!cv.isConnected){clearInterval(blink);return}draw()},120):0}
 // ===================== チーム対戦（v2） =====================
@@ -1601,7 +1628,7 @@ function sendState(){const g=GM;if(!g||!g.host||g.cpu||!g.nr)return;const S=g.S;
   g.nr.emit('gs',S).catch(()=>{});if(S.done)g.sentDone=(g.sentDone||0)+1>3}
 // ホスト：投球が決まった
 function hostPitch(p){const g=GM;if(!g||!g.host)return;const S=g.S,pd=S.pend;if(!pd||pd.ph!=='pitch')return;
-  pd.pitch={t:PKEYS.includes(p.t)?p.t:'st',x:clamp(+p.x||0,-1.7,1.7),y:clamp(+p.y||0,-1.7,1.7),sp:clamp(+p.sp||1,.78,1.15),bk:clamp(+p.bk||1,.6,1.8),kmh:p.kmh?clamp(Math.round(+p.kmh),80,170):0,...(p.fav?{fav:1}:{})};if(g.cpu&&p.pp)pd.pitch.pp=p.pp;pd.no++;pd.ph='swing';pd.t=Date.now();
+  pd.pitch={t:PKEYS.includes(p.t)?p.t:'st',x:clamp(+p.x||0,-4.5,4.5),y:clamp(+p.y||0,-4.5,4.5),...(Number.isFinite(+p.ax)&&Number.isFinite(+p.ay)&&p.ax!==undefined?{ax:clamp(+p.ax,-5,5),ay:clamp(+p.ay,-5,5)}:{}),sp:clamp(+p.sp||1,.78,1.15),bk:clamp(+p.bk||1,.6,1.8),kmh:p.kmh?clamp(Math.round(+p.kmh),80,170):0,...(p.fav?{fav:1}:{})};if(g.cpu&&p.pp)pd.pitch.pp=p.pp;pd.no++;pd.ph='swing';pd.t=Date.now();
   if(g.cpu&&pd.bat!==g.side){const r=cpuSwing(g.E.T[pd.bat].players[pd.i],pd.pitch,pd,g.E.T[1-pd.bat].players);pd.cpuR=r;setTimeout(()=>{if(GM===g)hostSwing(r,pd.no)},1300+PITCHES[pd.pitch.t].dur*1000+(r.play?(r.play.dur+.8)*1000+1100:900)+200);gameScreen();return}
   sendState();if(!g.anim)gameScreen()}
 // ホスト：1球の結果が決まった
@@ -1653,7 +1680,7 @@ function gameScreen(){const g=GM;if(!g||g.anim)return;musPlay('match');onTeam=tr
     else if(!iBat&&pd.ph==='pitch'&&g.sentPick!==key){
       mid=`<section class="panel">${head}<p class="tend">球種を選んで、投げたいところをタップ。打者の読みを外そう。</p><canvas id="ppc" class="abc pp"></canvas>
         <div class="ptype">${PKEYS.map((k,i)=>`<button class="btn mini sub ptb${i?'':' on'}" data-pt="${k}">${PITCHES[k].n}</button>`).join('')}</div><button class="btn gold swing" id="ppGo">投げる！</button></section>`;
-      setTimeout(()=>{const cv=$('#ppc');if(!cv)return;pitchPicker(cv,p=>{g.sentPick=key;const ace=g.T[g.side].players.find(x=>x.pst);if(ace)p=throwPitch(p,pitcherMods(ace.pst,ace.skills,0,favOf(ace)));if(g.host)hostPitch(p);else g.nr.emit('pick',{id:pd.id,no:pd.no,p}).catch(()=>{});gameScreen()},{types:[...document.querySelectorAll('.ptb')],go:$('#ppGo'),fav:(()=>{const a=g.T[g.side].players.find(x=>x.pst);return a?favOf(a):-1})()})},0)}
+      setTimeout(()=>{const cv=$('#ppc');if(!cv)return;pitchPicker(cv,p=>{g.sentPick=key;const ace=g.T[g.side].players.find(x=>x.pst);if(ace)p=throwPitch(p,pitcherMods(ace.pst,ace.skills,0,favOf(ace)));if(g.host)hostPitch(p);else g.nr.emit('pick',{id:pd.id,no:pd.no,p}).catch(()=>{});gameScreen()},{types:[...document.querySelectorAll('.ptb')],go:$('#ppGo'),...(()=>{const a=g.T[g.side].players.find(x=>x.pst);return a?{fav:favOf(a),bk:.6+a.pst.brk/100*.8}:{fav:-1}})()})},0)}
     else if(g.cpu&&!iBat&&pd.ph==='swing'&&pd.pitch&&g.watched!==key){g.watched=key;
       mid=`<section class="panel">${head}<canvas id="abc" class="abc"></canvas><p class="res">打者が打っています……</p></section>`;
       setTimeout(()=>{const cv=$('#abc');if(cv)actionPitch(cv,bt,pd.pitch,()=>{},{watch:true,wait:1300,msg:'あなたの投球！',res:pd.cpuR})},30)}
@@ -1780,7 +1807,7 @@ function prBatLoop(){const cv=$('#abc');if(!cv||PR.tab!=='bat')return;const bt=p
     else m+=inZone(p)?'（ストライクだった）':'（ボール球だった）';
     const el=$('#prMsg');if(el)el.textContent=m;const nt=el&&el.nextElementSibling;if(nt)nt.textContent=`${S.n}球　ヒット${S.h}　ホームラン${S.hr}　空振り${S.miss}`;
     prBatLoop()},{wait:1400,def:prCpuTeam().players})}
-function prThrow(p){const ps=prCpuTeam().players,bt=ps[PR.cpuI%9],cv=$('#ppc');if(!cv)return;
+function prThrow(p){const ps=prCpuTeam().players,bt=ps[PR.cpuI%9],cv=$('#ppc');if(!cv)return;p={...p,...endOf(p),ax:p.x,ay:p.y};
   document.querySelectorAll('.ptb,#ppGo').forEach(b=>b.disabled=true);
   const r=cpuSwing(bt,{...p,sp:1},PR.cnt,myTeam().players);
   PR.stop=actionPitch(cv,bt,{...p,sp:1},()=>{PR.stop=null;const end=countStep(PR.cnt,r),S=PR.st;
