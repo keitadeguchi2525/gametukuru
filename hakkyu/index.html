@@ -224,7 +224,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.38';
+const VERSION='v9.40';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -650,13 +650,17 @@ function resumeTour(){const t=G.tour;T={kind:t.kind,r:t.r,def:TOURN[t.kind],used
   if(M.p){M.ii<M.inns.length?pInning():finish()}else{M.ab<M.abs.length?atBat():finish()}}
 function matchIntro(){musPlay('match');if(isP(G))return pMatchIntro();const d=T.def,opp=d.opp[T.r]+rnd(-3,3);let nm;do nm=pick(SCHOOLS);while(T.used.includes(nm));T.used.push(nm);
   const st=isStarter(),team=teamPow();
-  M={nm,opp,team,st,ab:0,abs:st?[1,3,6,8]:[8],my:Array(9).fill(0),op:Array(9).fill(0),res:[],h:0,hr:0,cur:0};
+  // v9.39：スタメンは4打席のうち1〜2打席だけ自分で打つ。残りは能力で自動（ヒット・本塁打は成績に入る）
+  const all=st?[1,3,6,8]:[8],play=st?all.slice().sort(()=>Math.random()-.5).slice(0,rnd(1,2)).sort((a,b)=>a-b):all;
+  M={nm,opp,team,st,ab:0,abs:play,my:Array(9).fill(0),op:Array(9).fill(0),res:[],h:0,hr:0,cur:0};
   for(let i=runs(team,opp);i>0;i--)M.my[rnd(0,8)]++;
+  for(const inn of all){if(play.includes(inn))continue;const r=pa({st:G.st,skills:G.skills,traj:trajOf(G)},(opp-50)/350,{},0);
+    if(r==='hr'){M.hr++;M.h++;M.my[inn-1]++;M.res.push('ホームラン！！')}else if(r==='1b'||r==='2b'||r==='ih'){M.h++;M.res.push('ヒット')}else if(r!=='bb')M.res.push('凡退')}
   // 守備：守備力が高いと相手の点を防ぐ
   for(let i=runs(opp,team);i>0;i--){if(Math.random()<G.st.field/260+.15*skLv(G.skills,'glove')&&st)continue;M.op[rnd(0,8)]++}
   tSave();
   modal(`<h3>${d.n}　${d.rounds[T.r]}</h3><p>対戦相手：<b>${nm}高校</b>　強さ <span style="color:var(--gold)">${stars(opp)}</span><br>こちらのチーム力 <span style="color:var(--gold)">${stars(team)}</span></p>
-    <p>${st?'きみは<b>スタメン出場</b>！ 4打席まわってくる。':'監督評価が足りず<b>ベンチスタート</b>……（評価45以上でスタメン）<br>終盤、代打のチャンスを待て！'}</p>
+    <p>${st?`きみは<b>スタメン出場</b>！ 4打席のうち<b>${play.length}打席</b>を自分で打つ（ほかの打席は自動）。`:'監督評価が足りず<b>ベンチスタート</b>……（評価45以上でスタメン）<br>終盤、代打のチャンスを待て！'}</p>
     <div class="chs"><button class="btn gold" id="go">プレイボール！</button></div>`);
   $('#go').onclick=atBat}
 function lineScore(showTo,myTo){const n=M.my.length,cols=[...Array(n).keys()];
@@ -1323,8 +1327,9 @@ function actionPitch(cv,bt,p,done,opt={}){const g=cv.getContext('2d'),dpr=Math.m
   let t0=performance.now()+(opt.wait??2300),swingAt=null,fin=false,raf=0,res=null,showUntil=0,drag=false;
   // 変化球の曲がり：BK倍（v9で1.7倍に。投手の変化球の能力 p.bk でさらに変わる）。手元で急に曲がるよう k^3.4
   const {bx,by}=brkOf(p.t,p.bk||1),AIM=aimOf(p);   // v9.38：曲がり方は brkOf。打者に見えるのは AIM（投手のカーソル）だけ
-  const ball=t=>{const k=clamp(t/dur,0,1),e=Math.pow(k,1.7),b3=Math.pow(k,3.4),tx=AIM.x,ty=AIM.y,bx=p.x-AIM.x,by=p.y-AIM.y;
-    return {x:rel.x+(px(tx)-rel.x)*e+bx*hw*b3,y:rel.y+(py(ty)-rel.y)*e+by*hh*b3,r:2+10*e,k}};
+  // v9.40：曲がりがはっきり見えるように、球はまず投手のカーソルの方へまっすぐ近づき（ex,ey）、後半40%から一気に曲がる（bb）
+  const ball=t=>{const k=clamp(t/dur,0,1),e=Math.pow(k,1.7),ex=Math.pow(k,1.1),ey=Math.pow(k,1.3),bb=k<.6?0:Math.pow((k-.6)/.4,1.8),tx=AIM.x,ty=AIM.y,bx=p.x-AIM.x,by=p.y-AIM.y;
+    return {x:rel.x+(px(tx)-rel.x)*ex+bx*hw*bb,y:rel.y+(py(ty)-rel.y)*ey+by*hh*bb,r:2+10*e,k}};
   function judge(){const t=(swingAt??performance.now())/1000-t0/1000;
     if(swingAt===null)return {swing:false,kind:inZone(p)?'strike':'ball'};
     const dt=t-dur;if(Math.abs(dt)>WIN)return {swing:true,kind:'strike',miss:true,dt};
