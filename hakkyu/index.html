@@ -224,7 +224,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.40';
+const VERSION='v9.41';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -952,7 +952,7 @@ function cpuPitch(fast,spd=1){const t=Math.random()<fast?'st':pick(['sl','cv','f
   return {t,x,y,sp:spd}}
 const inZone=p=>Math.abs(p.x)<=1&&Math.abs(p.y)<=1;
 // 変化の大きさ（v9.38：2.3倍→その2.5倍）。p.x,p.y＝実際に届く位置、p.ax,p.ay＝投手が狙ったカーソルの位置（球は最初そこへ向かって、手元で曲がる）
-const BKMUL=2.3*2.5;
+const BKMUL=2.3*1.5;   // v9.41：2.5倍はやりすぎ→1.5倍に（ユーザー希望）
 const brkOf=(t,bk=1)=>{const P=PITCHES[t]||PITCHES.st;return {bx:P.bx*BKMUL*bk,by:P.by*BKMUL*bk}};
 const aimOf=p=>{if(Number.isFinite(p.ax)&&Number.isFinite(p.ay))return {x:p.ax,y:p.ay};const b=brkOf(p.t,p.bk||1);return {x:p.x-b.bx,y:p.y-b.by}};
 // 投手のカーソル→実際に届く位置（散らばりなし）
@@ -1327,9 +1327,8 @@ function actionPitch(cv,bt,p,done,opt={}){const g=cv.getContext('2d'),dpr=Math.m
   let t0=performance.now()+(opt.wait??2300),swingAt=null,fin=false,raf=0,res=null,showUntil=0,drag=false;
   // 変化球の曲がり：BK倍（v9で1.7倍に。投手の変化球の能力 p.bk でさらに変わる）。手元で急に曲がるよう k^3.4
   const {bx,by}=brkOf(p.t,p.bk||1),AIM=aimOf(p);   // v9.38：曲がり方は brkOf。打者に見えるのは AIM（投手のカーソル）だけ
-  // v9.40：曲がりがはっきり見えるように、球はまず投手のカーソルの方へまっすぐ近づき（ex,ey）、後半40%から一気に曲がる（bb）
-  const ball=t=>{const k=clamp(t/dur,0,1),e=Math.pow(k,1.7),ex=Math.pow(k,1.1),ey=Math.pow(k,1.3),bb=k<.6?0:Math.pow((k-.6)/.4,1.8),tx=AIM.x,ty=AIM.y,bx=p.x-AIM.x,by=p.y-AIM.y;
-    return {x:rel.x+(px(tx)-rel.x)*ex+bx*hw*bb,y:rel.y+(py(ty)-rel.y)*ey+by*hh*bb,r:2+10*e,k}};
+  const ball=t=>{const k=clamp(t/dur,0,1),e=Math.pow(k,1.7),b3=Math.pow(k,3.4),tx=AIM.x,ty=AIM.y,bx=p.x-AIM.x,by=p.y-AIM.y;
+    return {x:rel.x+(px(tx)-rel.x)*e+bx*hw*b3,y:rel.y+(py(ty)-rel.y)*e+by*hh*b3,r:2+10*e,k}};
   function judge(){const t=(swingAt??performance.now())/1000-t0/1000;
     if(swingAt===null)return {swing:false,kind:inZone(p)?'strike':'ball'};
     const dt=t-dur;if(Math.abs(dt)>WIN)return {swing:true,kind:'strike',miss:true,dt};
