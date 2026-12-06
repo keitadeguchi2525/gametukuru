@@ -214,7 +214,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.31';
+const VERSION='v9.32';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -813,8 +813,8 @@ function title(){bgmStop();musPlay('title');G=null;onTeam=false;if(PR.stop){PR.s
       <button class="btn" id="teb">チーム編成<small style="display:block;font-size:11px;opacity:.8">チーム対戦（オンライン・CPU）もここから</small></button>
       <button class="btn" id="prb">練習モード（打撃・投球）</button>
       <button class="btn sub" id="bk">選手名鑑（${book.length}人）</button>
-      <button class="btn sub mini" id="sdt" style="justify-self:center">効果音テスト</button></div></div>`;
-  $('#sdt').onclick=soundTest;$('#sc').onclick=successMenu;$('#teb').onclick=teamEdit;$('#prb').onclick=practice;$('#bk').onclick=showBook}
+</div></div>`;
+  $('#sc').onclick=successMenu;$('#teb').onclick=teamEdit;$('#prb').onclick=practice;$('#bk').onclick=showBook}
 // 効果音テスト：ゲーム中の音をボタンで1つずつ鳴らせる（v9.4）
 const SNDLIST=[
   ['打撃',[['ヒット',()=>sfx('hit')],['ホームラン',()=>play(SK.homer)],['アウト・空振り',()=>sfx('fail')],['ボール',()=>sfx('click')]]],
