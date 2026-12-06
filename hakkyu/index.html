@@ -82,6 +82,10 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
   background:linear-gradient(90deg,#7a5200,#ffd23f 25%,#fff6c0 50%,#ffd23f 75%,#7a5200);box-shadow:0 0 24px #ffd23faa,0 0 0 3px #fff8 inset;animation:cutin 2.2s linear forwards}
 .cband .cface{width:70px;height:70px;border-radius:10px;overflow:hidden;background:#fff;border:3px solid #fff;flex:none}.cband .cface svg{width:100%;height:100%}
 .ctx small{display:block;font-weight:900;font-size:12px;color:#5a3a00}.ctx b{font:400 30px 'Dela Gothic One';color:#fff;-webkit-text-stroke:1.5px #7a4a00;text-shadow:0 3px 0 #7a4a00}
+.cband.rbw{background:linear-gradient(90deg,#ff3b3b,#ff9f1a,#ffe83b,#4cff6a,#3bc8ff,#7a6bff,#e46bff,#ff3b3b);background-size:200% 100%;box-shadow:0 0 30px #fff,0 0 60px #c46bffaa,0 0 0 3px #fff inset;animation:cutin 2.2s linear forwards,rbwband .6s linear infinite}
+.cband.rbw .ctx small{color:#fff;text-shadow:0 1px 0 #000a}.cband.rbw .ctx b{-webkit-text-stroke:1.5px #3a1060;text-shadow:0 3px 0 #3a1060,0 0 14px #fff}
+.cband.rbw::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,#fff9 45%,transparent 60%);background-size:250% 100%;animation:rbwshine .9s linear infinite}
+@keyframes rbwband{from{background-position:0 0}to{background-position:200% 0}}@keyframes rbwshine{from{background-position:150% 0}to{background-position:-100% 0}}
 @keyframes cutin{0%{transform:skewY(-6deg) translateX(110%);animation-timing-function:cubic-bezier(.1,.9,.3,1)}12%{transform:skewY(-6deg) translateX(0)}84%{transform:skewY(-6deg) translateX(-3%);animation-timing-function:cubic-bezier(.7,0,.9,.4)}100%{transform:skewY(-6deg) translateX(-115%)}}
 .bj .bq{font-weight:900;font-size:16px;color:#fff}.bj .ba{font-size:15px;min-height:3em}.bj .ba.yes{color:#ffd23f;font-weight:900}.bj .ba.no{color:#9aa}
 .bres{font:400 34px "Dela Gothic One";text-align:center;animation:jpin .4s cubic-bezier(.2,1.6,.4,1) both;transform:scale(.2)}.bres.yes.rbw{font-size:52px;background:linear-gradient(90deg,#ff3b3b,#ffd23f,#4cff6a,#3bc8ff,#c46bff,#ff3b3b);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1.5px #fff;animation:jpin .4s cubic-bezier(.2,1.6,.4,1) both,jprb .5s linear infinite;filter:drop-shadow(0 0 10px #ffd23f)}
@@ -111,6 +115,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 .pt{display:flex;justify-content:space-between;align-items:center;font-size:13px;background:#04170f;border-left:4px solid var(--c);border-radius:8px;padding:3px 8px;white-space:nowrap}
 .pt b{font-size:16px;color:var(--c)}
 .skl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fgrid{display:inline-grid;grid-template-columns:repeat(3,7px);gap:1px;padding:1px;border:1px solid rgba(255,255,255,.6);vertical-align:middle}.fgrid i{width:7px;height:7px;background:rgba(255,255,255,.1)}.fgrid i.on{background:#ffd23f;box-shadow:0 0 4px #ffd23f}
 .traj{margin:6px 0 0;font-size:13px;font-weight:700;display:flex;gap:8px;align-items:baseline}.traj b{font-size:17px;color:#7ee08a}.traj b.tj3{color:#ffd23f}.traj b.tj4{color:#ff8a3d}.traj b.tj1{color:#8a94a6}.traj small{color:var(--dim);font-weight:400}
 .sk{font-size:13px;font-weight:700;background:#3a2a0a;color:var(--gold);border:1px solid #8a6a00;border-radius:8px;padding:1px 8px}
 .skrow.goldrow b{background:linear-gradient(90deg,#ff5e5e,#ffb03b,#fff15e,#5eff8a,#5ec8ff,#b45eff,#ff5e5e);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rbwmv 2.4s linear infinite}
@@ -219,7 +224,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.34';
+const VERSION='v9.35';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -240,6 +245,13 @@ const trajOf=p=>clamp((+(p&&p.traj))|0||2,1,4);
 const TRAJ_ARW=['','↘','→','↗','⤴'];
 const trajHTML=p=>isP(p)?'':`<p class="traj">弾道 <b class="tj${trajOf(p)}">${TRAJ_ARW[trajOf(p)]} ${trajOf(p)}</b><small>${['','ゴロが多い','ふつう','打球が上がりやすい','高く上がる長距離型'][trajOf(p)]}</small></p>`;
 const trajCost=t=>({str:30*t,men:15*t});
+// 得意コース（v9.35）：投手だけ。ストライクゾーンを3×3に分けた1マス（0〜8、左上から横に数える）。作成時にランダム。
+// 古いデータは名前から決める（毎回同じマスになる）。そこを狙って投げると、球速アップ・よく曲がる・コントロールが安定する
+const favOf=p=>{const f=p&&p.fav;if(Number.isInteger(f)&&f>=0&&f<9)return f;let h=0;for(const c of String(p&&p.name||''))h=(h*31+c.charCodeAt(0))>>>0;return h%9};
+const cellOf=(x,y)=>Math.abs(x)>1||Math.abs(y)>1?-1:(y<-1/3?0:y>1/3?2:1)*3+(x<-1/3?0:x>1/3?2:1);
+const favName=f=>f===4?'ど真ん中':`${['高め','真ん中','低め'][Math.floor(f/3)]}・${['左','真ん中','右'][f%3]}`.replace('真ん中・真ん中','ど真ん中');
+const FAV_BUF={kmh:5,bk:1.25,sp:.94,ctl:.7};   // 球速+5km・曲がり×1.25・球が届くまで×0.94・ずれ×0.7
+const favHTML=p=>!isP(p)?'':`<p class="traj">得意コース <span class="fgrid">${[...Array(9)].map((_,i)=>`<i class="${i===favOf(p)?'on':''}"></i>`).join('')}</span><b style="color:#ffd23f">${favName(favOf(p))}</b><small>ここに投げると球速アップ・よく曲がる</small></p>`;
 const KMH=v=>Math.round(118+v*.42);   // 球速の能力→km/h（1で118、100で160）
 const PMAP={meet:'ctl',power:'vel',speed:'sta',arm:'vel',field:'brk'};   // 野手向けイベントの能力を投手用に読みかえ
 const SN=Object.fromEntries([...STATS,...PSTATS].map(s=>[s.k,s.n]));
@@ -340,7 +352,7 @@ for(let y=1;y<=3;y++)for(let i=0;i<12;i++){
 // ===================== セーブ =====================
 function newGame(name,pos,look){return {v:1,name,pos,look:cleanLook(look),turn:0,mo:1,sett:rollSett(),
   st:pos==='投手'?{vel:rnd(22,32),ctl:rnd(18,28),sta:rnd(18,28),brk:rnd(15,25)}:{meet:rnd(18,28),power:rnd(15,28),speed:rnd(18,30),arm:rnd(18,28),field:rnd(16,26)},
-  hp:100,mood:2,pts:{str:20,agi:20,tec:20,men:20},skills:[],hints:{},
+  hp:100,mood:2,pts:{str:20,agi:20,tec:20,men:20},skills:[],hints:{},...(pos==='投手'?{fav:rnd(0,8)}:{}),
   fr:{taka:10,kiri:5,maru:20,hiyo:15},cev:{taka:0,kiri:0,maru:0,hiyo:0},
   eval:30,injured:0,tl:{bat:0,gym:0,run:0,def:0,mtg:0},assign:{},rec:[],natApp:false,natWin:false,log:[]}}
 let G=null;
@@ -710,12 +722,13 @@ function endTourney(won){const d=T.def,y=CAL[G.turn].y,label=won?'優勝':(d.rou
 // ===================== 投手の試合（v9） =====================
 // スタメン（評価45以上）なら先発：1・4・7・9回を自分で投げる（ほかの回は能力で自動）。控えなら9回だけリリーフ
 // 球種とコースを選んで投げる。コントロールが低いと狙いからずれ、スタミナが切れるとさらにずれる
-function pitcherMods(st,skills,tired=0){const sk=k=>skills.includes(k);
-  return {vel:st.vel,ctl:Math.max(5,st.ctl-tired),brk:st.brk,kplus:skLv(skills,'kplus'),pinch:skLv(skills,'pinch'),nobi:skLv(skills,'nobi'),heavy:skLv(skills,'heavy')}}
+function pitcherMods(st,skills,tired=0,fav=-1){const sk=k=>skills.includes(k);
+  return {fav,vel:st.vel,ctl:Math.max(5,st.ctl-tired),brk:st.brk,kplus:skLv(skills,'kplus'),pinch:skLv(skills,'pinch'),nobi:skLv(skills,'nobi'),heavy:skLv(skills,'heavy')}}
 // 狙ったコース→実際のコース（コントロールで散らばる）、球速・変化量をつける
-function throwPitch(sel,pm){const sc=(1-pm.ctl/100)*.55+.04,g=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5;
-  const t=PKEYS.includes(sel.t)?sel.t:'st',kmh=t==='st'?KMH(pm.vel)+rnd(-2,1):Math.round(KMH(pm.vel)*({sl:.88,cv:.75,fk:.9})[t]);
-  return {t,x:clamp(sel.x+g()*sc,-1.7,1.7),y:clamp(sel.y+g()*sc,-1.7,1.7),sp:clamp(PITCHES[t].dur*1.0/PITCHES[t].dur*(1.1-(pm.vel-40)/300),.85,1.15),kmh,bk:.6+pm.brk/100*.8,pp:pm}}
+function throwPitch(sel,pm){const fav=pm.fav>=0&&cellOf(sel.x,sel.y)===pm.fav,F=fav?FAV_BUF:{kmh:0,bk:1,sp:1,ctl:1};   // 得意コースを狙ったらバフ（v9.35）
+  const sc=((1-pm.ctl/100)*.55+.04)*F.ctl,g=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5;
+  const t=PKEYS.includes(sel.t)?sel.t:'st',kmh=(t==='st'?KMH(pm.vel)+rnd(-2,1):Math.round(KMH(pm.vel)*({sl:.88,cv:.75,fk:.9})[t]))+F.kmh;
+  return {t,x:clamp(sel.x+g()*sc,-1.7,1.7),y:clamp(sel.y+g()*sc,-1.7,1.7),sp:clamp(PITCHES[t].dur*1.0/PITCHES[t].dur*(1.1-(pm.vel-40)/300),.85,1.15)*F.sp,kmh,bk:(.6+pm.brk/100*.8)*F.bk,pp:pm,...(fav?{fav:1}:{})}}
 const pPow=()=>(G.st.vel*.35+G.st.ctl*.3+G.st.brk*.25+G.st.sta*.1);
 function pMatchIntro(){musPlay('match');const d=T.def,opp=d.opp[T.r]+rnd(-3,3);let nm;do nm=pick(SCHOOLS);while(T.used.includes(nm));T.used.push(nm);
   const st=isStarter(),team=teamPow(),pp=pPow();
@@ -732,7 +745,7 @@ function pMatchIntro(){musPlay('match');const d=T.def,opp=d.opp[T.r]+rnd(-3,3);l
 // 1イニングを投げる
 function pInning(){tSave();const inn=M.inns[M.ii];M.cur=inn;M.out=0;M.base=[0,0,0];M.cnt={b:0,s:0};sfx('ev');pBatter()}
 function pBatter(){const inn=M.cur,bt=M.bats[M.bi%9],tired=Math.max(0,(inn-1)*6-G.st.sta*.55)|0;
-  M.pm=pitcherMods(G.st,G.skills,tired);
+  M.pm=pitcherMods(G.st,G.skills,tired,favOf(G));
   const my=M.my.slice(0,inn).reduce((a,b)=>a+b,0),op=M.op.slice(0,inn-1).reduce((a,b)=>a+b,0)+M.op[inn-1];
   const rn=['一','二','三'].filter((_,j)=>M.base[j]);
   modal(`<h3>${inn}回表　${M.out}アウト</h3>${lineScore(inn,inn-1)}
@@ -741,12 +754,12 @@ function pBatter(){const inn=M.cur,bt=M.bats[M.bi%9],tired=Math.max(0,(inn-1)*6-
     <canvas id="ppc" class="abc pp"></canvas>
     <div class="ptype">${PKEYS.map((k,i)=>`<button class="btn mini sub ptb${i?'':' on'}" data-pt="${k}">${PITCHES[k].n}</button>`).join('')}</div><button class="btn gold swing" id="ppGo">投げる！</button>
     <p class="note">球種を選んで、投げたいところをタップ。コントロールが低いと狙いからずれる。</p>`);
-  setTimeout(()=>{const cv=$('#ppc');if(cv)pitchPicker(cv,pThrow,{types:[...document.querySelectorAll('.ptb')],go:$('#ppGo')})},30)}
+  setTimeout(()=>{const cv=$('#ppc');if(cv)pitchPicker(cv,pThrow,{types:[...document.querySelectorAll('.ptb')],go:$('#ppGo'),fav:favOf(G)})},30)}
 function pThrow(sel){const bt=M.bats[M.bi%9],p=throwPitch(sel,M.pm);p.runners=M.base.some(Boolean);M.np++;
   document.querySelectorAll('.ptb,#ppGo').forEach(b=>b.disabled=true);
   const r=cpuSwing(bt,p,M.cnt,M.def),cv=$('#ppc');cv.classList.remove('pp');
   actionPitch(cv,bt,p,()=>{const end=countStep(M.cnt,r);const cb=$('#cntBox');if(cb)cb.innerHTML=countHTML(M.cnt);
-    if(end)pPAEnd(end);else pBatter()},{watch:true,wait:900,msg:`${PITCHES[p.t].n} ${p.kmh}km/h`,res:r,pc:'#e9eef6',cap:'#8a1a1a'})}
+    if(end)pPAEnd(end);else pBatter()},{watch:true,wait:900,msg:`${PITCHES[p.t].n} ${p.kmh}km/h${p.fav?'　得意コース！':''}`,res:r,pc:'#e9eef6',cap:'#8a1a1a'})}
 // 打席の結果でアウト・ランナー・失点を進める
 function pPAEnd(r){const b=M.base,i=M.cur-1;let sc=0;M.bi++;M.cnt={b:0,s:0};
   if(r==='k'){M.out++;M.k++}else if(r==='out')M.out++;
@@ -772,7 +785,7 @@ function graduate(){G.final=false;const sc=score(G),r=rank(Math.round(sc));
   else if(sc>=60||G.natApp)end='大学の強豪野球部から推薦が届いた。野球はまだまだ続く。';
   else if(sc>=45)end='社会人チームで野球を続けることになった。グラウンドに立つ日々は終わらない。';
   else end='高校で野球に区切りをつけた。それでも、あの3年間は一生の宝物だ。';
-  const card={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:G.name,pos:G.pos,look:cleanLook(G.look),rank:r,score:Math.round(sc*10)/10,st:G.st,traj:trajOf(G),skills:G.skills,rec:G.rec,natWin:G.natWin,sett:G.sett||3,date:new Date().toLocaleDateString('ja-JP')};
+  const card={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:G.name,pos:G.pos,look:cleanLook(G.look),rank:r,score:Math.round(sc*10)/10,st:G.st,traj:trajOf(G),...(isP(G)?{fav:favOf(G)}:{}),skills:G.skills,rec:G.rec,natWin:G.natWin,sett:G.sett||3,date:new Date().toLocaleDateString('ja-JP')};
   const book=load(BOOK)||[];book.unshift(card);try{localStorage.setItem(BOOK,JSON.stringify(book.slice(0,50)));localStorage.removeItem(SAVE)}catch(e){}
   sfx('win');closeModal();
   $('#app').innerHTML=`<div class="title"><h1 style="font-size:36px">卒業</h1><p class="lead">3年間おつかれさま！</p></div>
@@ -788,7 +801,7 @@ const TALENT=[{n:'才能なし……',d:'それでも、ここまで来たのは
 const talHTML=s=>{const t=TALENT[clamp(s|0,1,6)-1];return `<span class="tl">隠された才能</span><b class="${t.c==='rbw'?'rbw':''}" style="${t.c==='rbw'?'':'color:'+t.c}">${t.n}</b><small>${t.d}</small>`};
 function cardHTML(c,reveal){return `<div class="cardhead"><div class="av av2">${faceSVG(c.look)}</div><h2>${esc(c.name)}</h2></div><div class="pos">${esc(c.pos)}　${MYSCHOOL}高校　${c.date}</div>
   <div class="big" style="color:${shadeRank(c.rank)}">${c.rank}</div><p style="text-align:center;font-weight:700">総合評価 ${c.score}</p>
-  <div class="stats" style="margin-top:8px">${ST(c).map(s=>{const v=c.st[s.k],r=rank(v);return `<div class="st"><span class="sl">${s.n}</span><span class="rk" style="color:${RANKCOL[r]}">${r}</span><span class="sv">${s.k==='vel'?KMH(v)+'km':v}</span></div>`}).join('')}</div>${trajHTML(c)}
+  <div class="stats" style="margin-top:8px">${ST(c).map(s=>{const v=c.st[s.k],r=rank(v);return `<div class="st"><span class="sl">${s.n}</span><span class="rk" style="color:${RANKCOL[r]}">${r}</span><span class="sv">${s.k==='vel'?KMH(v)+'km':v}</span></div>`}).join('')}</div>${trajHTML(c)}${favHTML(c)}
   <div class="skl">${skShow(c.skills).length?skShow(c.skills).map(skChip).join(''):'<span class="none">特殊能力なし</span>'}</div>
   <div class="rec">${c.rec.length?c.rec.map(esc).join('<br>'):'大会記録なし'}</div>
   ${c.sett?`<div class="tal${reveal?'':' show'}" id="${reveal?'tal':''}">${reveal?'<span class="tl">隠された才能は……</span><b>？？？</b>':talHTML(c.sett)}</div>`:''}`}
@@ -807,7 +820,7 @@ function render(){if(!G)return;musPlay('train');const c=CAL[G.turn];if(bAct().le
   $('#app').innerHTML=`<header class="top"><div><span class="yr">${c.y}年目</span>　<span class="dt">${c.m}月${c.h}</span>${c.camp?'<span class="tag camp">夏合宿 練習1.5倍</span>':''}${bAct().length?`<span class="tag bst" style="--bc:${BURST[bAct()[0].id].col}">${bAct().map(b=>BURST[b.id].n.replace('バースト','')).join('・')}${bAct().length>1?MULTN[bAct().length]+' ×'+bMul().toFixed(2):'バースト'}中</span>`:''}</div><div class="nx">${nextT()}</div></header>
   <section class="panel me">${avatar()}<div class="mi"><div class="nm">${esc(G.name)}<small>${esc(G.pos)}・${c.y}年</small>${G.injured?`<span class="tag inj">ケガ あと${G.injured}ターン</span>`:''}</div>
     ${bar('体力',G.hp,G.hp<30?'#ff6b5b':G.hp<50?'#ffb466':'#7ee08a')}${bar('監督評価',G.eval,'#6cc3ff')}<div class="mood m${G.mood}">やる気：<b>${MOOD[G.mood]}</b>　${isStarter()?'<span style="color:var(--gold)">スタメン候補</span>':'控え（評価45でスタメン）'}</div></div></section>
-  <section class="panel"><div class="stats${isP(G)?' p4':''}">${ST(G).map(s=>{const v=G.st[s.k],r=rank(v);return `<div class="st"><span class="sl">${s.n}</span><span class="rk" style="color:${RANKCOL[r]}">${r}</span><span class="sv">${s.k==='vel'?KMH(v)+'km':v}</span></div>`}).join('')}</div>${trajHTML(G)}
+  <section class="panel"><div class="stats${isP(G)?' p4':''}">${ST(G).map(s=>{const v=G.st[s.k],r=rank(v);return `<div class="st"><span class="sl">${s.n}</span><span class="rk" style="color:${RANKCOL[r]}">${r}</span><span class="sv">${s.k==='vel'?KMH(v)+'km':v}</span></div>`}).join('')}</div>${trajHTML(G)}${favHTML(G)}
     <div class="pts">${PTS.map(p=>`<span class="pt" style="--c:${p.c}">${p.n}<b>${G.pts[p.k]}</b></span>`).join('')}</div>
     <div class="skl">${skShow(G.skills).length?skShow(G.skills).map(skChip).join(''):'<span class="none">特殊能力なし</span>'}</div></section>
   ${isT?`<section class="panel tcard"><h2>${CAL.length-1===G.turn?'最後の夏':TOURN[c.ev].n}</h2><p>${isP(G)?(isStarter()?'先発で投げる！':'今のところブルペン待機。リリーフで結果を出そう。'):isStarter()?'スタメンで出場する！':'今のところベンチスタート。代打で結果を出そう。'}</p><button class="btn gold" id="goT">${c.ev==='autumn'?'大会へ！（自動で試合）':'大会へ！'}</button></section>`
@@ -937,7 +950,7 @@ function cpuSwing(bt,p,cnt,defs){const z=inZone(p),pm=p.pp,sw=Math.random()<(z?.
   if(!sw)return {swing:false,kind:z?'strike':'ball'};
   const edge=Math.max(Math.abs(p.x),Math.abs(p.y)),hitP=.5+bt.st.meet/250-(edge>.7?.12:0)-(z?0:.3)-(p.t==='st'?0:.06);
     // 投手の能力（v9）：球速・ノビはストレート、変化球の能力は変化球、追い込んだら奪三振、ランナーがいたらピンチ◯
-  let hp=hitP;if(pm){hp-=.04+(p.t==='st'?(pm.vel-50)/250+.06*(+pm.nobi||0):(pm.brk-50)/260);if(pm.kplus&&cnt.s>=2)hp-=.1*pm.kplus;if(pm.pinch&&p.runners)hp-=.05*pm.pinch}
+  let hp=hitP;if(pm){hp-=.04+(p.t==='st'?(pm.vel-50)/250+.06*(+pm.nobi||0):(pm.brk-50)/260);if(p.fav)hp-=.06;if(pm.kplus&&cnt.s>=2)hp-=.1*pm.kplus;if(pm.pinch&&p.runners)hp-=.05*pm.pinch}
   if(Math.random()>hp)return {swing:true,kind:'strike',miss:true,psk:pm&&(pm.kplus&&cnt.s>=2?(pm.kplus>1?'kking':'kplus'):pm.nobi&&p.t==='st'&&Math.random()<.4?(pm.nobi>1?'unari':'nobi'):null)};
   const r=contact(bt,rr(.2,1)*(pm&&pm.heavy?Math.pow(.85,pm.heavy):1),rr(.3,1),false,defs);
   if(pm&&r.kind==='inplay'&&r.hit==='out')r.psk=pm.pinch&&p.runners?(pm.pinch>1?'hikeshi':'pinch'):pm.heavy&&Math.random()<.5?(pm.heavy>1?'namari':'heavy'):null;
@@ -1145,10 +1158,11 @@ let CUT_Q=0,CUT_B=[];
 const cutBusy=()=>CUT_Q>0||!!document.querySelector('.cutin');
 function cutIn(name){if(CUT_B.includes(name))return;CUT_B.push(name);if(CUT_Q)return;CUT_Q=1;setTimeout(()=>{const names=CUT_B;CUT_B=[];CUT_Q=0;
   const ov=document.createElement('div');ov.className='cutin';const lk=(G&&G.look)||LOOK;
-  ov.innerHTML=`<div class="cstack">${names.map((n,i)=>`<div class="cband" style="animation-delay:${i*.12}s"><span class="cface">${faceSVG(lk)}</span><span class="ctx"><small>特殊能力 発動！</small><b>${esc(n)}</b></span></div>`).join('')}</div>`;
+  const isR=n=>Object.values(SKILLS).some(v=>v.gold&&v.n===n),anyR=names.some(isR);   // v9.35：虹の特殊能力は虹色のカットイン
+  ov.innerHTML=`<div class="cstack">${names.map((n,i)=>`<div class="cband${isR(n)?' rbw':''}" style="animation-delay:${i*.12}s"><span class="cface">${faceSVG(lk)}</span><span class="ctx"><small>${isR(n)?'★虹の特殊能力 発動！！':'特殊能力 発動！'}</small><b>${esc(n)}</b></span></div>`).join('')}</div>`;
   const old=document.querySelector('.cutin');if(old)old.remove();
   document.body.appendChild(ov);setTimeout(()=>ov.remove(),2250+names.length*120);
-  play(t=>{names.forEach((_,i)=>SK.shaki(t+i*.12));SK.medal(t+.35,6+names.length*3)});if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}},150)}
+  play(t=>{names.forEach((_,i)=>SK.shaki(t+i*.12));SK.medal(t+.35,6+names.length*3);if(anyR){SK.kyu1(t+.05);SK.pikiin(t+.3);SK.fanfare(t+.55)}});if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}},150)}
 
 // 突入音：サイレン2回→キメの和音4連発→キラキラ
 function feverSfx(){play(t=>DOPA[DOPS].fever(t))}
@@ -1377,13 +1391,17 @@ const countHTML=c=>{const B=clamp(c.b|0,0,3),St=clamp(c.s|0,0,2);return `<span c
 function pitchPicker(cv,choose,opt={}){const g=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);
   const cx=W/2,cy=H*.5,hw=Math.min(W*.22,90),hh=hw*1.2;let sel={t:'st',x:0,y:0};
   function draw(){g.fillStyle='#0b2a1c';g.fillRect(0,0,W,H);g.fillStyle='rgba(255,255,255,.06)';g.fillRect(cx-hw*1.6,cy-hh*1.6,hw*3.2,hh*3.2);
+    if(opt.fav>=0){const fx=cx+((opt.fav%3)-1.5)*hw*2/3,fy=cy+(Math.floor(opt.fav/3)-1.5)*hh*2/3,a=.22+.12*Math.sin(performance.now()/180);   // 得意コースのマス
+      g.fillStyle=`rgba(255,210,63,${a})`;g.fillRect(fx,fy,hw*2/3,hh*2/3);g.strokeStyle='#ffd23f';g.lineWidth=2;g.strokeRect(fx,fy,hw*2/3,hh*2/3);
+      g.fillStyle='#ffd23f';g.font='900 11px "M PLUS 1p"';g.textAlign='center';g.fillText('得意',fx+hw/3,fy+hh/3+4)}
     g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=2;g.strokeRect(cx-hw,cy-hh,hw*2,hh*2);
     g.strokeStyle='rgba(255,255,255,.2)';g.lineWidth=1;g.beginPath();for(const v of[-1/3,1/3]){g.moveTo(cx+v*hw,cy-hh);g.lineTo(cx+v*hw,cy+hh);g.moveTo(cx-hw,cy+v*hh);g.lineTo(cx+hw,cy+v*hh)}g.stroke();
     const bx=cx+sel.x*hw,by=cy+sel.y*hh;g.fillStyle='#fff';g.beginPath();g.arc(bx,by,9,0,7);g.fill();g.strokeStyle=inZone(sel)?'#ffd23f':'#6cc3ff';g.lineWidth=3;g.beginPath();g.arc(bx,by,15,0,7);g.stroke();
-    g.fillStyle='#fff';g.font='700 13px "M PLUS 1p"';g.textAlign='left';g.fillText(`${PITCHES[sel.t].n}・${inZone(sel)?'ストライクゾーン':'ボール球'}`,10,20)}
+    g.fillStyle='#fff';g.font='700 13px "M PLUS 1p"';g.textAlign='left';g.fillText(`${PITCHES[sel.t].n}・${inZone(sel)?'ストライクゾーン':'ボール球'}`,10,20);
+    if(opt.fav>=0&&cellOf(sel.x,sel.y)===opt.fav){g.fillStyle='#ffd23f';g.font='900 13px "M PLUS 1p"';g.fillText('得意コース！ 球速アップ・よく曲がる',10,38)}}
   cv.onpointerdown=e=>{const r=cv.getBoundingClientRect();sel.x=clamp((e.clientX-r.left-cx)/hw,-1.6,1.6);sel.y=clamp((e.clientY-r.top-cy)/hh,-1.6,1.6);draw()};
   opt.types.forEach(b=>b.onclick=()=>{sel.t=b.dataset.pt;opt.types.forEach(x=>x.classList.toggle('on',x===b));draw()});
-  opt.go.onclick=()=>{cv.onpointerdown=null;choose({...sel})};draw()}
+  opt.go.onclick=()=>{cv.onpointerdown=null;clearInterval(blink);choose({...sel})};draw();const blink=opt.fav>=0?setInterval(()=>{if(!cv.isConnected){clearInterval(blink);return}draw()},120):0}
 // ===================== チーム対戦（v2） =====================
 // 名鑑の選手を9人まで選んでチームを作る。CPUチームとはいつでも、ほかの人とは「いま同じページを開いている人」とリアルタイムで対戦できる。
 // 試合は自動で進み、各イニングの表と裏に1回ずつ「勝負の打席」がある：打つ側は狙い球、守る側は投げる球を同時に選ぶ読み合い。
@@ -1400,7 +1418,7 @@ const HELPER=i=>({look:{face:i%3,hair:(i+1)%3,uni:2},name:`助っ人${i+1}`,pos:
 function clean(p){p=p&&typeof p==='object'?p:{};const st={},ps0=p.st&&typeof p.st==='object'?p.st:{};let pst=null,ps=ps0;
   if(String(p.pos)==='投手'){pst={};for(const s of PSTATS)pst[s.k]=clamp(Math.round(+(p.pst||ps0)[s.k]||1),1,100);ps=p.pst?ps0:{meet:22,power:24,speed:35,arm:pst.vel,field:35}}
   for(const s of STATS)st[s.k]=clamp(Math.round(+ps[s.k]||1),1,100);
-  return {look:cleanLook(p.look),name:String(p.name||'選手').slice(0,10),pos:String(p.pos||'野手').slice(0,4),st,traj:trajOf(p),...(pst?{pst}:{}),skills:Array.isArray(p.skills)?p.skills.filter(k=>SKILLS[k]).slice(0,16):[]}}
+  return {look:cleanLook(p.look),name:String(p.name||'選手').slice(0,10),pos:String(p.pos||'野手').slice(0,4),st,traj:trajOf(p),...(pst?{fav:favOf(p)}:{}),...(pst?{pst}:{}),skills:Array.isArray(p.skills)?p.skills.filter(k=>SKILLS[k]).slice(0,16):[]}}
 function lineup(players){const a=(Array.isArray(players)?players:[]).slice(0,9).map(clean);while(a.length<9)a.push(clean(HELPER(a.length)));return a}
 function myPlayers(){const b=getBook();return TM.ids.map(id=>b.find(c=>c.id===id)).filter(Boolean)}
 const myTeam=()=>({name:(TM.name||'わたしのチーム').slice(0,16),players:lineup(myPlayers())});
@@ -1583,7 +1601,7 @@ function sendState(){const g=GM;if(!g||!g.host||g.cpu||!g.nr)return;const S=g.S;
   g.nr.emit('gs',S).catch(()=>{});if(S.done)g.sentDone=(g.sentDone||0)+1>3}
 // ホスト：投球が決まった
 function hostPitch(p){const g=GM;if(!g||!g.host)return;const S=g.S,pd=S.pend;if(!pd||pd.ph!=='pitch')return;
-  pd.pitch={t:PKEYS.includes(p.t)?p.t:'st',x:clamp(+p.x||0,-1.7,1.7),y:clamp(+p.y||0,-1.7,1.7),sp:clamp(+p.sp||1,.85,1.15),bk:clamp(+p.bk||1,.6,1.4),kmh:p.kmh?clamp(Math.round(+p.kmh),80,165):0};if(g.cpu&&p.pp)pd.pitch.pp=p.pp;pd.no++;pd.ph='swing';pd.t=Date.now();
+  pd.pitch={t:PKEYS.includes(p.t)?p.t:'st',x:clamp(+p.x||0,-1.7,1.7),y:clamp(+p.y||0,-1.7,1.7),sp:clamp(+p.sp||1,.78,1.15),bk:clamp(+p.bk||1,.6,1.8),kmh:p.kmh?clamp(Math.round(+p.kmh),80,170):0,...(p.fav?{fav:1}:{})};if(g.cpu&&p.pp)pd.pitch.pp=p.pp;pd.no++;pd.ph='swing';pd.t=Date.now();
   if(g.cpu&&pd.bat!==g.side){const r=cpuSwing(g.E.T[pd.bat].players[pd.i],pd.pitch,pd,g.E.T[1-pd.bat].players);pd.cpuR=r;setTimeout(()=>{if(GM===g)hostSwing(r,pd.no)},1300+PITCHES[pd.pitch.t].dur*1000+(r.play?(r.play.dur+.8)*1000+1100:900)+200);gameScreen();return}
   sendState();if(!g.anim)gameScreen()}
 // ホスト：1球の結果が決まった
@@ -1635,7 +1653,7 @@ function gameScreen(){const g=GM;if(!g||g.anim)return;musPlay('match');onTeam=tr
     else if(!iBat&&pd.ph==='pitch'&&g.sentPick!==key){
       mid=`<section class="panel">${head}<p class="tend">球種を選んで、投げたいところをタップ。打者の読みを外そう。</p><canvas id="ppc" class="abc pp"></canvas>
         <div class="ptype">${PKEYS.map((k,i)=>`<button class="btn mini sub ptb${i?'':' on'}" data-pt="${k}">${PITCHES[k].n}</button>`).join('')}</div><button class="btn gold swing" id="ppGo">投げる！</button></section>`;
-      setTimeout(()=>{const cv=$('#ppc');if(!cv)return;pitchPicker(cv,p=>{g.sentPick=key;const ace=g.T[g.side].players.find(x=>x.pst);if(ace)p=throwPitch(p,pitcherMods(ace.pst,ace.skills));if(g.host)hostPitch(p);else g.nr.emit('pick',{id:pd.id,no:pd.no,p}).catch(()=>{});gameScreen()},{types:[...document.querySelectorAll('.ptb')],go:$('#ppGo')})},0)}
+      setTimeout(()=>{const cv=$('#ppc');if(!cv)return;pitchPicker(cv,p=>{g.sentPick=key;const ace=g.T[g.side].players.find(x=>x.pst);if(ace)p=throwPitch(p,pitcherMods(ace.pst,ace.skills,0,favOf(ace)));if(g.host)hostPitch(p);else g.nr.emit('pick',{id:pd.id,no:pd.no,p}).catch(()=>{});gameScreen()},{types:[...document.querySelectorAll('.ptb')],go:$('#ppGo'),fav:(()=>{const a=g.T[g.side].players.find(x=>x.pst);return a?favOf(a):-1})()})},0)}
     else if(g.cpu&&!iBat&&pd.ph==='swing'&&pd.pitch&&g.watched!==key){g.watched=key;
       mid=`<section class="panel">${head}<canvas id="abc" class="abc"></canvas><p class="res">打者が打っています……</p></section>`;
       setTimeout(()=>{const cv=$('#abc');if(cv)actionPitch(cv,bt,pd.pitch,()=>{},{watch:true,wait:1300,msg:'あなたの投球！',res:pd.cpuR})},30)}
