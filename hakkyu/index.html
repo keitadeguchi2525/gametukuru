@@ -1540,7 +1540,8 @@ function pitchPicker(cv,choose,opt={}){const g=cv.getContext('2d'),dpr=Math.min(
 // 通信：ロビー（全員）で presence にチームを出し、invite/reply で挑戦状をやりとり。試合は名前つきの部屋で、申し込んだ側（ホスト）が試合を進めて状態を送る。
 const TEAMKEY='hakkyuRoad_team',RECKEY='hakkyuRoad_rec';
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-function getBook(){const b=load(BOOK)||[];let ch=false;for(const c of b){if(!c.id){c.id=rid();ch=true}if(!c.sett){c.sett=rollSett();ch=true}}/* 旧カードにも才能（設定）を付与 */if(ch)try{localStorage.setItem(BOOK,JSON.stringify(b))}catch(e){}return b}
+function getBook(){const b=load(BOOK)||[];let ch=false;for(const c of b){if(!c.id){c.id=rid();ch=true}if(!c.sett){c.sett=rollSett();ch=true}
+    /* v9.51：登録ずみの選手も今の査定で総合評価とランクを計算し直す */try{if(c.st&&Array.isArray(c.skills)){const sc=Math.round(score({...c,skills:c.skills.filter(k=>SKILLS[k])})*10)/10,r=rank(Math.round(sc));if(sc!==c.score||r!==c.rank){c.score=sc;c.rank=r;ch=true}}}catch(e){}}/* 旧カードにも才能（設定）を付与 */if(ch)try{localStorage.setItem(BOOK,JSON.stringify(b))}catch(e){}return b}
 const TM=Object.assign({name:'',ids:[]},load(TEAMKEY)||{});
 const saveTM=()=>{try{localStorage.setItem(TEAMKEY,JSON.stringify(TM))}catch(e){}};
 const REC=Object.assign({w:0,l:0,d:0},load(RECKEY)||{});
