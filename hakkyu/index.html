@@ -229,7 +229,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.47';
+const VERSION='v9.48';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -1419,6 +1419,7 @@ function actionPitch(cv,bt,p,done,opt={}){const g=cv.getContext('2d'),dpr=Math.m
     {const ax=clamp(px(AIM.x),8,W-8),ay=clamp(py(AIM.y),8,H-8);   // 投手のカーソル（画面の外なら端に寄せる）
       if(t<=dur+.05&&!res){g.strokeStyle='rgba(108,195,255,.95)';g.lineWidth=2;g.setLineDash([4,3]);g.beginPath();g.arc(ax,ay,10,0,7);g.stroke();g.setLineDash([]);
         g.fillStyle='rgba(108,195,255,.95)';g.font='700 10px "M PLUS 1p"';g.textAlign='center';g.fillText('投手のカーソル',ax,ay-14)}}
+    if(opt.showEnd&&t>=0&&!res){const ex=px(p.x),ey=py(p.y);g.strokeStyle='rgba(255,80,80,.9)';g.lineWidth=3;g.beginPath();g.moveTo(ex-8,ey-8);g.lineTo(ex+8,ey+8);g.moveTo(ex+8,ey-8);g.lineTo(ex-8,ey+8);g.stroke()}   // 練習のヒント：届く位置
     if(t>=0&&t<=dur+.05&&!res){const k=clamp(t/dur,0,1),R=12+(1-k)*hw*.9,tx=clamp(px(opt.watch?p.x:AIM.x),8,W-8),ty=clamp(py(opt.watch?p.y:AIM.y),8,H-8);
       g.strokeStyle=k>.85?'rgba(255,90,60,.95)':'rgba(255,255,255,.85)';g.lineWidth=2.5;g.setLineDash(k>.85?[]:[6,5]);g.beginPath();g.arc(tx,ty,R,0,7);g.stroke();g.setLineDash([]);
       g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1.5;g.beginPath();g.arc(tx,ty,12,0,7);g.stroke()}
@@ -1838,7 +1839,7 @@ function teamEdit(){G=null;onTeam=false;closeModal();const book=getBook(),ps=myP
 // ===================== 練習モード（v5） =====================
 // 打撃練習：選んだ打者で、選んだ球種・球速をエンドレスで打つ。毎球タイミングのズレを表示
 // 投球練習：球種とコースを選んで投げ、CPU打者をカウント勝負で打ち取る
-const PR={tab:'bat',who:'std',pt:'any',spd:1,lv:1,stop:null,st:null,cnt:{b:0,s:0},cpuI:0};
+const PR={tab:'bat',who:'std',pt:'any',spd:1,brk:50,hint:0,lv:1,stop:null,st:null,cnt:{b:0,s:0},cpuI:0};
 const STD={name:'標準の打者',st:{meet:50,power:50,speed:50,arm:50,field:50},skills:[],look:{face:0,hair:0,uni:0}};
 function prBatter(){if(PR.who==='std')return STD;const c=getBook().find(x=>x.id===PR.who);return c?clean(c):STD}
 const prCpuTeam=()=>cpuTeam(CPU[PR.lv]);
@@ -1850,6 +1851,9 @@ function practice(){musStop();G=null;onTeam=false;if(PR.stop){PR.stop();PR.stop=
     body=`<section class="panel"><div class="form" style="max-width:none"><label for="prWho">打者</label><select id="prWho"><option value="std">標準の打者（オール50）</option>${book.map(c=>`<option value="${esc(c.id)}" ${PR.who===c.id?'selected':''}>${esc(c.rank)}　${esc(c.name)}</option>`).join('')}</select></div>
       <div class="lkrow" style="grid-template-columns:4em repeat(5,minmax(0,1fr));margin-top:8px" data-g="pt"><span>球種</span>${opt('any',PR.pt,'全部')}${PKEYS.map(k=>opt(k,PR.pt,({st:'直球',sl:'スラ',cv:'カーブ',fk:'フォーク'})[k])).join('')}</div>
       <div class="lkrow" style="grid-template-columns:4em repeat(3,minmax(0,1fr));margin-top:6px" data-g="spd"><span>球速</span>${opt('1.25',String(PR.spd),'おそい')}${opt('1',String(PR.spd),'ふつう')}${opt('0.85',String(PR.spd),'はやい')}</div>
+      <div class="lkrow" style="grid-template-columns:4em repeat(3,minmax(0,1fr));margin-top:6px" data-g="brk"><span>変化</span>${opt('25',String(PR.brk||50),'小さい')}${opt('50',String(PR.brk||50),'ふつう')}${opt('85',String(PR.brk||50),'大きい')}</div>
+      <div class="lkrow" style="grid-template-columns:4em repeat(2,minmax(0,1fr));margin-top:6px" data-g="hint"><span>ヒント</span>${opt('0',String(PR.hint|0),'なし')}${opt('1',String(PR.hint|0),'届く位置を見せる')}</div>
+      ${pitcherCard(prPitcher(),'練習場')}
       <p class="sit" style="margin-top:8px">${esc(bt.name)}　ミート${pRankV(bt.st.meet)} パワー${pRankV(bt.st.power)}</p>
       <canvas id="abc" class="abc"></canvas><p class="res" id="prMsg">ドラッグでカーソルを動かして、はなすとスイング</p>
       <p class="note">${S.n}球　ヒット${S.h}　ホームラン${S.hr}　空振り${S.miss}</p></section>`}
@@ -1864,17 +1868,20 @@ function practice(){musStop();G=null;onTeam=false;if(PR.stop){PR.stop();PR.stop=
   $('#back').onclick=()=>{if(PR.stop){PR.stop();PR.stop=null}title()};
   $('#prReset').onclick=()=>{PR.st=null;PR.cnt={b:0,s:0};PR.last='';practice()};
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{PR.tab=b.dataset.tab;practice()});
-  document.querySelectorAll('[data-g] [data-v]').forEach(b=>b.onclick=()=>{const k=b.parentNode.dataset.g,v=b.dataset.v;PR[k]=k==='spd'?+v:k==='lv'?+v:v;if(k==='lv'){PR.cpuI=0;PR.cnt={b:0,s:0}}practice()});
+  document.querySelectorAll('[data-g] [data-v]').forEach(b=>b.onclick=()=>{const k=b.parentNode.dataset.g,v=b.dataset.v;PR[k]=k==='spd'||k==='lv'||k==='brk'||k==='hint'?+v:v;if(k==='lv'){PR.cpuI=0;PR.cnt={b:0,s:0}}practice()});
   if(PR.tab==='bat'){$('#prWho').onchange=e=>{PR.who=e.target.value;practice()};setTimeout(prBatLoop,30)}
   else setTimeout(()=>{const cv=$('#ppc');if(cv)pitchPicker(cv,prThrow,{types:[...document.querySelectorAll('.ptb')],go:$('#ppGo')})},30)}
-function prBatLoop(){const cv=$('#abc');if(!cv||PR.tab!=='bat')return;const bt=prBatter();
+// 練習場のピッチャー（v9.48）：球速の選択→球速の能力、変化の選択→変化球の能力
+const prPitcher=()=>({name:'練習場のピッチャー',look:{face:2,hair:0,uni:1},vel:({1.25:25,1:55,.85:85})[PR.spd]??55,ctl:60,sta:60,brk:PR.brk||50});
+function prBatLoop(){const cv=$('#abc');if(!cv||PR.tab!=='bat')return;const bt=prBatter(),pt=prPitcher();
   const p=cpuPitch(PR.pt==='st'?1:PR.pt==='any'?.5:0,PR.spd);if(PR.pt!=='any'&&PR.pt!=='st')p.t=PR.pt;
+  p.bk=.6+pt.brk/100*.8;p.kmh=p.t==='st'?KMH(pt.vel)+rnd(-2,1):Math.round(KMH(pt.vel)*({sl:.88,cv:.75,fk:.9})[p.t]);
   PR.stop=actionPitch(cv,bt,p,r=>{PR.stop=null;const S=PR.st;S.n++;let m=resTxt(r);
     if(r.swing){if(r.kind==='inplay'&&r.hit!=='out'){S.h++;if(r.hit==='hr')S.hr++}if(r.miss)S.miss++;
-      if(r.dt!==undefined)m+=`　タイミング：${Math.abs(r.dt)<.04?'ぴったり！':(r.dt<0?'早い ':'遅い ')+Math.abs(r.dt).toFixed(2)+'秒'}`;if(r.far)m+='（カーソルが球からずれていた）'}
+      if(r.dt!==undefined)m+=`　タイミング：${Math.abs(r.dt)<.04?'ぴったり！':(r.dt<0?'早い ':'遅い ')+Math.abs(r.dt).toFixed(2)+'秒'}`;if(r.far){const dx=p.x-aimOf(p).x,dy=p.y-aimOf(p).y;m+=`（カーソルが球からずれていた${p.t!=='st'?`。球は${Math.abs(dx)>Math.abs(dy)?(dx>0?'右':'左'):(dy>0?'下':'上')}へ曲がった`:''}）`}}
     else m+=inZone(p)?'（ストライクだった）':'（ボール球だった）';
     const el=$('#prMsg');if(el)el.textContent=m;const nt=el&&el.nextElementSibling;if(nt)nt.textContent=`${S.n}球　ヒット${S.h}　ホームラン${S.hr}　空振り${S.miss}`;
-    prBatLoop()},{wait:1400,def:prCpuTeam().players})}
+    prBatLoop()},{wait:1400,def:prCpuTeam().players,showEnd:!!PR.hint})}
 function prThrow(p){const ps=prCpuTeam().players,bt=ps[PR.cpuI%9],cv=$('#ppc');if(!cv)return;p={...p,...endOf(p),ax:p.x,ay:p.y};
   document.querySelectorAll('.ptb,#ppGo').forEach(b=>b.disabled=true);
   const r=cpuSwing(bt,{...p,sp:1},PR.cnt,myTeam().players);
