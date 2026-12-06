@@ -228,7 +228,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.44';
+const VERSION='v9.45';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -983,7 +983,7 @@ function cpuPitch(fast,spd=1){const t=Math.random()<fast?'st':pick(['sl','cv','f
   return {t,x,y,sp:spd}}
 const inZone=p=>Math.abs(p.x)<=1&&Math.abs(p.y)<=1;
 // 変化の大きさ（v9.38：2.3倍→その2.5倍）。p.x,p.y＝実際に届く位置、p.ax,p.ay＝投手が狙ったカーソルの位置（球は最初そこへ向かって、手元で曲がる）
-const BKMUL=2.3*1.5;   // v9.41：2.5倍はやりすぎ→1.5倍に（ユーザー希望）
+const BKMUL=2.3;   // v9.45：倍率は元に戻した（ユーザー希望。v9.38で2.5倍→v9.41で1.5倍→元の2.3）
 const brkOf=(t,bk=1)=>{const P=PITCHES[t]||PITCHES.st;return {bx:P.bx*BKMUL*bk,by:P.by*BKMUL*bk}};
 const aimOf=p=>{if(Number.isFinite(p.ax)&&Number.isFinite(p.ay))return {x:p.ax,y:p.ay};const b=brkOf(p.t,p.bk||1);return {x:p.x-b.bx,y:p.y-b.by}};
 // 投手のカーソル→実際に届く位置（散らばりなし）
@@ -1208,12 +1208,12 @@ let BATSND=(()=>{try{const v=localStorage.getItem('hakkyuRoad_bat2');return v===
 const play=fn=>{if(!SOUND)return;try{fn(ac().currentTime+.02)}catch(e){}};
 // 特殊能力のカットイン（金色の帯が横切る）。face＝主人公の顔、name＝特殊能力の名前
 // v9.19：同時に出たカットインはまとめて、上から縦に並べて一度に表示する（0.15秒以内の呼び出しを1回にまとめる）
-let CUT_Q=0,CUT_B=[];
+let CUT_Q=0,CUT_B=[],CUT_L={};
 const cutBusy=()=>CUT_Q>0||!!document.querySelector('.cutin');
-function cutIn(name){if(CUT_B.includes(name))return;CUT_B.push(name);if(CUT_Q)return;CUT_Q=1;setTimeout(()=>{const names=CUT_B;CUT_B=[];CUT_Q=0;
+function cutIn(name,look){if(CUT_B.includes(name))return;CUT_B.push(name);if(look)CUT_L[name]=look;if(CUT_Q)return;CUT_Q=1;setTimeout(()=>{const names=CUT_B,looks=CUT_L;CUT_B=[];CUT_L={};CUT_Q=0;
   const ov=document.createElement('div');ov.className='cutin';const lk=(G&&G.look)||LOOK;
   const isR=n=>Object.values(SKILLS).some(v=>v.gold&&v.n===n),anyR=names.some(isR);   // v9.35：虹の特殊能力は虹色のカットイン
-  ov.innerHTML=`<div class="cstack">${names.map((n,i)=>`<div class="cband${isR(n)?' rbw':''}" style="animation-delay:${i*.12}s"><span class="cface">${faceSVG(lk)}</span><span class="ctx"><small>${isR(n)?'★虹の特殊能力 発動！！':'特殊能力 発動！'}</small><b>${esc(n)}</b></span></div>`).join('')}</div>`;
+  ov.innerHTML=`<div class="cstack">${names.map((n,i)=>`<div class="cband${isR(n)?' rbw':''}" style="animation-delay:${i*.12}s"><span class="cface">${faceSVG(looks[n]||lk)}</span><span class="ctx"><small>${isR(n)?'★虹の特殊能力 発動！！':'特殊能力 発動！'}</small><b>${esc(n)}</b></span></div>`).join('')}</div>`;
   const old=document.querySelector('.cutin');if(old)old.remove();
   document.body.appendChild(ov);setTimeout(()=>ov.remove(),2250+names.length*120);
   play(t=>{names.forEach((_,i)=>SK.shaki(t+i*.12));SK.medal(t+.35,6+names.length*3);if(anyR){SK.kyu1(t+.05);SK.pikiin(t+.3);SK.fanfare(t+.55)}});if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}},150)}
@@ -1368,7 +1368,7 @@ function actionPitch(cv,bt,p,done,opt={}){const g=cv.getContext('2d'),dpr=Math.m
     const pk=opt.pk||{},qm=(p.t==='st'&&pk.nobi?1-.08*pk.nobi:1)*(pk.pinch&&pk.runners?1-.06*pk.pinch:1)*(pk.heavy?Math.pow(.88,pk.heavy):1);
     const cr=contact(bt,(1-d)*qm,1-Math.abs(dt)/WIN,CUR.pw,opt.def,{off:clamp(dy,-1,1),ang:clamp(dt/WIN,-1,1)*32});if(cr.kind==='inplay'&&cr.hit!=='out'&&d>.75&&bt.skills.includes('wide'))cr.sk=skLv(bt.skills,'wide')>1?'zenhoui':'wide';return {swing:true,...cr,dt,pw:CUR.pw}}
   // 特殊能力のカットイン：打つ側は打者の特殊能力、見る側（自分が投げる）は投手の特殊能力
-  const skCut=(r,w=opt.watch)=>{const k=w?r.psk:r.sk;if(opt.noCut)return;if(k&&SKILLS[k]&&!r.cut){r.cut=1;cutIn(SKILLS[k].n)}};
+  const skCut=r=>{if(opt.noCut||r.cut)return;r.cut=1;if(r.sk&&SKILLS[r.sk])cutIn(SKILLS[r.sk].n,bt.look);if(r.psk&&SKILLS[r.psk])cutIn(SKILLS[r.psk].n,opt.pitLook)};   // v9.45：打者・投手どちらの能力も出す
   function draw(now){const t=(now-t0)/1000;
     // 前に飛んだら、上から見た球場で打球と守備を見せる。結果の文字は打球が落ち着いてから
     if(res&&res.play){const el=(now-res.t0)/1000;drawField(g,W,H,res.play,el);
@@ -1699,7 +1699,7 @@ function gameScreen(){const g=GM;if(!g||g.anim)return;musPlay('match');onTeam=tr
     const bt=clean(g.T[lp.bat].players[lp.i]),rs=JSON.parse(JSON.stringify(lp.res));if(!rs.play)delete rs.play;
     mid=`<section class="panel"><div class="sect">相手の打席：${esc(bt.name)}</div><canvas id="abc" class="abc"></canvas><p class="res">あなたの投球の結果</p></section>`;
     setTimeout(()=>{const cv=$('#abc');if(!cv||GM!==g){g.anim=false;if(GM===g)gameScreen();return}
-      actionPitch(cv,bt,lp.pitch,()=>{g.anim=false;if(GM===g)gameScreen()},{watch:true,wait:500,msg:'あなたの投球！',res:rs})},30)}
+      actionPitch(cv,bt,lp.pitch,()=>{g.anim=false;if(GM===g)gameScreen()},{watch:true,wait:500,msg:'あなたの投球！',res:rs,pitLook:((g.T[iSide].players||[]).find(x=>x.pst)||{}).look})},30)}
   else if(S.done){const my=tot(S,iSide),op=tot(S,1-iSide),bx=S.box&&S.box[iSide]||[];
     mid=`<section class="panel tcard"><h2>${S.quit?esc(S.quit):my>op?'勝利！':my<op?'敗戦……':'引き分け'}</h2><p>${my} - ${op}</p></section>
     <section class="panel"><div class="sect">${esc(S.names[iSide])}の打撃成績</div><table class="bx">${g.T[iSide].players.map((p,i)=>{const b=bx[i]||[0,0,0,0];return `<tr><td>${i+1}</td><td>${esc(p.name)}</td><td>${b[0]}打数${b[1]}安打</td><td>${b[2]?b[2]+'本塁打':''}</td><td>${b[3]?b[3]+'打点':''}</td></tr>`}).join('')}</table></section>`}
@@ -1770,7 +1770,7 @@ function startSwingView(g,pd,bt0,key){g.anim=true;
   if(on.length&&!pd.no&&!pd.b&&!pd.s&&!pd.f)setTimeout(()=>on.forEach(k=>cutIn(skName(bt0.skills,k))),300);
   setTimeout(()=>{const cv=$('#abc');if(!cv){g.anim=false;return}
   actionPitch(cv,bt,pd.pitch,r=>{g.anim=false;g.played=key;const res={swing:r.swing,kind:r.kind,hit:r.hit,txt:r.txt,play:r.play||null,sk:r.sk||null,psk:r.psk||null};
-    if(g.host)hostSwing(res,pd.no);else{g.nr.emit('act',{id:pd.id,no:pd.no,r:res}).catch(()=>{});gameScreen()}},{def:g.T[1-pd.bat].players,pk})},30)}
+    if(g.host)hostSwing(res,pd.no);else{g.nr.emit('act',{id:pd.id,no:pd.no,r:res}).catch(()=>{});gameScreen()}},{def:g.T[1-pd.bat].players,pk,pitLook:ace?ace.look:null})},30)}
 
 // ===================== チーム編成（v9.1） =====================
 // 名鑑の選手から9人を選んで打順を決める。守備位置は自動（posMap）。チームの総合力を5つの力とランクで見せる
