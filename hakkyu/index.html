@@ -205,7 +205,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 .lkprev{width:84px;height:84px;flex:none;border-radius:50%;overflow:hidden;background:#0d3324;border:3px solid #ffffff33}.lkprev svg{width:100%;height:100%;display:block}
 .lkrows{flex:1;display:grid;gap:6px}.lkrow{display:grid;grid-template-columns:5.5em repeat(3,minmax(0,1fr));gap:4px;align-items:center;font-size:12px;color:var(--dim)}
 .lk{font:700 12px 'M PLUS 1p';min-height:36px;border-radius:8px;border:1px solid var(--line);background:#04170f;color:var(--chalk);cursor:pointer;padding:2px}.lk.on{border-color:var(--gold);background:#2a2208;color:var(--gold)}
-.abc{width:100%;height:min(52vh,380px);display:block;border-radius:12px;touch-action:none;margin:6px 0;background:#0b2a1c}.abc.pp{height:min(42vh,300px)}
+.abc{width:100%;height:min(52vh,380px);display:block;border-radius:12px;touch-action:none;margin:6px 0;background:#0b2a1c}.abc.pp{height:min(52vh,400px)}
 .swing{width:100%;min-height:58px;font-size:20px}
 .cnt{display:inline-flex;gap:3px;align-items:center;font-size:13px;font-weight:900;color:var(--dim)}.cnt i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#04170f;border:1px solid #3f8a68}.cnt i.b{background:#7ee08a}.cnt i.s{background:#ffd23f}
 .ptype{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:8px}.ptb{font-size:12px;padding:4px 2px;white-space:nowrap;letter-spacing:-.04em}.ptb.on{background:linear-gradient(#fff08a,var(--gold));color:#2a1405}
@@ -229,7 +229,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.51';
+const VERSION='v9.52';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -1516,7 +1516,8 @@ function countStep(c,r){if(r.kind==='ball'){c.b++;return c.b>=4?'bb':null}
 const countHTML=c=>{const B=clamp(c.b|0,0,3),St=clamp(c.s|0,0,2);return `<span class="cnt">B ${'<i class="b"></i>'.repeat(B)}${'<i></i>'.repeat(3-B)}　S ${'<i class="s"></i>'.repeat(St)}${'<i></i>'.repeat(2-St)}</span>`};
 // 投げる側：球種とコースを選ぶ画面（cv＝canvas）。choose({t,x,y})
 function pitchPicker(cv,choose,opt={}){const g=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);
-  const cx=W/2,cy=H*.5,hw=Math.min(W*.09,34),hh=hw*1.2;let sel={t:'st',x:0,y:0};const XR=(W/2-12)/hw,YR=(H/2-12)/hh,bk=opt.bk||1;   // v9.38：曲がる先まで入るようにゾーンを小さく描く
+  const cx=W/2,cy=H*.5,hw=Math.min(W*.16,H*.17,60),hh=hw*1.2;   // v9.52：変化量を半分にしたのでゾーンを大きく（ユーザー希望）
+ let sel={t:'st',x:0,y:0};const XR=(W/2-12)/hw,YR=(H/2-12)/hh,bk=opt.bk||1;   // v9.38：曲がる先まで入るようにゾーンを小さく描く
   function draw(){g.fillStyle='#0b2a1c';g.fillRect(0,0,W,H);g.fillStyle='rgba(255,255,255,.06)';g.fillRect(cx-hw*1.6,cy-hh*1.6,hw*3.2,hh*3.2);
     if(opt.fav>=0){const fx=cx+((opt.fav%3)-1.5)*hw*2/3,fy=cy+(Math.floor(opt.fav/3)-1.5)*hh*2/3,a=.22+.12*Math.sin(performance.now()/180);   // 得意コースのマス
       g.fillStyle=`rgba(255,210,63,${a})`;g.fillRect(fx,fy,hw*2/3,hh*2/3);g.strokeStyle='#ffd23f';g.lineWidth=2;g.strokeRect(fx,fy,hw*2/3,hh*2/3);
