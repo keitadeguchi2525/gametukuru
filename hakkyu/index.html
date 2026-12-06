@@ -214,7 +214,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.32';
+const VERSION='v9.33';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -1554,6 +1554,9 @@ function hostPitch(p){const g=GM;if(!g||!g.host)return;const S=g.S,pd=S.pend;if(
 // ホスト：1球の結果が決まった
 function hostSwing(r,no){const g=GM;if(!g||!g.host)return;const S=g.S,pd=S.pend;if(!pd||pd.ph!=='swing'||no!==pd.no)return;
   const res={swing:!!r.swing,kind:['ball','strike','foul','inplay'].includes(r.kind)?r.kind:'strike',hit:['1b','2b','hr','out'].includes(r.hit)?r.hit:'out',txt:r.txt?String(r.txt).slice(0,20):''};
+  // v9.33：投げた側も打球を見られるように、1球ぶん（球・結果・打球の動き）を S.lp に入れて送る（オンライン対戦のみ）
+  if(!g.cpu){let play=null;try{if(r.play&&typeof r.play==='object'&&res.kind==='inplay'&&JSON.stringify(r.play).length<8000)play=JSON.parse(JSON.stringify(r.play))}catch(e){}
+    S.lp={k:pd.id+'-'+pd.no,bat:pd.bat,i:pd.i,pitch:pd.pitch,res:{...res,play,sk:SKILLS[r.sk]?r.sk:null}}}
   const end=countStep(pd,res);pd.last=`${PITCHES[pd.pitch.t].n} → ${resTxt(res)}`;
   if(end){const bt=g.E.T[pd.bat].players[pd.i];glog(S,`${half(S)} 勝負の打席（${bt.name}）：${pd.last}`);S.pend=null;doPA(g.E,0,true,end);runGame(g.E)}
   else{pd.ph='pitch';pd.t=Date.now()}
@@ -1576,7 +1579,13 @@ function ls2(S){const n=Math.max(9,S.line[0].length,S.line[1].length),cols=[...A
 function gameScreen(){const g=GM;if(!g||g.anim)return;musPlay('match');onTeam=true;closeModal();const S=g.S;
   if(!S||!S.line){$('#app').innerHTML=`<header class="top"><span class="yr">対戦</span></header><section class="panel tcard"><h2>接続中……</h2><p>相手と試合の準備をしています</p><button class="btn sub" id="lv">やめる</button></section>`;$('#lv').onclick=leaveGame;return}
   const iSide=g.side,oppTxt=g.cpu?'CPU':'オンライン';let mid='';
-  if(S.done){const my=tot(S,iSide),op=tot(S,1-iSide),bx=S.box&&S.box[iSide]||[];
+  const lp=S.lp;
+  if(!g.cpu&&!S.quit&&lp&&lp.res&&lp.pitch&&lp.bat!==iSide&&g.seenLp!==lp.k&&g.T[lp.bat]&&g.T[lp.bat].players[lp.i]){g.seenLp=lp.k;g.anim=true;
+    const bt=clean(g.T[lp.bat].players[lp.i]),rs=JSON.parse(JSON.stringify(lp.res));if(!rs.play)delete rs.play;
+    mid=`<section class="panel"><div class="sect">相手の打席：${esc(bt.name)}</div><canvas id="abc" class="abc"></canvas><p class="res">あなたの投球の結果</p></section>`;
+    setTimeout(()=>{const cv=$('#abc');if(!cv||GM!==g){g.anim=false;if(GM===g)gameScreen();return}
+      actionPitch(cv,bt,lp.pitch,()=>{g.anim=false;if(GM===g)gameScreen()},{watch:true,wait:500,msg:'あなたの投球！',res:rs})},30)}
+  else if(S.done){const my=tot(S,iSide),op=tot(S,1-iSide),bx=S.box&&S.box[iSide]||[];
     mid=`<section class="panel tcard"><h2>${S.quit?esc(S.quit):my>op?'勝利！':my<op?'敗戦……':'引き分け'}</h2><p>${my} - ${op}</p></section>
     <section class="panel"><div class="sect">${esc(S.names[iSide])}の打撃成績</div><table class="bx">${g.T[iSide].players.map((p,i)=>{const b=bx[i]||[0,0,0,0];return `<tr><td>${i+1}</td><td>${esc(p.name)}</td><td>${b[0]}打数${b[1]}安打</td><td>${b[2]?b[2]+'本塁打':''}</td><td>${b[3]?b[3]+'打点':''}</td></tr>`}).join('')}</table></section>`}
   else if(S.pend){const pd=S.pend,iBat=pd.bat===iSide,bt=clean(g.T[pd.bat].players[pd.i]),key=pd.id+'-'+pd.no;
@@ -1592,10 +1601,10 @@ function gameScreen(){const g=GM;if(!g||g.anim)return;musPlay('match');onTeam=tr
       mid=`<section class="panel">${head}<p class="tend">球種を選んで、投げたいところをタップ。打者の読みを外そう。</p><canvas id="ppc" class="abc pp"></canvas>
         <div class="ptype">${PKEYS.map((k,i)=>`<button class="btn mini sub ptb${i?'':' on'}" data-pt="${k}">${PITCHES[k].n}</button>`).join('')}</div><button class="btn gold swing" id="ppGo">投げる！</button></section>`;
       setTimeout(()=>{const cv=$('#ppc');if(!cv)return;pitchPicker(cv,p=>{g.sentPick=key;const ace=g.T[g.side].players.find(x=>x.pst);if(ace)p=throwPitch(p,pitcherMods(ace.pst,ace.skills));if(g.host)hostPitch(p);else g.nr.emit('pick',{id:pd.id,no:pd.no,p}).catch(()=>{});gameScreen()},{types:[...document.querySelectorAll('.ptb')],go:$('#ppGo')})},0)}
-    else if(!iBat&&pd.ph==='swing'&&pd.pitch&&g.watched!==key){g.watched=key;
+    else if(g.cpu&&!iBat&&pd.ph==='swing'&&pd.pitch&&g.watched!==key){g.watched=key;
       mid=`<section class="panel">${head}<canvas id="abc" class="abc"></canvas><p class="res">打者が打っています……</p></section>`;
       setTimeout(()=>{const cv=$('#abc');if(cv)actionPitch(cv,bt,pd.pitch,()=>{},{watch:true,wait:1300,msg:'あなたの投球！',res:pd.cpuR})},30)}
-    else mid=`<section class="panel">${head}<p class="res">${pd.ph==='pitch'?(iBat?'相手が球を選んでいます……':'投げた！'):(iBat?'……':'打者が打っています……')}</p></section>`}
+    else mid=`<section class="panel">${head}<p class="res">${pd.ph==='pitch'?(iBat?'相手が球を選んでいます……':'投げた！'):(iBat?'……':'打者が打っています……（結果が届いたら打球を見せます）')}</p></section>`}
   else mid=`<section class="panel tcard"><p>試合が進んでいます……</p></section>`;
   $('#app').innerHTML=`<header class="top"><div><span class="yr">${S.done?'試合終了':half(S)}</span></div><div class="nx">${oppTxt}対戦 vs <b>${esc(g.oppName)}</b></div></header>
     <section class="panel">${ls2(S)}</section>${mid}
@@ -1637,7 +1646,7 @@ function teamScreen(){musStop();G=null;onTeam=true;initNet();const book=getBook(
 
 // 打つ側：アクション画面を出して1球打つ
 function startSwingView(g,pd,bt,key){g.anim=true;setTimeout(()=>{const cv=$('#abc');if(!cv){g.anim=false;return}
-  actionPitch(cv,bt,pd.pitch,r=>{g.anim=false;g.played=key;const res={swing:r.swing,kind:r.kind,hit:r.hit,txt:r.txt};
+  actionPitch(cv,bt,pd.pitch,r=>{g.anim=false;g.played=key;const res={swing:r.swing,kind:r.kind,hit:r.hit,txt:r.txt,play:r.play||null,sk:r.sk||null};
     if(g.host)hostSwing(res,pd.no);else{g.nr.emit('act',{id:pd.id,no:pd.no,r:res}).catch(()=>{});gameScreen()}},{def:g.T[1-pd.bat].players})},30)}
 
 // ===================== チーム編成（v9.1） =====================
