@@ -229,7 +229,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.54';
+const VERSION='v9.55';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -841,7 +841,7 @@ function pBatter(){const inn=M.cur,bt=M.bats[M.bi%9],tired=Math.max(0,(inn-1)*6-
     <p class="tend">${M.bi%9+1}番 ${esc(bt.name)}　ミート${pRankV(bt.st.meet)} パワー${pRankV(bt.st.power)}${tired?'　<span style="color:var(--red)">疲れてきた（コントロール-'+tired+'）</span>':''}</p>
     <canvas id="ppc" class="abc pp"></canvas>
     ${ptypeBtns(pkOf(G))}<button class="btn gold swing" id="ppGo">投げる！</button>
-    <p class="note">球種を選んで、投げたいところをタップ。コントロールが低いと狙いからずれる。</p>`);
+    <p class="note">球種を選んで、投げたいところをタップ（ドラッグで動かせる）。コントロールが低いと狙いからずれる。</p>`);
   setTimeout(()=>{const cv=$('#ppc');if(cv)pitchPicker(cv,pThrow,{types:[...document.querySelectorAll('.ptb')],go:$('#ppGo'),fav:favOf(G),bk:.6+G.st.brk/100*.8})},30)}
 function pThrow(sel){const bt=M.bats[M.bi%9],p=throwPitch(sel,M.pm);p.runners=M.base.some(Boolean);M.np++;
   document.querySelectorAll('.ptb,#ppGo').forEach(b=>b.disabled=true);
@@ -1587,7 +1587,11 @@ function pitchPicker(cv,choose,opt={}){const g=cv.getContext('2d'),dpr=Math.min(
     g.fillStyle=inZone(e)?'#ffd23f':'#ff8a3d';g.fillText('届く位置',ex,ey+24);
     g.fillStyle='#fff';g.font='700 13px "M PLUS 1p"';g.textAlign='left';g.fillText(`${PITCHES[sel.t].n}・届く位置は${inZone(e)?'ストライク':'ボール'}`,10,20);g.font='400 11px "M PLUS 1p"';g.fillStyle='rgba(255,255,255,.7)';g.fillText('打者に見えるのは青いカーソルだけ',10,H-10);g.font='700 13px "M PLUS 1p"';
     if(opt.fav>=0&&cellOf(e.x,e.y)===opt.fav){g.fillStyle='#ffd23f';g.font='900 13px "M PLUS 1p"';g.fillText('得意コース！ 球速アップ・よく曲がる',10,38)}}
-  cv.onpointerdown=e=>{const r=cv.getBoundingClientRect();sel.x=clamp((e.clientX-r.left-cx)/hw,-XR,XR);sel.y=clamp((e.clientY-r.top-cy)/hh,-YR,YR);draw()};
+  // v9.55：タップした所に置く＋押したままドラッグで動かせる（指をはなした所で決まる。投げるのは「投げる！」ボタン）
+  let pdn=false;const setAt=e=>{const r=cv.getBoundingClientRect();sel.x=clamp((e.clientX-r.left-cx)/hw,-XR,XR);sel.y=clamp((e.clientY-r.top-cy)/hh,-YR,YR);draw()};
+  cv.onpointerdown=e=>{pdn=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}setAt(e)};
+  cv.onpointermove=e=>{if(pdn)setAt(e)};
+  cv.onpointerup=cv.onpointercancel=()=>{pdn=false};
   opt.types.forEach(b=>b.onclick=()=>{sel.t=b.dataset.pt;opt.types.forEach(x=>x.classList.toggle('on',x===b));draw()});
   opt.go.onclick=()=>{cv.onpointerdown=null;clearInterval(blink);choose({...sel})};draw();const blink=opt.fav>=0?setInterval(()=>{if(!cv.isConnected){clearInterval(blink);return}draw()},120):0}
 // ===================== チーム対戦（v2） =====================
@@ -1841,7 +1845,7 @@ function gameScreen(){const g=GM;if(!g||g.anim)return;musPlay('match');onTeam=tr
       mid=`<section class="panel">${head}<canvas id="abc" class="abc"></canvas><p class="note">カーソルをドラッグで動かして、はなすとスイング（投球前にはなしても振らない）。右上の「強振」でカーソルが小さくなるかわりに遠くへ飛ぶ。PCはスペースで振る、Zで強振</p></section>`;
       startSwingView(g,pd,bt,key)}
     else if(!iBat&&pd.ph==='pitch'&&g.sentPick!==key){
-      mid=`<section class="panel">${head}<p class="tend">球種を選んで、投げたいところをタップ。打者の読みを外そう。</p><canvas id="ppc" class="abc pp"></canvas>
+      mid=`<section class="panel">${head}<p class="tend">球種を選んで、投げたいところをタップ（ドラッグで動かせる）。打者の読みを外そう。</p><canvas id="ppc" class="abc pp"></canvas>
         ${ptypeBtns(pkOf(g.T[g.side].players.find(x=>x.pst)||{pk:BKEYS}))}<button class="btn gold swing" id="ppGo">投げる！</button></section>`;
       setTimeout(()=>{const cv=$('#ppc');if(!cv)return;pitchPicker(cv,p=>{g.sentPick=key;const ace=g.T[g.side].players.find(x=>x.pst);if(ace)p=throwPitch(p,pitcherMods(ace.pst,ace.skills,0,favOf(ace)));if(g.host)hostPitch(p);else g.nr.emit('pick',{id:pd.id,no:pd.no,p}).catch(()=>{});gameScreen()},{types:[...document.querySelectorAll('.ptb')],go:$('#ppGo'),...(()=>{const a=g.T[g.side].players.find(x=>x.pst);return a?{fav:favOf(a),bk:.6+a.pst.brk/100*.8}:{fav:-1}})()})},0)}
     else if(g.cpu&&!iBat&&pd.ph==='swing'&&pd.pitch&&g.watched!==key){g.watched=key;
@@ -1955,7 +1959,7 @@ function practice(){musStop();G=null;onTeam=false;if(PR.stop){PR.stop();PR.stop=
   else{const ps=prCpuTeam().players,bt=ps[PR.cpuI%9];
     body=`<section class="panel"><div class="lkrow" style="grid-template-columns:4em repeat(4,minmax(0,1fr))" data-g="lv"><span>相手</span>${CPU.map((c,i)=>opt(String(i),String(PR.lv),c.name.slice(0,4))).join('')}</div>
       <div class="sect" style="margin-top:10px">${PR.cpuI%9+1}番 ${esc(bt.name)} ${countHTML(PR.cnt)}<span>ミート${pRankV(bt.st.meet)} パワー${pRankV(bt.st.power)}</span></div>
-      <p class="tend">球種を選んで、投げたいところをタップ。ゾーンの外はボール球。</p><canvas id="ppc" class="abc pp"></canvas>
+      <p class="tend">球種を選んで、投げたいところをタップ（ドラッグで動かせる）。ゾーンの外はボール球。</p><canvas id="ppc" class="abc pp"></canvas>
       ${ptypeBtns(PKEYS)}<button class="btn gold swing" id="ppGo">投げる！</button>
       <p class="res" id="prMsg">${PR.last?esc(PR.last):'打者を打ち取ろう'}</p><p class="note">奪三振${S.k}　四球${S.bb}　被安打${S.hit}　アウト${S.out}</p></section>`}
   $('#app').innerHTML=`<header class="top"><div><span class="yr">練習モード</span></div><button class="btn sub mini" id="back">タイトルへ</button></header>${tabs}${body}
