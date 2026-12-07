@@ -229,7 +229,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.60';
+const VERSION='v9.61';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -881,7 +881,7 @@ function graduate(){G.final=false;const sc=score(G),r=rank(Math.round(sc));
   else if(sc>=45)end='社会人チームで野球を続けることになった。グラウンドに立つ日々は終わらない。';
   else end='高校で野球に区切りをつけた。それでも、あの3年間は一生の宝物だ。';
   const card={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:G.name,pos:G.pos,bats:batsOf(G),look:cleanLook(G.look),rank:r,score:Math.round(sc*10)/10,st:G.st,traj:trajOf(G),...(isP(G)?{fav:favOf(G),pk:pkOf(G)}:{}),skills:G.skills,rec:G.rec,natWin:G.natWin,sett:G.sett||3,date:new Date().toLocaleDateString('ja-JP')};
-  const book=load(BOOK)||[];book.unshift(card);try{localStorage.setItem(BOOK,JSON.stringify(book.slice(0,50)));localStorage.removeItem(SAVE)}catch(e){}
+  const book=load(BOOK)||[];book.unshift(card);try{localStorage.setItem(BOOK,JSON.stringify(book.slice(0,200)));localStorage.removeItem(SAVE)}catch(e){}
   sfx('win');closeModal();
   $('#app').innerHTML=`<div class="title"><h1 style="font-size:36px">卒業</h1><p class="lead">3年間おつかれさま！</p></div>
     <div class="card">${cardHTML(card,true)}<p class="end">${end}</p></div>
@@ -962,6 +962,7 @@ function title(){bgmStop();musPlay('title');G=null;onTeam=false;if(PR.stop){PR.s
 // パソコン⇔スマホでデータを送る。送る側に6けたの番号が出て、受け取る側がその番号を入れると、PeerJS で直接送られる（ログインなし）
 // つながらないとき用に「引き継ぎコード」（データを文字にしたもの）をコピーして貼り付ける方法もある
 // 送るもの：選手名鑑・育成中のデータ・チーム編成・見た目・名前・設定。名鑑は足し合わせ（同じ選手は1人）、育成中は上書きするか聞く
+// 名鑑は両方向：受け取った側も自分の名鑑を送り返すので、1回でパソコンとスマホの選手が両方そろう
 const XKEYS=['hakkyuRoad_book','hakkyuRoad_v1','hakkyuRoad_team','hakkyuRoad_look','hakkyuRoad_pname','hakkyuRoad_cfg'];
 function xferPack(){const d={app:'hakkyuRoad',v:1,at:Date.now(),k:{}};for(const k of XKEYS){const v=localStorage.getItem(k);if(v!==null)d.k[k]=v}return d}
 const xCode=d=>'HKR1:'+btoa(unescape(encodeURIComponent(JSON.stringify(d))));
@@ -969,18 +970,18 @@ function xDecode(t){t=String(t||'').trim();if(!t.startsWith('HKR1:'))throw new E
 function xferSummary(d){const j=k=>{try{return JSON.parse(d.k[k])}catch(e){return null}},b=j('hakkyuRoad_book')||[],sv=j('hakkyuRoad_v1');
   return `選手名鑑 ${Array.isArray(b)?b.length:0}人${sv&&sv.name?`／育成中「${esc(String(sv.name))}」`:''}`}
 // 受け取ったデータを入れる。名鑑は id で足し合わせ
-function xferApply(d){if(!d||d.app!=='hakkyuRoad'||!d.k||typeof d.k!=='object')throw new Error('データが読めなかった');
+function xferApply(d,opt={}){if(!d||d.app!=='hakkyuRoad'||!d.k||typeof d.k!=='object')throw new Error('データが読めなかった');
   const j=(s0)=>{try{return JSON.parse(s0)}catch(e){return null}},o=[];
   const inB=j(d.k.hakkyuRoad_book);if(Array.isArray(inB)){const cur=getBook(),ids=new Set(cur.map(c=>c.id));const add=inB.filter(c=>c&&typeof c==='object'&&!(c.id&&ids.has(c.id)));
     localStorage.setItem(BOOK,JSON.stringify(cur.concat(add)));o.push(`選手名鑑に${add.length}人を追加${inB.length-add.length?`（${inB.length-add.length}人は登録ずみ）`:''}`)}
   const inS=d.k.hakkyuRoad_v1&&j(d.k.hakkyuRoad_v1);
-  if(inS){const mine=load(SAVE);if(!mine||confirmBox(`育成中のデータがあります。\n送られてきた「${String(inS.name||'')}」で上書きしますか？`)){localStorage.setItem(SAVE,d.k.hakkyuRoad_v1);o.push(`育成中の「${esc(String(inS.name||''))}」を受け取った`)}else o.push('育成中のデータはそのまま')}
+  if(inS&&!opt.noSave){const mine=load(SAVE);if(!mine||confirmBox(`育成中のデータがあります。\n送られてきた「${String(inS.name||'')}」で上書きしますか？`)){localStorage.setItem(SAVE,d.k.hakkyuRoad_v1);o.push(`育成中の「${esc(String(inS.name||''))}」を受け取った`)}else o.push('育成中のデータはそのまま')}
   for(const k of ['hakkyuRoad_team','hakkyuRoad_look','hakkyuRoad_pname','hakkyuRoad_cfg'])if(typeof d.k[k]==='string'&&localStorage.getItem(k)===null)localStorage.setItem(k,d.k[k]);
   return o}
 function confirmBox(m){try{return window.confirm(m)}catch(e){return true}}
 let XF=null;   // 送る側の Peer（閉じるときに消す）
 function xferStop(){if(XF){try{XF.destroy()}catch(e){}XF=null}}
-function xferMenu(){xferStop();modal(`<h3>データ引き継ぎ</h3><p style="font-size:13px;color:var(--dim)">パソコンとスマホの間で、選手名鑑と育成中のデータを送れる。ログインはいらない。</p>
+function xferMenu(){xferStop();modal(`<h3>データ引き継ぎ</h3><p style="font-size:13px;color:var(--dim)">パソコンとスマホの間で、選手名鑑と育成中のデータを送れる。ログインはいらない。<br>選手名鑑はおたがいに送り合うので、1回で両方の選手が、どちらでも使えるようになる。</p>
   <div class="chs"><button class="btn gold" id="xfS">このきかいから送る</button><button class="btn" id="xfR">このきかいで受け取る</button><button class="btn sub" id="xfX">とじる</button></div>`);
   $('#xfS').onclick=xferSend;$('#xfR').onclick=xferRecv;$('#xfX').onclick=()=>{closeModal();title()}}
 async function xferSend(){const d=xferPack(),code=String(rnd(100000,999999));
@@ -996,7 +997,7 @@ async function xferSend(){const d=xferPack(),code=String(rnd(100000,999999));
     p.on('open',()=>st('受け取るほうで番号を入れるのを待っている……（この画面はそのままにしてね）'));
     p.on('error',e=>st('つながらなかった：'+(e&&e.type||e&&e.message||'')+'（もう一度「もどる」から送り直すか、引き継ぎコードを使ってね）'));
     p.on('connection',c=>{c.on('open',()=>{st('相手とつながった。送っています……');c.send({t:'xfer',d})});
-      c.on('data',m=>{if(m&&m.t==='ok'){st('送れた！ 受け取るほうで確認してね');sfx('win')}})})}
+      c.on('data',m=>{if(m&&m.t==='ok'){let r=[];try{if(m.d)r=xferApply(m.d,{noSave:true})}catch(e){}st('送れた！ 相手の選手名鑑もこっちに入った'+(r.length?'（'+r[0].replace(/<[^>]*>/g,'')+'）':''));sfx('win')}})})}
   catch(e){st('つながらなかった（引き継ぎコードを使ってね）')}}
 function xferRecv(){modal(`<h3>受け取る</h3><p style="font-size:13px;color:var(--dim)">送るほうに出ている6けたの番号を入れてね。</p>
     <input id="xfIn" inputmode="numeric" maxlength="6" placeholder="123456" style="font:900 28px sans-serif;letter-spacing:.2em;width:100%;text-align:center;padding:8px;border-radius:10px">
@@ -1009,7 +1010,7 @@ function xferRecv(){modal(`<h3>受け取る</h3><p style="font-size:13px;color:v
   $('#xfPs').onclick=()=>{try{done(xDecode($('#xfTx').value))}catch(e){st('読み込めなかった：'+e.message)}};
   $('#xfGo').onclick=async()=>{const code=($('#xfIn').value||'').replace(/\D/g,'');if(code.length!==6){st('6けたの番号を入れてね');return}
     st('つないでいます……');try{await loadPeerJS();const me=await pjPeer(),c=me.connect(PJ_PRE+'xfer-'+code,{reliable:true});let got=false;
-      c.on('data',m=>{if(got||!m||m.t!=='xfer')return;got=true;try{c.send({t:'ok'})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},500);done(m.d)});
+      c.on('data',m=>{if(got||!m||m.t!=='xfer')return;got=true;try{c.send({t:'ok',d:xferPack()})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},500);done(m.d)});
       c.on('error',()=>st('つながらなかった。番号を確かめてね'));
       setTimeout(()=>{if(!got)st('つながらなかった。番号を確かめるか、引き継ぎコードを使ってね')},12000)}catch(e){st('つながらなかった（引き継ぎコードを使ってね）')}}}
 
