@@ -229,7 +229,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.59';
+const VERSION='v9.60';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -955,9 +955,64 @@ function title(){bgmStop();musPlay('title');G=null;onTeam=false;if(PR.stop){PR.s
       <button class="btn" id="teb">チーム編成<small style="display:block;font-size:11px;opacity:.8">チーム対戦（オンライン・CPU）もここから</small></button>
       <button class="btn" id="prb">練習モード（打撃・投球）</button>
       <button class="btn sub" id="bk">選手名鑑（${book.length}人）</button>
-      <button class="btn sub mini" id="cfgb" style="justify-self:center">⚙ 設定</button>
-</div></div>`;
+      <div style="display:flex;gap:8px;justify-content:center"><button class="btn sub mini" id="cfgb">⚙ 設定</button><button class="btn sub mini" id="xfb">📲 データ引き継ぎ</button></div>
+</div></div>`;$('#xfb').onclick=()=>xferMenu();
   $('#sc').onclick=successMenu;$('#teb').onclick=teamEdit;$('#prb').onclick=practice;$('#bk').onclick=showBook;$('#cfgb').onclick=settings}
+// ===================== データ引き継ぎ（v9.60） =====================
+// パソコン⇔スマホでデータを送る。送る側に6けたの番号が出て、受け取る側がその番号を入れると、PeerJS で直接送られる（ログインなし）
+// つながらないとき用に「引き継ぎコード」（データを文字にしたもの）をコピーして貼り付ける方法もある
+// 送るもの：選手名鑑・育成中のデータ・チーム編成・見た目・名前・設定。名鑑は足し合わせ（同じ選手は1人）、育成中は上書きするか聞く
+const XKEYS=['hakkyuRoad_book','hakkyuRoad_v1','hakkyuRoad_team','hakkyuRoad_look','hakkyuRoad_pname','hakkyuRoad_cfg'];
+function xferPack(){const d={app:'hakkyuRoad',v:1,at:Date.now(),k:{}};for(const k of XKEYS){const v=localStorage.getItem(k);if(v!==null)d.k[k]=v}return d}
+const xCode=d=>'HKR1:'+btoa(unescape(encodeURIComponent(JSON.stringify(d))));
+function xDecode(t){t=String(t||'').trim();if(!t.startsWith('HKR1:'))throw new Error('引き継ぎコードではないみたい');return JSON.parse(decodeURIComponent(escape(atob(t.slice(5)))))}
+function xferSummary(d){const j=k=>{try{return JSON.parse(d.k[k])}catch(e){return null}},b=j('hakkyuRoad_book')||[],sv=j('hakkyuRoad_v1');
+  return `選手名鑑 ${Array.isArray(b)?b.length:0}人${sv&&sv.name?`／育成中「${esc(String(sv.name))}」`:''}`}
+// 受け取ったデータを入れる。名鑑は id で足し合わせ
+function xferApply(d){if(!d||d.app!=='hakkyuRoad'||!d.k||typeof d.k!=='object')throw new Error('データが読めなかった');
+  const j=(s0)=>{try{return JSON.parse(s0)}catch(e){return null}},o=[];
+  const inB=j(d.k.hakkyuRoad_book);if(Array.isArray(inB)){const cur=getBook(),ids=new Set(cur.map(c=>c.id));const add=inB.filter(c=>c&&typeof c==='object'&&!(c.id&&ids.has(c.id)));
+    localStorage.setItem(BOOK,JSON.stringify(cur.concat(add)));o.push(`選手名鑑に${add.length}人を追加${inB.length-add.length?`（${inB.length-add.length}人は登録ずみ）`:''}`)}
+  const inS=d.k.hakkyuRoad_v1&&j(d.k.hakkyuRoad_v1);
+  if(inS){const mine=load(SAVE);if(!mine||confirmBox(`育成中のデータがあります。\n送られてきた「${String(inS.name||'')}」で上書きしますか？`)){localStorage.setItem(SAVE,d.k.hakkyuRoad_v1);o.push(`育成中の「${esc(String(inS.name||''))}」を受け取った`)}else o.push('育成中のデータはそのまま')}
+  for(const k of ['hakkyuRoad_team','hakkyuRoad_look','hakkyuRoad_pname','hakkyuRoad_cfg'])if(typeof d.k[k]==='string'&&localStorage.getItem(k)===null)localStorage.setItem(k,d.k[k]);
+  return o}
+function confirmBox(m){try{return window.confirm(m)}catch(e){return true}}
+let XF=null;   // 送る側の Peer（閉じるときに消す）
+function xferStop(){if(XF){try{XF.destroy()}catch(e){}XF=null}}
+function xferMenu(){xferStop();modal(`<h3>データ引き継ぎ</h3><p style="font-size:13px;color:var(--dim)">パソコンとスマホの間で、選手名鑑と育成中のデータを送れる。ログインはいらない。</p>
+  <div class="chs"><button class="btn gold" id="xfS">このきかいから送る</button><button class="btn" id="xfR">このきかいで受け取る</button><button class="btn sub" id="xfX">とじる</button></div>`);
+  $('#xfS').onclick=xferSend;$('#xfR').onclick=xferRecv;$('#xfX').onclick=()=>{closeModal();title()}}
+async function xferSend(){const d=xferPack(),code=String(rnd(100000,999999));
+  modal(`<h3>送る</h3><p style="font-size:13px;color:var(--dim)">送るデータ：${xferSummary(d)}</p>
+    <p>受け取るほうで、この番号を入れてね</p><div style="font:900 40px 'Dela Gothic One',sans-serif;letter-spacing:.15em;text-align:center;color:var(--gold);margin:6px 0">${code}</div>
+    <p class="note" id="xfSt" style="text-align:center">準備中……</p>
+    <details style="margin-top:10px"><summary style="font-size:13px">つながらないときは「引き継ぎコード」をコピー</summary><textarea id="xfTx" readonly style="width:100%;height:80px;font-size:11px;margin-top:6px">${xCode(d)}</textarea><button class="btn mini" id="xfCp">コピーする</button></details>
+    <div class="chs"><button class="btn sub" id="xfB">もどる</button></div>`);
+  $('#xfB').onclick=()=>{xferStop();xferMenu()};
+  $('#xfCp').onclick=()=>{const t=$('#xfTx');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('コピーした'),()=>{document.execCommand('copy');toast('コピーした')})}catch(e){document.execCommand('copy');toast('コピーした')}};
+  const st=m=>{const e=$('#xfSt');if(e)e.textContent=m};
+  try{await loadPeerJS();const p=new Peer(PJ_PRE+'xfer-'+code,PJ_OPT);XF=p;
+    p.on('open',()=>st('受け取るほうで番号を入れるのを待っている……（この画面はそのままにしてね）'));
+    p.on('error',e=>st('つながらなかった：'+(e&&e.type||e&&e.message||'')+'（もう一度「もどる」から送り直すか、引き継ぎコードを使ってね）'));
+    p.on('connection',c=>{c.on('open',()=>{st('相手とつながった。送っています……');c.send({t:'xfer',d})});
+      c.on('data',m=>{if(m&&m.t==='ok'){st('送れた！ 受け取るほうで確認してね');sfx('win')}})})}
+  catch(e){st('つながらなかった（引き継ぎコードを使ってね）')}}
+function xferRecv(){modal(`<h3>受け取る</h3><p style="font-size:13px;color:var(--dim)">送るほうに出ている6けたの番号を入れてね。</p>
+    <input id="xfIn" inputmode="numeric" maxlength="6" placeholder="123456" style="font:900 28px sans-serif;letter-spacing:.2em;width:100%;text-align:center;padding:8px;border-radius:10px">
+    <div class="chs"><button class="btn gold" id="xfGo">受け取る</button></div><p class="note" id="xfSt" style="text-align:center"></p>
+    <details style="margin-top:10px"><summary style="font-size:13px">引き継ぎコードを貼り付ける</summary><textarea id="xfTx" style="width:100%;height:80px;font-size:11px;margin-top:6px" placeholder="HKR1:……"></textarea><button class="btn mini" id="xfPs">読み込む</button></details>
+    <div class="chs"><button class="btn sub" id="xfB">もどる</button></div>`);
+  const st=m=>{const e=$('#xfSt');if(e)e.textContent=m};
+  const done=d=>{try{const o=xferApply(d);sfx('win');modal(`<h3>受け取った！</h3><p>${o.join('<br>')||'新しいデータはなかった'}</p><div class="chs"><button class="btn gold" id="xfOk">タイトルへ</button></div>`);$('#xfOk').onclick=()=>{closeModal();title()}}catch(e){st('読み込めなかった：'+e.message)}};
+  $('#xfB').onclick=xferMenu;
+  $('#xfPs').onclick=()=>{try{done(xDecode($('#xfTx').value))}catch(e){st('読み込めなかった：'+e.message)}};
+  $('#xfGo').onclick=async()=>{const code=($('#xfIn').value||'').replace(/\D/g,'');if(code.length!==6){st('6けたの番号を入れてね');return}
+    st('つないでいます……');try{await loadPeerJS();const me=await pjPeer(),c=me.connect(PJ_PRE+'xfer-'+code,{reliable:true});let got=false;
+      c.on('data',m=>{if(got||!m||m.t!=='xfer')return;got=true;try{c.send({t:'ok'})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},500);done(m.d)});
+      c.on('error',()=>st('つながらなかった。番号を確かめてね'));
+      setTimeout(()=>{if(!got)st('つながらなかった。番号を確かめるか、引き継ぎコードを使ってね')},12000)}catch(e){st('つながらなかった（引き継ぎコードを使ってね）')}}}
+
 // 効果音テスト：ゲーム中の音をボタンで1つずつ鳴らせる（v9.4）
 const SNDLIST=[
   ['打撃',[['ヒット',()=>sfx('hit')],['ホームラン',()=>play(SK.homer)],['アウト・空振り',()=>sfx('fail')],['ボール',()=>sfx('click')]]],
