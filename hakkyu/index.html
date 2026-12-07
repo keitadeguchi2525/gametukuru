@@ -577,7 +577,7 @@ function mult(t){let m=MOODMUL[G.mood]*(1+0.1*(lvOf(t.k)-1))*(camp()?1.5:1),b=0;
 function preview(t){const m=mult(t)*MONTH,o={};for(const[k,v]of Object.entries(t.g))o[k]=Math.round(v*m);return burstGain(o)}
 function hpCost(t){if(t.hp<0)return t.hp-((G.assign[t.k]||[]).includes('hiyo')?3:0);   // 回復する練習（春日さんがいるともう少し回復）
   let c=Math.round(t.hp*(camp()?1.3:1));if((G.assign[t.k]||[]).includes('hiyo'))c=Math.max(2,c-5);return c}
-function failRate(t){if(t&&t.hp<0)return 0;let f=G.hp<50?(50-G.hp)*1.8:0;if(G.skills.includes('tough'))f*=skLv(G.skills,'tough')>1?.83:.92;   // v9.59：弱くした（体力0で なし90%・◯83%・虹75%）return Math.round(Math.min(95,f))}
+function failRate(t){if(t&&t.hp<0)return 0;let f=G.hp<50?(50-G.hp)*1.8:0;if(G.skills.includes('tough'))f*=skLv(G.skills,'tough')>1?.83:.92;/* v9.59：弱くした（体力0で なし90%・◯83%・虹75%） */return Math.round(Math.min(95,f))}
 // その月に仲間がどの練習に来るか（来ない月もある）
 // その月の配置はセーブに残して、つづきからでも変わらないようにする（v7.7）
 function assign(){G.assign={};G.assignT=G.turn;for(const c of CHARS){if(Math.random()<0.25)continue;const k=Math.random()<0.5?c.like:pick(TRAIN).k;(G.assign[k]=G.assign[k]||[]).push(c.id)}save()}
