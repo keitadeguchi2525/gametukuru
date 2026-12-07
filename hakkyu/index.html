@@ -229,7 +229,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.55';
+const VERSION='v9.56';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -477,6 +477,7 @@ function closeModal(){$('#modal').classList.add('hidden')}
 function log(s){G.log.push(`<b>${CAL[Math.min(G.turn,CAL.length-1)].m}月${CAL[Math.min(G.turn,CAL.length-1)].h}</b>　${s}`);if(G.log.length>40)G.log.shift()}
 
 // ===================== 効果をまとめて反映 =====================
+const FR_MUL=1.3;   // v9.56：仲間の仲良し度は全部1.3倍上がりやすく（ユーザー希望。下がるときはそのまま）
 // fx：{str,agi,tec,men,hp,mood,ev(監督評価),stat:{meet:+2},hint:{powerhit:1},skill:'x',fr:{taka:+5},inj:2,msg}
 function apply(fx){if(!fx)return '';const o=[];
   if(fx.msg)o.push(fx.msg);
@@ -487,7 +488,7 @@ function apply(fx){if(!fx)return '';const o=[];
   if(fx.ev){G.eval=clamp(G.eval+fx.ev,0,100);o.push(`監督評価${sg(fx.ev)}`)}
   if(fx.hint)for(const[k,v]of Object.entries(fx.hint)){if(G.skills.includes(k))continue;G.hints[k]=Math.min(3,(G.hints[k]||0)+v);o.push(`「${SKILLS[k].n}」のヒントLv${G.hints[k]}`)}
   if(fx.skill){const k=fx.skill;if(!G.skills.includes(k)){G.skills.push(k);o.push(`「${SKILLS[k].n}」を習得！`)}else{G.pts.men+=20;o.push('精神+20')}}
-  if(fx.fr)for(const[k,v]of Object.entries(fx.fr)){G.fr[k]=clamp(G.fr[k]+v,0,100);o.push(`${CH[k].s}との仲${sg(v)}`)}
+  if(fx.fr)for(const[k,v0]of Object.entries(fx.fr)){const v=v0>0?Math.round(v0*FR_MUL):v0;G.fr[k]=clamp(G.fr[k]+v,0,100);o.push(`${CH[k].s}との仲${sg(v)}`)}
   if(fx.inj){G.injured=fx.inj;o.push(`ケガ（${fx.inj}ターン休み）`)}
   return o.join('　')}
 
