@@ -229,7 +229,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.57';
+const VERSION='v9.58';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -479,6 +479,11 @@ function log(s){G.log.push(`<b>${CAL[Math.min(G.turn,CAL.length-1)].m}月${CAL[M
 // ===================== 効果をまとめて反映 =====================
 const FR_MUL=1.3;   // v9.56：仲間の仲良し度は全部1.3倍上がりやすく（ユーザー希望。下がるときはそのまま）
 // fx：{str,agi,tec,men,hp,mood,ev(監督評価),stat:{meet:+2},hint:{powerhit:1},skill:'x',fr:{taka:+5},inj:2,msg}
+// v9.58：仲間・イベントからもらうコツ（ヒント・特殊能力）は、投手なら投手の特殊能力に、野手なら野手の特殊能力に置きかえる
+const P_MAP={powerhit:'nobi',avg:'kplus',chance:'pinch',steal:'nobi',glove:'heavy',wide:'kplus',comeback:'pinch',pull:'heavy',oppo:'heavy',incs:'kplus',outcs:'kplus',hiball:'nobi',loball:'heavy',taiace:'pinch'};
+const B_MAP={kplus:'avg',pinch:'chance',nobi:'powerhit',heavy:'powerhit'};
+function skFit(k){const S=SKILLS[k];if(!S||!G)return k;const P=isP(G),base=S.gold?S.up:k,ok=P?P_SK.includes(base):!SKILLS[base].p;if(ok)return k;
+  const m=(P?P_MAP:B_MAP)[base];if(!m)return k;return S.gold?(GOLD[m]||m):m}
 function apply(fx){if(!fx)return '';const o=[];
   if(fx.msg)o.push(fx.msg);
   for(const p of PTS)if(fx[p.k]){G.pts[p.k]=Math.max(0,G.pts[p.k]+fx[p.k]);o.push(`${p.n}${sg(fx[p.k])}`)}
@@ -486,8 +491,8 @@ function apply(fx){if(!fx)return '';const o=[];
   if(fx.hp){G.hp=clamp(G.hp+fx.hp,0,100);o.push(`体力${sg(fx.hp)}`)}
   if(fx.mood){const b=G.mood;G.mood=clamp(G.mood+fx.mood,0,4);if(G.mood!==b)o.push(fx.mood>0?'やる気アップ':'やる気ダウン')}
   if(fx.ev){G.eval=clamp(G.eval+fx.ev,0,100);o.push(`監督評価${sg(fx.ev)}`)}
-  if(fx.hint)for(const[k,v]of Object.entries(fx.hint)){if(G.skills.includes(k))continue;G.hints[k]=Math.min(3,(G.hints[k]||0)+v);o.push(`「${SKILLS[k].n}」のヒントLv${G.hints[k]}`)}
-  if(fx.skill){const k=fx.skill;if(!G.skills.includes(k)){G.skills.push(k);o.push(`「${SKILLS[k].n}」を習得！`)}else{G.pts.men+=20;o.push('精神+20')}}
+  if(fx.hint)for(const[k0,v]of Object.entries(fx.hint)){const k=skFit(k0);if(G.skills.includes(k))continue;G.hints[k]=Math.min(3,(G.hints[k]||0)+v);o.push(`「${SKILLS[k].n}」のヒントLv${G.hints[k]}`)}
+  if(fx.skill){const k=skFit(fx.skill);if(!G.skills.includes(k)){G.skills.push(k);o.push(`「${SKILLS[k].n}」を習得！`)}else{G.pts.men+=20;o.push('精神+20')}}
   if(fx.fr)for(const[k,v0]of Object.entries(fx.fr)){const v=v0>0?Math.round(v0*FR_MUL):v0;G.fr[k]=clamp(G.fr[k]+v,0,100);o.push(`${CH[k].s}との仲${sg(v)}`)}
   if(fx.inj){G.injured=fx.inj;o.push(`ケガ（${fx.inj}ターン休み）`)}
   return o.join('　')}
