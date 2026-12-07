@@ -154,6 +154,39 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 #mbox p{margin:6px 0;line-height:1.75}
 .ev .who{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-weight:700;color:var(--dim)}
 .ev .who .av{width:44px;height:44px;font-size:20px}
+/* v9.63 イベントの立ち絵と吹き出し */
+.scene{position:relative;min-height:300px;border-radius:14px;overflow:hidden;margin:2px 0 10px;background:linear-gradient(#7ec8f0 0 38%,#cfe9c0 38% 40%,#3f9a52 40% 72%,#c98a4a 72%);box-shadow:inset 0 0 0 2px #0004}
+.scene.tall{min-height:430px}.scene.bg-room{background:linear-gradient(#efe2c4 0 55%,#c9a77a 55% 58%,#a97c4c 58%)}.scene.bg-night{background:radial-gradient(circle at 80% 18%,#fff8c0 0 5%,transparent 6%),linear-gradient(#0d1838 0 55%,#1f3b2a 55%)}
+.scene.bg-rain{background:repeating-linear-gradient(110deg,#fff3 0 1px,transparent 1px 14px),linear-gradient(#7d8a96 0 45%,#56705a 45% 72%,#6b5640 72%)}
+.scene.bg-shrine{background:linear-gradient(90deg,transparent 18%,#c0392b 18% 21%,transparent 21% 79%,#c0392b 79% 82%,transparent 82%) 0 0/100% 60% no-repeat,linear-gradient(transparent 12%,#c0392b 12% 17%,transparent 17%) 0 0/100% 60% no-repeat,linear-gradient(#f6c9a8 0 58%,#b9a58a 58%)}
+.scene.bg-town{background:repeating-linear-gradient(90deg,#e8a05a 0 60px,#d9884a 60px 64px,#f3c27a 64px 120px,#d9884a 120px 124px) 0 18%/100% 45% no-repeat,linear-gradient(#ffd9a0 0 63%,#8a7a6a 63%)}
+.scene.bg-summer{background:radial-gradient(circle at 85% 15%,#fff 0 6%,#fff6 7%,transparent 12%),linear-gradient(#3fb0ff 0 38%,#ffffff 38% 40%,#2f9a42 40% 72%,#d08a40 72%)}
+.scene .stn{position:absolute;bottom:0;height:64%;max-height:210px;animation:stIn .35s ease-out both}.scene .stn img,.scene .stn svg{height:100%;width:auto;display:block;image-rendering:pixelated;filter:drop-shadow(0 4px 4px #0006)}
+.scene .stn.pl{left:2%}.scene .stn.sp{right:2%;animation-name:stInR}
+@keyframes stIn{from{transform:translateX(-30px);opacity:0}}@keyframes stInR{from{transform:translateX(30px);opacity:0}}
+.scene .bub{position:relative;z-index:2;margin:26px 10px 0;background:#fffffff2;color:#1b2230;border:3px solid #4fb6d8;border-radius:18px;padding:16px 14px 12px;font-size:14px;line-height:1.6;box-shadow:0 3px 0 #0003;text-align:left}
+.scene .bub::after{content:'';position:absolute;bottom:-14px;right:22%;border:9px solid transparent;border-top:12px solid #4fb6d8}
+.scene .bub.me::after{right:auto;left:22%}
+.scene .bub.narr{background:#0d1a14e0;color:#fff;border-color:#ffffff66}.scene .bub.narr::after{display:none}
+.scene .bub .nm{position:absolute;top:-15px;left:12px;background:linear-gradient(#2c5cc5,#1b3a8a);color:#fff;font-size:13px;font-weight:900;padding:3px 16px;border-radius:9px;border:2px solid #fff;white-space:nowrap}
+.scene .bub .nm small{font-weight:400;font-size:10px;opacity:.85;margin-left:6px}
+.ev h3.evt{font-size:15px;margin:0 0 6px;color:var(--gold)}
+.kotsu{position:absolute;z-index:3;left:50%;margin-left:-70px;width:140px;display:flex;flex-direction:column;align-items:center;gap:2px;animation:kIn .5s cubic-bezier(.2,1.6,.4,1) both}
+.kotsu.k0{top:40%}.kotsu.k1{top:58%;animation-delay:.25s}.kotsu.k2{top:76%;animation-delay:.5s}
+.kotsu b{font:900 17px/1 'Dela Gothic One',sans-serif;color:#fff;padding:5px 12px 4px;border-radius:12px;background:linear-gradient(#ff9a3a,#e2483a);border:3px solid #ffe27a;text-shadow:0 2px 0 #8a1a10;box-shadow:0 0 18px #ffd23faa,0 3px 0 #0005;letter-spacing:.02em}
+.kotsu.up b{background:linear-gradient(#5ab8ff,#2b5cd8);text-shadow:0 2px 0 #14306e}
+.kotsu span{font-size:12px;font-weight:900;color:#5a3000;background:#fff8d8;border:2px solid #e0a020;border-radius:8px;padding:1px 10px;white-space:nowrap}
+.kotsu.up span{color:#14306e;border-color:#5a8ae0;background:#eef4ff}
+.kotsu::before{content:'★';position:absolute;top:-14px;left:-10px;color:#ffe27a;font-size:16px;text-shadow:0 0 6px #fff;animation:kTw 1s ease-in-out infinite alternate}
+.bub .chq{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.bub .chq button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:linear-gradient(#fff4dc,#f6deb0);border:2px solid #e3b25a;color:#3a2410;font-weight:900;font-size:14px;box-shadow:0 2px 0 #b07a2a;animation:chIn .3s ease-out both}
+.bub .chq button:nth-child(2){animation-delay:.08s}.bub .chq button:nth-child(3){animation-delay:.16s}
+.bub .chq button::before{content:'';flex:none;width:12px;height:12px;border-radius:3px;background:linear-gradient(#ffb04a,#e2683a);box-shadow:0 0 0 2px #fff}
+.bub .chq button:nth-child(2)::before{background:linear-gradient(#6ad0ff,#2b7cd8)}.bub .chq button:nth-child(3)::before{background:linear-gradient(#8ee07a,#3a9a3a)}
+.bub .chq button:hover,.bub .chq button:focus-visible{background:linear-gradient(#fffbe8,#ffe9a8);transform:translateX(3px)}
+.bub.narr .chq button{color:#3a2410}
+@keyframes chIn{from{opacity:0;transform:translateX(-12px)}}
+@keyframes kIn{from{transform:scale(.2) rotate(-12deg);opacity:0}}@keyframes kTw{to{opacity:.3;transform:scale(.7)}}
 .chs{display:grid;gap:8px;margin-top:14px}
 .res{background:#04170f;border-radius:10px;padding:10px 12px;color:var(--gold);font-weight:700}
 .pu{display:grid;grid-template-columns:4em 1.6em 2.2em 1fr auto auto auto;gap:6px;align-items:center;padding:7px 0;border-top:1px solid #1b4433}
@@ -229,7 +262,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.62';
+const VERSION='v9.63';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -484,6 +517,7 @@ const P_MAP={powerhit:'nobi',avg:'kplus',chance:'pinch',steal:'nobi',glove:'heav
 const B_MAP={kplus:'avg',pinch:'chance',nobi:'powerhit',heavy:'powerhit'};
 function skFit(k){const S=SKILLS[k];if(!S||!G)return k;const P=isP(G),base=S.gold?S.up:k,ok=P?P_SK.includes(base):!SKILLS[base].p;if(ok)return k;
   const m=(P?P_MAP:B_MAP)[base];if(!m)return k;return S.gold?(GOLD[m]||m):m}
+let LAST_KOTSU=[];   // v9.63：このイベントでつかんだコツ（バッジで見せる）
 function apply(fx){if(!fx)return '';const o=[];
   if(fx.msg)o.push(fx.msg);
   for(const p of PTS)if(fx[p.k]){G.pts[p.k]=Math.max(0,G.pts[p.k]+fx[p.k]);o.push(`${p.n}${sg(fx[p.k])}`)}
@@ -491,7 +525,7 @@ function apply(fx){if(!fx)return '';const o=[];
   if(fx.hp){G.hp=clamp(G.hp+fx.hp,0,100);o.push(`体力${sg(fx.hp)}`)}
   if(fx.mood){const b=G.mood;G.mood=clamp(G.mood+fx.mood,0,4);if(G.mood!==b)o.push(fx.mood>0?'やる気アップ':'やる気ダウン')}
   if(fx.ev){G.eval=clamp(G.eval+fx.ev,0,100);o.push(`監督評価${sg(fx.ev)}`)}
-  if(fx.hint)for(const[k0,v]of Object.entries(fx.hint)){const k=skFit(k0);if(G.skills.includes(k))continue;G.hints[k]=Math.min(3,(G.hints[k]||0)+v);o.push(`「${SKILLS[k].n}」のヒントLv${G.hints[k]}`)}
+  if(fx.hint)for(const[k0,v]of Object.entries(fx.hint)){const k=skFit(k0);if(G.skills.includes(k))continue;const h0=G.hints[k]||0;G.hints[k]=Math.min(3,h0+v);if(G.hints[k]>h0)LAST_KOTSU.push({k,lv:G.hints[k],up:h0>0});o.push(`「${SKILLS[k].n}」のヒントLv${G.hints[k]}`)}
   if(fx.skill){const k=skFit(fx.skill);if(!G.skills.includes(k)){G.skills.push(k);o.push(`「${SKILLS[k].n}」を習得！`)}else{G.pts.men+=20;o.push('精神+20')}}
   if(fx.fr)for(const[k,v0]of Object.entries(fx.fr)){const v=v0>0?Math.round(v0*FR_MUL):v0;G.fr[k]=clamp(G.fr[k]+v,0,100);o.push(`${CH[k].s}との仲${sg(v)}`)}
   if(fx.inj){G.injured=fx.inj;o.push(`ケガ（${fx.inj}ターン休み）`)}
@@ -501,13 +535,27 @@ function apply(fx){if(!fx)return '';const o=[];
 // e：{t:見出し, who:仲間id, txt:本文, ch:[{t:選択肢, fx:効果}]} 選択肢がなければ fx をそのまま反映
 const Q=[];let qDone=null;
 function runQ(done){if(done)qDone=done;if(G){burstReady();if(bList().some(b=>b.pending)&&!Q.some(x=>x.run===burstStart))Q.unshift({run:burstStart})}const e=Q.shift();if(e&&e.run){e.run();return}if(!e){closeModal();const d=qDone;qDone=null;render();if(d)d();return}showEv(e)}
-function showEv(e){sfx('ev');const who=e.who?`<div class="who"><div class="av" style="--c:${CH[e.who].col}">${cfImg(e.who)}</div>${CH[e.who].n}<small>（${CH[e.who].role}）</small></div>`:'';
+// v9.63：イベントは立ち絵＋吹き出しで見せる。話す人は e.who（仲間）→ e.sp → 見出しと本文の名前から決める。だれも話さなければナレーション
+const EVSP={kantoku:{n:'大門監督',role:'野球部監督'},ob:{n:'OBの先輩',role:'卒業生'}};
+function evSpeaker(e){if(e.who&&CH[e.who])return e.who;if(e.sp)return e.sp;const t=String(e.t||'')+'|'+String(e.txt||'');
+  if(/大門|監督/.test(t))return 'kantoku';if(/鉄山|主将/.test(t))return 'taka';if(/風間/.test(t))return 'kiri';if(/工藤/.test(t))return 'maru';if(/春日|マネージャー/.test(t))return 'hiyo';
+  if(/OB|先輩/.test(t)&&/「/.test(t))return 'ob';return null}
+function evBg(e){const t=String(e.t||'')+String(e.txt||'');return /雨/.test(t)?'bg-rain':/夜|寝る/.test(t)?'bg-night':/神社|初詣|お守り/.test(t)?'bg-shrine':/商店街|ラーメン|コロッケ/.test(t)?'bg-town':/合宿|夏/.test(t)?'bg-summer':/図書館|テスト|ミーティング|教室|スコアブック/.test(t)?'bg-room':''}
+// 主人公の立ち絵（顔は faceSVG、胴を足す）
+function meStand(l){l=cleanLook(l);const[uc,tc]=UNI[l.uni];return `<svg viewBox="0 0 64 100" aria-hidden="true"><path d="M6 60 Q8 52 32 50 Q56 52 58 60 L62 100 H2Z" fill="${uc}" stroke="${tc}" stroke-width="2"/><path d="M32 52V84M10 84H54" stroke="${tc}" stroke-width="2"/><path d="M8 66 L5 96M56 66 L59 96" stroke="${tc}" stroke-width="1.6" opacity=".6"/>${faceSVG(l).replace('<svg ','<svg x="0" y="0" width="64" height="64" ')}</svg>`}
+function sceneHTML(e,txt,ko=[],chq=''){const sp=evSpeaker(e),info=sp?(CH[sp]?{n:CH[sp].n,role:CH[sp].role.split('・')[0]}:EVSP[sp]):null,me=G?G.look:LOOK;
+  return `<div class="scene ${evBg(e)}${chq?' tall':''}"><div class="stn pl">${meStand(me)}</div>${sp&&CSTAND[sp]?`<div class="stn sp"><img src="${CSTAND[sp]}" alt="${esc(info.n)}"></div>`:''}
+    <div class="bub${sp?'':' narr'}">${sp?`<span class="nm">${esc(info.n)}<small>${esc(info.role||'')}</small></span>`:''}${txt}${chq}</div>
+    ${ko.map((x,i)=>`<div class="kotsu k${i}${x.up?' up':''}"><b>${x.up?'コツLvUP!':'コツGET!'}</b><span>${esc(SKILLS[x.k].n)} Lv${x.lv}</span></div>`).join('')}</div>`}
+function showEv(e){sfx('ev');
   const chs=e.ch||[{t:'OK',fx:e.fx}];
-  modal(`<div class="ev">${who}<h3>${e.t}</h3><p>${e.txt}</p><div class="chs">${chs.map((c,i)=>`<button class="btn${i?' sub':''}" data-i="${i}">${c.t}</button>`).join('')}</div></div>`);
-  $('#mbox').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const c=chs[+b.dataset.i],fx=typeof c.fx==='function'?c.fx():c.fx,r=apply(fx);
+  // 選択肢が2つ以上なら吹き出しの中に並べる（v9.63）。1つ（OK）なら下のボタン
+  const many=chs.length>1,chq=many?`<div class="chq">${chs.map((c,i)=>`<button data-i="${i}">${c.t}</button>`).join('')}</div>`:'';
+  modal(`<div class="ev"><h3 class="evt">${e.t}</h3>${sceneHTML(e,e.txt,[],chq)}${many?'':`<div class="chs"><button class="btn" data-i="0">${chs[0].t}</button></div>`}</div>`);
+  $('#mbox').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{LAST_KOTSU=[];const c=chs[+b.dataset.i],fx=typeof c.fx==='function'?c.fx():c.fx,r=apply(fx),ko=LAST_KOTSU.slice(0,3);LAST_KOTSU=[];if(ko.length)setTimeout(()=>sfx('ok'),300);
     if(r)log(`${e.t}：${r}`);
     if(!r){runQ();return}
-    modal(`<div class="ev">${who}<h3>${e.t}</h3>${fx&&fx.say?`<p>${fx.say}</p>`:''}<p class="res">${r}</p><div class="chs"><button class="btn" id="evOk">次へ</button></div></div>`);$('#evOk').onclick=()=>runQ()})}
+    modal(`<div class="ev"><h3 class="evt">${e.t}</h3>${sceneHTML(e,ko.length?ko.map(x=>`<b style="color:#d2691e">${SKILLS[x.k].n}</b>${x.up?`のコツLvが ${x.lv} に上がった！`:` Lv${x.lv} のコツをつかんだ！`}`).join('<br>'):fx&&fx.say?fx.say:e.txt,ko)}<p class="res">${r}</p><div class="chs"><button class="btn" id="evOk">次へ</button></div></div>`);$('#evOk').onclick=()=>runQ()})}
 
 // 仲間イベント（仲良し度30/60/90）
 const CEV={
@@ -1141,6 +1189,7 @@ const resTxt=r=>r.hbp?'デッドボール！':r.kind==='inplay'&&r.txt?r.txt:r.k
 
 // ===================== 仲間の顔（ドット絵・v8.1） =====================
 // 24×24ドットを1つずつ置いて描き、外側に自動でフチ線をつける。起動時に画像（dataURL）にしておく
+let CSTAND={};
 const CFACE=(()=>{const P={k:'#1a1420',s:'#f2c29a',S:'#d49a72',e:'#2a2030',v:'#ffffff',m:'#a0503a',p:'#f09a9a',w:'#f4f4f0',W:'#c8ccd8',n:'#24305e',r:'#d23a3a',R:'#ff6a5a',B:'#f0e0c0',y:'#ffd23f',o:'#ff7aa8',O:'#ffb0cc'};
   const mk=()=>({a:new Array(576).fill(null)}),at=(g,x,y)=>(x<0||y<0||x>23||y>23)?null:g.a[y*24+x],px=(g,x,y,c)=>{if(x>=0&&y>=0&&x<24&&y<24)g.a[y*24+x]=c};
   const stamp=(g,rows,ox,oy)=>rows.forEach((r,y)=>[...r].forEach((c,x)=>{if(c!=='.')px(g,ox+x,oy+y,c)}));
@@ -1173,13 +1222,29 @@ const CFACE=(()=>{const P={k:'#1a1420',s:'#f2c29a',S:'#d49a72',e:'#2a2030',v:'#f
     for(let i=0;i<576;i++)if(h.a[i])g.a[i]=h.a[i];
     const out=g.a.slice();for(let y=0;y<24;y++)for(let x=0;x<24;x++)if(!at(g,x,y)&&(at(g,x+1,y)||at(g,x-1,y)||at(g,x,y+1)||at(g,x,y-1)))out[y*24+x]='k';
     const cv=document.createElement('canvas');cv.width=cv.height=24;const c=cv.getContext('2d');
-    out.forEach((k,i)=>{if(k){c.fillStyle=pal[k]||k;c.fillRect(i%24,i/24|0,1,1)}});return cv.toDataURL()}
-  return {
+    out.forEach((k,i)=>{if(k){c.fillStyle=pal[k]||k;c.fillRect(i%24,i/24|0,1,1)}});
+    // v9.63 立ち絵（32×48）：胴と腕をドットで描いて、その上に顔を重ねる
+    const SW=32,SH=48,A=new Array(SW*SH).fill(null),sp=(x,y,k)=>{if(x>=0&&y>=0&&x<SW&&y<SH)A[y*SW+x]=k},sa=(x,y)=>(x<0||y<0||x>=SW||y>=SH)?null:A[y*SW+x];
+    const U=o.uni==='p'?'O':(o.uni||'w'),US=o.uni==='p'?'o':o.uni==='n'?'e':'W',TR=o.uni==='p'?'v':'n';
+    for(let y=21;y<SH;y++){const w=Math.min(13,8+Math.round((y-21)*.7));for(let x=16-w;x<16+w;x++)sp(x,y,x>=16+w-4?US:U)}
+    for(let y=27;y<44;y++){sp(16-11+(y>40?1:0),y,'k');sp(16+10-(y>40?1:0),y,'k')}            // 腕の線
+    for(let y=43;y<46;y++){sp(4+(y-43),y,'s');sp(27-(y-43),y,'S')}                          // 手
+    if(o.uni!=='p'){for(let x=8;x<24;x++)sp(x,40,TR);for(let y=22;y<40;y++)sp(16,y,TR)}     // ベルトと前立て
+    else for(let y=30;y<SH;y++)for(let x=10;x<22;x++)sp(x,y,'v');                            // エプロン
+    for(let i=0;i<576;i++){const k=out[i];if(k)sp(4+i%24,(i/24|0),k)}
+    const O2=A.slice();for(let y=0;y<SH;y++)for(let x=0;x<SW;x++)if(!sa(x,y)&&(sa(x+1,y)||sa(x-1,y)||sa(x,y+1)||sa(x,y-1)))O2[y*SW+x]='k';
+    const cv2=document.createElement('canvas');cv2.width=SW;cv2.height=SH;const c2=cv2.getContext('2d');
+    O2.forEach((k,i)=>{if(k){c2.fillStyle=pal[k]||k;c2.fillRect(i%SW,i/SW|0,1,1)}});
+    return [cv.toDataURL(),cv2.toDataURL()]}
+  if(typeof document==='undefined')return {};
+  const all={
     taka:draw({hair:'buzz',hc:'#2a2420',hl:'#5a504a',face:'kiri',band:1}),          // 鉄山：坊主＋熱血ハチマキ
     kiri:draw({hair:'spiky',hc:'#1e3a6a',hl:'#3a6ab0',face:'kiri',cool:1}),          // 風間：青いツンツン、クールな目
     maru:draw({hair:'short',hc:'#6a3a18',hl:'#9a5a28',face:'niko'}),                 // 工藤：茶髪の人なつっこい笑顔
     hiyo:draw({hair:'long',hc:'#3a2418',hl:'#6a4430',face:'girl',ribbon:1,uni:'p'}), // 春日：長い髪にピンクのリボン
-  }})();
+    kantoku:draw({hair:'buzz',hc:'#9a9aa0',hl:'#d0d0d6',face:'kiri',cool:1,uni:'n'}), // v9.63 大門監督：白髪まじりの坊主、紺のジャージ
+    ob:draw({hair:'short',hc:'#1a1a1a',hl:'#4a4a4a',face:'genki',uni:'W'}),           // OBの先輩など（ほかの人）
+  };CSTAND=Object.fromEntries(Object.entries(all).map(([k,v])=>[k,v[1]]));return Object.fromEntries(Object.entries(all).map(([k,v])=>[k,v[0]]))})();
 const cfImg=(id,cls='')=>`<img class="pxf ${cls}" src="${CFACE[id]}" alt="${CH[id].s}">`;
 
 // ===================== バースト（v7） =====================
