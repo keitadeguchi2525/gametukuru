@@ -229,7 +229,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.58';
+const VERSION='v9.59';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -297,7 +297,7 @@ const SKILLS={
   chance:{n:'チャンス◯',d:'試合の後半の打席で打ちやすい',cost:{men:40},val:8},
   steal:{n:'盗塁◯',d:'塁に出ると点が入りやすい',cost:{men:25,agi:30},val:8},
   glove:{n:'守備職人',d:'相手の点を防ぎやすい',cost:{men:25,tec:15,agi:15},val:8},
-  tough:{n:'ケガしにくさ◯',d:'練習の失敗とケガが減る',cost:{men:35},val:6},
+  tough:{n:'ケガしにくさ◯',d:'練習の失敗とケガが少し減る',cost:{men:35},val:6},
   wide:{n:'広角打法',d:'狙い球が外れても打ちやすい',cost:{men:30,tec:25},val:8},
   comeback:{n:'逆境◯',d:'負けている試合で打ちやすい',cost:{men:35},val:6},
   // v9.50 打撃の特殊能力。打者は右打ち（キャッチャーから見て左に立つ）なので、インコース＝画面の左、アウトコース＝画面の右
@@ -319,7 +319,7 @@ const SKILLS={
   clutch:{n:'勝負強さの塊',d:'チャンス◯の上位。後半の打席でもっと打てる',cost:{men:90},val:10,gold:1,up:'chance'},
   shippu:{n:'疾風の足',d:'盗塁◯の上位。さらに点が入りやすい',cost:{men:50,agi:70},val:10,gold:1,up:'steal'},
   meishu:{n:'守備の名手',d:'守備職人の上位。さらに捕るのがうまい',cost:{men:50,tec:35,agi:35},val:10,gold:1,up:'glove'},
-  fujimi:{n:'不死身',d:'ケガしにくさ◯の上位。失敗とケガがほとんどない',cost:{men:80},val:8,gold:1,up:'tough'},
+  fujimi:{n:'不死身',d:'ケガしにくさ◯の上位。失敗とケガがさらに少し減る',cost:{men:80},val:8,gold:1,up:'tough'},
   zenhoui:{n:'全方位打法',d:'広角打法の上位。カーソルがさらに大きい',cost:{men:60,tec:55},val:10,gold:1,up:'wide'},
   fukutsu:{n:'不屈の闘志',d:'逆境◯の上位。負けているともっと打てる',cost:{men:80},val:8,gold:1,up:'comeback'},
   kking:{n:'奪三振王',d:'奪三振の上位。追い込むとさらに空振りがとれる',cost:{men:60,tec:55},val:12,p:1,gold:1,up:'kplus'},
@@ -577,7 +577,7 @@ function mult(t){let m=MOODMUL[G.mood]*(1+0.1*(lvOf(t.k)-1))*(camp()?1.5:1),b=0;
 function preview(t){const m=mult(t)*MONTH,o={};for(const[k,v]of Object.entries(t.g))o[k]=Math.round(v*m);return burstGain(o)}
 function hpCost(t){if(t.hp<0)return t.hp-((G.assign[t.k]||[]).includes('hiyo')?3:0);   // 回復する練習（春日さんがいるともう少し回復）
   let c=Math.round(t.hp*(camp()?1.3:1));if((G.assign[t.k]||[]).includes('hiyo'))c=Math.max(2,c-5);return c}
-function failRate(t){if(t&&t.hp<0)return 0;let f=G.hp<50?(50-G.hp)*1.8:0;if(G.skills.includes('tough'))f*=skLv(G.skills,'tough')>1?.2:.5;return Math.round(Math.min(95,f))}
+function failRate(t){if(t&&t.hp<0)return 0;let f=G.hp<50?(50-G.hp)*1.8:0;if(G.skills.includes('tough'))f*=skLv(G.skills,'tough')>1?.83:.92;   // v9.59：弱くした（体力0で なし90%・◯83%・虹75%）return Math.round(Math.min(95,f))}
 // その月に仲間がどの練習に来るか（来ない月もある）
 // その月の配置はセーブに残して、つづきからでも変わらないようにする（v7.7）
 function assign(){G.assign={};G.assignT=G.turn;for(const c of CHARS){if(Math.random()<0.25)continue;const k=Math.random()<0.5?c.like:pick(TRAIN).k;(G.assign[k]=G.assign[k]||[]).push(c.id)}save()}
@@ -603,7 +603,7 @@ function doTrain(k){const t={...TR[k],n:tn(TR[k])};
   if(fail&&Math.random()<REVIVE){   // 失敗……に見せかけて復活。見た目と音はふつうの失敗と同じ
     sfx('fail');Q.push({t:'練習失敗',txt:'体が重い。無理がたたった……',fx:()=>({msg:[`${t.n}に失敗……`,`体力-${Math.round(hpCost(t)/2)}`,G.mood>0?'やる気ダウン':'','監督評価-1'].filter(Boolean).join('　')})});Q.push({run:()=>revive(t,k)})}   // 表示はふつうの失敗と同じ（実際には減らない）
   else if(fail){const fx={msg:`${t.n}に失敗……`,mood:-1,ev:-1,hp:-Math.round(hpCost(t)/2)};
-    if(G.hp<30&&Math.random()<[.5,.25,.08][skLv(G.skills,'tough')]){fx.inj=1;fx.stat={[pick(ST(G)).k]:-3}}
+    if(G.hp<30&&Math.random()<[.5,.42,.34][skLv(G.skills,'tough')]){fx.inj=1;fx.stat={[pick(ST(G)).k]:-3}}
     sfx('fail');Q.push({t:'練習失敗',txt:'体が重い。無理がたたった……',fx})}
   else trainOK(t,k,Math.random()<BIGP[(G.sett||3)-1])
   if((G.sett||3)>=4&&!G.hinted&&Math.random()<.1){G.hinted=1;Q.push({run:talentHint})}   // 才能示唆は1回の育成で1度だけ（v9.26）   // 設定4〜6：練習のたびに10%で才能示唆（v9.3）
