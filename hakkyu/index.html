@@ -229,7 +229,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.56';
+const VERSION='v9.57';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -396,7 +396,7 @@ let SND_CH='se';
 function dest(){const A=AC;if(!A)return null;if(!A._mst){A._mst={};for(const ch of['se','bgm']){const g=A.createGain();g.connect(A.destination);A._mst[ch]=g}applyVol()}return A._mst[SND_CH]}
 function applyVol(){if(AC&&AC._mst){AC._mst.se.gain.value=CFG.se;AC._mst.bgm.gain.value=CFG.bgm}}
 const asBgm=f=>{const o=SND_CH;SND_CH='bgm';try{return f()}finally{SND_CH=o}};
-function sfx(k){if(!SOUND)return;if(k==='bat'){play(SK.kakiin);return}try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume();
+function sfx(k){if(!SOUND)return;if(k==='bat'){play(SK.kakiin);return}try{if(document.hidden)return;AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume();
   const seq={ok:[[660,.08],[880,.12]],fail:[[300,.15],[200,.22]],hit:[[1400,.04],[1000,.16]],hr:[[784,.1],[988,.1],[1175,.1],[1568,.3]],
     win:[[523,.12],[659,.12],[784,.12],[1046,.35]],lose:[[392,.25],[330,.25],[262,.4]],click:[[900,.04]],bat:[[1700,.025],[520,.06]],up:[[700,.05],[1050,.08]],ev:[[587,.08],[784,.14]]}[k]||[];
   let t=AC.currentTime;for(const[f,d]of seq){const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;
@@ -434,7 +434,7 @@ function musPlay(name){if(name==='match'&&BGM.on)bgmStop();   // 試合中はバ
   if(MUS.cur===name&&MUS.timer)return;musStop();MUS.cur=name;if(!SOUND||!BGMON)return;try{const A=ac();MUS.next=A.currentTime+.1;MUS.step=0;MUS.timer=setInterval(musTick,50)}catch(e){}}
 function musStop(){clearInterval(MUS.timer);MUS.timer=0;MUS.cur=null}
 function musTick(){return asBgm(musTick0)}
-function musTick0(){const S=SONGS[MUS.cur];if(!S||!SOUND||!BGMON){const c=MUS.cur;musStop();MUS.cur=c;return}const A=ac(),e8=60/S.bpm/2;
+function musTick0(){if(document.hidden)return;const S=SONGS[MUS.cur];if(!S||!SOUND||!BGMON){const c=MUS.cur;musStop();MUS.cur=c;return}const A=ac(),e8=60/S.bpm/2;
   while(MUS.next<A.currentTime+.2){const t=MUS.next,st=MUS.step%64,bar=Math.floor(st/8),b=st%8;
     if(!BGM.on){   // バーストのフィーバーBGM中は休む
       const[ro,tones]=CHD[S.prog[bar]],root=130.81*Math.pow(2,ro/12),ch=tones.map(x=>root*2*Math.pow(2,x/12));
@@ -1169,7 +1169,13 @@ function contFx(col){const ov=document.createElement('div');ov.className='jp bst
   if(navigator.vibrate)try{navigator.vibrate([80,40,200])}catch(e){}
   play(t=>DOPA[DOPS].cont(t))}
 // ---- 音 ----
-function ac(){AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume();return AC}
+function ac(){AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running'&&!document.hidden)AC.resume();return AC}
+// v9.57：別のタブ・アプリに切り替えたら音を止める（パリィ・ハンターと同じ）。隠れている間は ac() も sfx() も音を再開しない
+function audioSleep(){try{if(AC&&AC.state==='running')AC.suspend().catch(()=>{})}catch(e){}}
+function audioWake(){if(document.hidden||!AC)return;try{if(AC.state!=='running')AC.resume().catch(()=>{})}catch(e){}
+  try{const t=AC.currentTime;if(MUS.timer&&MUS.next<t)MUS.next=t+.05;if(BGM.on&&BGM.next<t)BGM.next=t+.05}catch(e){}}   // 遅れた分を一気に鳴らさない
+document.addEventListener('visibilitychange',()=>{document.hidden?audioSleep():audioWake()});
+addEventListener('pagehide',audioSleep);addEventListener('pageshow',audioWake);addEventListener('blur',()=>{if(document.hidden)audioSleep()});document.addEventListener('freeze',audioSleep);
 function tone2(f,t,d,type='square',v=.08,f2){const A=ac(),o=A.createOscillator(),g=A.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(dest());o.start(t);o.stop(t+d+.02)}
 function noise(t,d,v=.06,hp=6000){const A=ac(),n=A.sampleRate*d,buf=A.createBuffer(1,n,A.sampleRate),a=buf.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;
@@ -1292,7 +1298,7 @@ const bgmN=()=>BGM.test||(G?bAct().length:0);   // 効果音テストでは BGM.
 function bgmStart(){if(BGM.on||!SOUND||!bgmN()||(!BGM.test&&MUS.cur==='match'))return;try{const A=ac();BGM.on=true;BGM.next=A.currentTime+.05;BGM.step=0;BGM.timer=setInterval(bgmTick,60)}catch(e){}}
 function bgmStop(){BGM.on=false;BGM.test=0;clearInterval(BGM.timer)}
 function bgmTick(){return asBgm(bgmTick0)}
-function bgmTick0(){if(!SOUND||!bgmN()||(!BGM.test&&MUS.cur==='match')){bgmStop();return}const A=ac(),sp=60/(172+10*(bgmN()-1))/4;   // 172BPMの16分音符（同時バーストの人数ぶん速くなる）
+function bgmTick0(){if(document.hidden)return;if(!SOUND||!bgmN()||(!BGM.test&&MUS.cur==='match')){bgmStop();return}const A=ac(),sp=60/(172+10*(bgmN()-1))/4;   // 172BPMの16分音符（同時バーストの人数ぶん速くなる）
   const prog=[[0,4,7],[-3,0,4],[-7,-3,0],[-5,-1,2]],root=262;
   while(BGM.next<A.currentTime+.15){const s=BGM.step%64,bar=Math.floor(s/16),b=s%16,ch=prog[bar],t=BGM.next,hz=n=>root*Math.pow(2,n/12);
     if(b%4===0)tone2(110,t,.12,'sine',.18,45);                 // キック
