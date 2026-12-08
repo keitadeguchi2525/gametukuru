@@ -206,6 +206,21 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 .trfx .ac{position:absolute;inset:0;pointer-events:none}.trfx .ac>*{position:absolute}
 .trfx .ac .ti{left:50%;top:26%;width:84px;height:84px;margin-left:-42px;filter:drop-shadow(0 4px 0 #0006)}.trfx .ac .ti svg{width:100%;height:100%;display:block}
 .trfx .ac .tw{left:0;right:0;top:44%;z-index:2;text-align:center;font:400 40px 'Dela Gothic One',sans-serif;color:#fff;-webkit-text-stroke:2px var(--fc);text-shadow:0 4px 0 var(--fc),0 0 16px #fff8;animation:tfpop .35s .12s cubic-bezier(.2,1.6,.4,1) both}
+.trfx .me.mv{height:40%;aspect-ratio:120/150;animation:none;left:60%;bottom:10%}.trfx .me.mv svg{overflow:visible}.trfx .ac .ti{display:none}
+.mv svg *{transform-box:view-box}
+.mv .run .lL{animation:mvLeg .32s ease-in-out infinite alternate}.mv .run .lR{animation:mvLeg .32s ease-in-out infinite alternate-reverse}
+.mv .run .aL{animation:mvArm .32s ease-in-out infinite alternate-reverse}.mv .run .aR{animation:mvArm .32s ease-in-out infinite alternate}.mv .run .bd{animation:mvBob .16s ease-in-out infinite alternate}
+.mv .gym .arms{animation:mvLift .55s cubic-bezier(.4,0,.3,1) infinite alternate}.mv .gym .bar{animation:mvBar .55s cubic-bezier(.4,0,.3,1) infinite alternate}.mv .gym .bd{animation:mvSquat .55s cubic-bezier(.4,0,.3,1) infinite alternate}
+.mv .bat .sw{animation:mvSwing .7s cubic-bezier(.6,0,.2,1) .05s both}.mv .bat .bd{animation:mvTwist .7s cubic-bezier(.6,0,.2,1) .05s both}
+.mv .pitch .pb{animation:mvRel .55s step-end both}@keyframes mvRel{0%{opacity:1}75%{opacity:0}100%{opacity:0}}.mv .pitch .sw{animation:mvThrow .55s cubic-bezier(.6,0,.2,1) both}.mv .pitch .bd{animation:mvLean .55s cubic-bezier(.6,0,.2,1) both}
+.mv .def .bd{animation:mvDive .5s cubic-bezier(.3,0,.2,1) .1s both}.mv .def .gl{animation:mvReach .5s cubic-bezier(.3,0,.2,1) .1s both}
+.mv .mtg .hd{animation:mvNod .6s ease-in-out infinite alternate}.mv .mtg .pen{animation:mvWrite .25s ease-in-out infinite alternate}
+@keyframes mvLeg{from{transform:rotate(-32deg)}to{transform:rotate(32deg)}}@keyframes mvArm{from{transform:rotate(-40deg)}to{transform:rotate(40deg)}}@keyframes mvBob{to{transform:translateY(-4px)}}
+@keyframes mvLift{from{transform:scaleY(.55)}to{transform:scaleY(1)}}@keyframes mvBar{from{transform:translateY(16px)}to{transform:translateY(0)}}@keyframes mvSquat{from{transform:translateY(6px)}to{transform:translateY(0)}}
+@keyframes mvSwing{0%{transform:rotate(-110deg)}35%{transform:rotate(-125deg)}70%{transform:rotate(8deg)}100%{transform:rotate(-20deg)}}@keyframes mvTwist{0%,35%{transform:rotate(-4deg)}100%{transform:rotate(6deg)}}
+@keyframes mvThrow{0%{transform:rotate(-150deg)}40%{transform:rotate(-175deg)}100%{transform:rotate(70deg)}}@keyframes mvLean{0%,40%{transform:rotate(-6deg)}100%{transform:rotate(8deg) translateY(3px)}}
+@keyframes mvDive{0%{transform:none}100%{transform:translate(4px,10px) rotate(-22deg)}}@keyframes mvReach{0%{transform:rotate(10deg)}100%{transform:rotate(110deg)}}
+@keyframes mvNod{from{transform:rotate(-4deg)}to{transform:rotate(5deg) translateY(2px)}}@keyframes mvWrite{from{transform:translateX(-4px)}to{transform:translateX(4px)}}
 @keyframes tfpop{from{transform:scale(.3)}to{transform:scale(1)}}
 .trfx .ac .bl{left:50%;top:34%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff}
 .trfx .ac.bat .ti{transform-origin:20% 80%;animation:tfswing .28s ease-out both}@keyframes tfswing{from{transform:rotate(-80deg)}to{transform:rotate(25deg)}}
@@ -297,7 +312,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.65';
+const VERSION='v9.66';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -690,10 +705,26 @@ function trainAct(k,force){const m=force||(G&&isP(G)&&k==='bat'?'pitch':k),d=TFX
   let ex='';if(m==='bat'||m==='pitch'||m==='def')ex+='<i class="bl"></i>';if(m==='def'||m==='pitch')ex+='<i class="rg"></i>';
   if(m==='mtg')for(let i=0;i<8;i++)ex+=`<i class="sp" style="--a:${i*45}deg"></i>`;
   return {m,html:`<div class="ac ${m}" style="--fc:${d.c}">${ex}<div class="ti">${ico(d.ic)}</div><div class="tw">${d.w}</div></div>`}}
+// v9.66：練習ごとに主人公が動く（体をパーツに分けたSVG。腕・脚・バットなどをCSSで回す）
+function moveSVG(l,m){l=cleanLook(l);const[uc,tc]=UNI[l.uni],sk='#f2c9a0',pt='#eeeae0';
+  const head=faceSVG(l).replace('<svg ','<svg x="28" y="0" width="64" height="64" '),O=(x,y)=>`style="transform-origin:${x}px ${y}px"`;
+  const arm=(x,cls,rot,extra='')=>`<g class="${cls}" ${O(x,62)}><g transform="rotate(${rot} ${x} 62)"><path d="M${x} 62 V94" stroke="${uc}" stroke-width="11" stroke-linecap="round"/><path d="M${x} 62 V94" stroke="${tc}" stroke-width="1" opacity=".4"/><circle cx="${x}" cy="96" r="5.5" fill="${sk}"/>${extra}</g></g>`;
+  const leg=(x,cls)=>`<g class="${cls}" ${O(x,104)}><path d="M${x} 104 V140" stroke="${pt}" stroke-width="13" stroke-linecap="round"/><path d="M${x-6} 143 h14" stroke="#222" stroke-width="7" stroke-linecap="round"/></g>`;
+  const torso=`<path d="M36 58 Q60 50 84 58 L82 108 H38Z" fill="${uc}" stroke="${tc}" stroke-width="2"/><path d="M60 58V104M38 100H82" stroke="${tc}" stroke-width="2"/>`;
+  let arms='',xtra='';
+  if(m==='run')arms=arm(36,'aL',0)+arm(84,'aR',0);
+  else if(m==='gym'){arms=`<g class="arms" ${O(60,62)}><path d="M38 62 V30M82 62 V30" stroke="${uc}" stroke-width="11" stroke-linecap="round"/></g>`;
+    xtra=`<g class="bar"><path d="M14 28 H106" stroke="#8a8f98" stroke-width="5" stroke-linecap="round"/><rect x="10" y="16" width="10" height="24" rx="3" fill="#3a3f48"/><rect x="100" y="16" width="10" height="24" rx="3" fill="#3a3f48"/><circle cx="38" cy="28" r="5.5" fill="${sk}"/><circle cx="82" cy="28" r="5.5" fill="${sk}"/></g>`}
+  else if(m==='bat')arms=`<g class="sw" ${O(70,66)}><path d="M70 66 L88 66" stroke="${uc}" stroke-width="11" stroke-linecap="round"/><circle cx="90" cy="66" r="6" fill="${sk}"/><path d="M92 66 L140 66" stroke="#c8934f" stroke-width="6" stroke-linecap="round"/><path d="M112 66 L140 66" stroke="#c8934f" stroke-width="9" stroke-linecap="round"/></g>`+arm(36,'aL',-30);
+  else if(m==='pitch')arms=arm(36,'aL',20,`<circle cx="36" cy="98" r="9" fill="#7a4a1a"/>`)+`<g class="sw" ${O(84,62)}><path d="M84 62 V94" stroke="${uc}" stroke-width="11" stroke-linecap="round"/><circle cx="84" cy="96" r="5.5" fill="${sk}"/><circle class="pb" cx="84" cy="101" r="4" fill="#fff" stroke="#d33" stroke-width="1"/></g>`;
+  else if(m==='def')arms=`<g class="gl" ${O(36,62)}><path d="M36 62 V94" stroke="${uc}" stroke-width="11" stroke-linecap="round"/><ellipse cx="36" cy="100" rx="10" ry="12" fill="#7a4a1a"/></g>`+arm(84,'aR',-20);
+  else if(m==='mtg'){arms=arm(36,'aL',-55)+arm(84,'aR',55);xtra=`<rect x="44" y="80" width="32" height="24" rx="2" fill="#fff" stroke="#2b6cb0" stroke-width="2"/><path d="M48 87h24M48 92h24M48 97h16" stroke="#9ab" stroke-width="1.5"/><g class="pen"><path d="M70 98 L80 86" stroke="#333" stroke-width="3" stroke-linecap="round"/></g>`}
+  else arms=arm(36,'aL',0)+arm(84,'aR',0);
+  return `<svg viewBox="0 0 120 150" aria-hidden="true" class="${m}"><g class="bd" ${O(60,140)}>${leg(50,'lL')}${leg(70,'lR')}${torso}${arms}<g class="hd" ${O(60,58)}>${head}</g>${xtra}</g></svg>`}
 function trainFx(t,k,gain,fr){const A=trainAct(k);try{if(navigator.vibrate)navigator.vibrate(A.m==='gym'?80:A.m==='run'?[20,30,20,30,20]:30)}catch(e){}play(TFXS[A.m]||(x=>sfx('ok')));
   try{const el=document.createElement('div'),bg=k==='gym'?'gym':k==='mtg'?'mtg':'';
   el.className='trfx';el.innerHTML=`<div class="tp">${PTS.map(p=>`<div class="${gain[p.k]?'':'z'}"><span style="color:${p.c}">${p.n}</span><b data-to="${gain[p.k]||0}">${gain[p.k]?'+0':'0'}</b></div>`).join('')}<div class="hpb"><i style="width:${clamp(G.hp+hpCost(t),0,100)}%"></i></div></div>
-    <div class="fld ${bg}">${[18,34,52,70].map((y,i)=>`<i class="ln" style="top:${y}%;animation-delay:${i*.12}s"></i>`).join('')}<div class="me">${meStand(G.look)}</div><div class="fl"></div>${A.html}
+    <div class="fld ${bg}">${[18,34,52,70].map((y,i)=>`<i class="ln" style="top:${y}%;animation-delay:${i*.12}s"></i>`).join('')}<div class="me mv">${moveSVG(G.look,A.m)}</div><div class="fl"></div>${A.html}
     <div class="pa">${Object.keys(fr).map((id,i)=>`<div style="animation-delay:${.2+i*.1}s">${cfImg(id)}${esc(CH[id].s)}<i>♥+${Math.round(fr[id]*FR_MUL)}</i></div>`).join('')}</div>
     <div class="bn">${esc(t.n)}</div></div>`;
   if(A.m==='gym')el.classList.add('shk');document.body.appendChild(el);setTimeout(()=>{const h=el.querySelector('.hpb i');if(h)h.style.width=clamp(G.hp,0,100)+'%'},250);
