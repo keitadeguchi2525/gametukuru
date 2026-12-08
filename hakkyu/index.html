@@ -202,6 +202,23 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 .trfx .bn small{display:block;font:700 12px sans-serif;opacity:.85;text-shadow:none}
 .trfx .pa{position:absolute;right:8px;top:10px;display:flex;flex-direction:column;gap:6px}.trfx .pa div{display:flex;align-items:center;gap:6px;background:#fffd;border-radius:10px;padding:3px 8px 3px 3px;font-size:12px;font-weight:900;color:#223;animation:trBn .35s ease-out both}
 .trfx .pa i{font-style:normal;color:#e2483a}
+/* v9.64：練習ごとに違う動き・決め文字・音（打撃／投げ込み／筋トレ／走り込み／守備／ミーティング） */
+.trfx .ac{position:absolute;inset:0;pointer-events:none}.trfx .ac>*{position:absolute}
+.trfx .ac .ti{left:50%;top:26%;width:84px;height:84px;margin-left:-42px;filter:drop-shadow(0 4px 0 #0006)}.trfx .ac .ti svg{width:100%;height:100%;display:block}
+.trfx .ac .tw{left:0;right:0;top:44%;z-index:2;text-align:center;font:400 40px 'Dela Gothic One',sans-serif;color:#fff;-webkit-text-stroke:2px var(--fc);text-shadow:0 4px 0 var(--fc),0 0 16px #fff8;animation:tfpop .35s .12s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes tfpop{from{transform:scale(.3)}to{transform:scale(1)}}
+.trfx .ac .bl{left:50%;top:34%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff}
+.trfx .ac.bat .ti{transform-origin:20% 80%;animation:tfswing .28s ease-out both}@keyframes tfswing{from{transform:rotate(-80deg)}to{transform:rotate(25deg)}}
+.trfx .ac.bat .bl{animation:tfhit .8s .12s cubic-bezier(.2,.7,.4,1) both}@keyframes tfhit{from{left:50%;top:34%;transform:scale(1.2)}to{left:96%;top:-4%;transform:scale(.25);opacity:.2}}
+.trfx .ac.gym .ti{animation:tflift .5s cubic-bezier(.3,1.5,.5,1) both}@keyframes tflift{from{transform:translateY(40px) scale(.9)}to{transform:translateY(-10px) scale(1.25)}}
+.trfx.shk .fld{animation:tfshake .3s .1s}@keyframes tfshake{0%,100%{transform:none}25%{transform:translate(-5px,3px)}50%{transform:translate(5px,-3px)}75%{transform:translate(-3px,2px)}}
+.trfx .ac.run .ti{animation:tfdash 1.2s cubic-bezier(.2,.8,.8,.2) both}@keyframes tfdash{0%{left:-20%}35%,65%{left:50%}100%{left:120%}}
+.trfx .ac.def .bl{animation:tfcatch .3s ease-in both}@keyframes tfcatch{from{left:-5%;top:-5%;transform:scale(.6)}90%{opacity:1}to{left:50%;top:32%;transform:scale(1);opacity:0}}
+.trfx .ac.pitch .bl{animation:tfpitch .32s ease-in both}@keyframes tfpitch{from{top:-8%;transform:scale(.2)}90%{opacity:1}to{top:34%;transform:scale(1.6);opacity:0}}
+.trfx .ac.def .ti,.trfx .ac.pitch .ti{animation:tfbump .25s .3s ease-out}@keyframes tfbump{50%{transform:scale(1.25)}}
+.trfx .ac .rg{left:50%;top:34%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:4px solid #ffd23f;box-shadow:0 0 10px #fff;opacity:0;animation:tfring .5s .3s ease-out both}@keyframes tfring{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(9)}}
+.trfx .ac.mtg .ti{animation:tfwig .5s .2s ease-in-out}@keyframes tfwig{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+.trfx .ac .sp{left:50%;top:34%;width:14px;height:14px;margin:-7px 0 0 -7px;background:#ffd23f;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:tfspark .7s .2s ease-out both}@keyframes tfspark{from{transform:rotate(var(--a)) translateY(0) scale(.3);opacity:1}to{transform:rotate(var(--a)) translateY(-90px) scale(1.4);opacity:0}}
 @keyframes trIn{from{opacity:0}}@keyframes trOut{to{opacity:0}}@keyframes trBob{to{transform:translateX(-50%) translateY(-6%)}}
 @keyframes trFl{0%{opacity:0}25%{opacity:1}100%{opacity:0}}@keyframes trLn{from{transform:translateX(100%)}to{transform:translateX(-100%)}}@keyframes trBn{from{transform:translateX(-110%)}}
 @keyframes kIn{from{transform:scale(.2) rotate(-12deg);opacity:0}}@keyframes kTw{to{opacity:.3;transform:scale(.7)}}
@@ -280,7 +297,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.63';
+const VERSION='v9.64';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -572,8 +589,8 @@ function showEv(e){sfx('ev');
   modal(`<div class="ev"><h3 class="evt">${e.t}</h3>${sceneHTML(e,e.txt,[],chq)}${many?'':`<div class="chs"><button class="btn" data-i="0">${chs[0].t}</button></div>`}</div>`);
   $('#mbox').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{LAST_KOTSU=[];const c=chs[+b.dataset.i],fx=typeof c.fx==='function'?c.fx():c.fx,r=apply(fx),ko=LAST_KOTSU.slice(0,3);LAST_KOTSU=[];if(ko.length)setTimeout(()=>sfx('ok'),300);
     if(r)log(`${e.t}：${r}`);
-    if(!r){runQ();return}
-    modal(`<div class="ev"><h3 class="evt">${e.t}</h3>${sceneHTML(e,ko.length?ko.map(x=>`<b style="color:#d2691e">${SKILLS[x.k].n}</b>${x.up?`のコツLvが ${x.lv} に上がった！`:` Lv${x.lv} のコツをつかんだ！`}`).join('<br>'):fx&&fx.say?fx.say:e.txt,ko)}<p class="res">${r}</p><div class="chs"><button class="btn" id="evOk">次へ</button></div></div>`);$('#evOk').onclick=()=>runQ()})}
+    if(!r&&!(e.ch&&fx&&Object.keys(fx).length)){runQ();return}   // v9.64：選択肢で何か起きるはずだったのに空振りしたときは、黙って飛ばさず結果を出す
+    modal(`<div class="ev"><h3 class="evt">${e.t}</h3>${sceneHTML(e,ko.length?ko.map(x=>`<b style="color:#d2691e">${SKILLS[x.k].n}</b>${x.up?`のコツLvが ${x.lv} に上がった！`:` Lv${x.lv} のコツをつかんだ！`}`).join('<br>'):fx&&fx.say?fx.say:e.txt,ko)}<p class="res">${r||'特に変化はなかった'}</p><div class="chs"><button class="btn" id="evOk">次へ</button></div></div>`);$('#evOk').onclick=()=>runQ()})}
 
 // 仲間イベント（仲良し度30/60/90）
 const CEV={
@@ -615,7 +632,7 @@ function checkCharEv(id){const s=G.cev[id];if(s<3&&G.fr[id]>=FR_TH[s]){G.cev[id]
 // ランダムイベント（練習・休みのあと）
 const REV=[
   ()=>({t:'雨のグラウンド',txt:'朝から雨。グラウンドが使えない。',ch:[{t:'室内で素振り',fx:{tec:6,hp:-5}},{t:'しっかり休む',fx:{hp:12}}]}),
-  ()=>({t:'OBの先輩',txt:'卒業した先輩が練習を見に来た。<br>「バットは振った数だけウソをつかねえぞ」',ch:[{t:'教えてください！',fx:{tec:5,str:5,ev:1}},{t:'コツを聞く',fx:()=>({hint:{[pick(['avg','wide','powerhit','pull','oppo','incs','outcs','hiball','loball','taiace'])]:1}})}]}),
+  ()=>({t:'OBの先輩',txt:'卒業した先輩が練習を見に来た。<br>「バットは振った数だけウソをつかねえぞ」',ch:[{t:'教えてください！',fx:{tec:5,str:5,ev:1}},{t:'コツを聞く',fx:()=>hintOf(['avg','wide','powerhit','pull','oppo','incs','outcs','hiball','loball','taiace'],{msg:'先輩「お前にはもう教えることはないな！」',tec:6,men:4})}]}),
   ()=>({t:'定期テスト',txt:'テスト期間がやってきた。赤点を取ると練習に出られない……',ch:[{t:'まじめに勉強',fx:{men:8,hp:-5}},{t:'一夜漬けで乗り切る',fx:()=>Math.random()<.5?{msg:'なんとか乗り切った',men:3}:{msg:'赤点……補習だ',mood:-1,ev:-2}}]}),
   ()=>({t:'夜の素振り',txt:'寝る前に、なんとなくバットを握った。',ch:[{t:'あと100本！',fx:{tec:7,hp:-10}},{t:'今日はもう寝る',fx:{hp:6}}]}),
   ()=>({t:'少年野球の手伝い',txt:'近所の少年野球チームのコーチを頼まれた。',fx:{men:6,ev:2,mood:1}}),
@@ -628,12 +645,14 @@ const REV=[
 const OUT=[
   ()=>({t:'商店街',txt:'商店街のコロッケは、今日もうまい。',fx:{mood:1,hp:12}}),
   ()=>({t:'河川敷',txt:'河川敷で小学生の草野球にまぜてもらった。',fx:{mood:1,agi:5,hp:6}}),
-  ()=>({t:'図書館',txt:'図書館で野球の本を読みふけった。',fx:()=>({mood:1,men:8,hint:{[pick(Object.keys(SKILLS))]:1}})}),
+  ()=>({t:'図書館',txt:'図書館で野球の本を読みふけった。',fx:()=>({mood:1,men:8,...hintOf(Object.keys(SKILLS),{})})}),
   ()=>({t:'神社',txt:'神社でお守りを買った。「無病息災」と書いてある。',fx:{mood:1,hp:10,hint:{tough:1}}}),
   ()=>({t:'バッティングセンター',txt:'つい、最高速のケージに入ってしまった。',fx:{mood:1,tec:6,hp:-2}}),
   ()=>({t:'工藤とラーメン',txt:'「替え玉は、男の勲章や！」',fx:{mood:1,hp:10,fr:{maru:6}}}),
 ];
 const maybeRandom=p=>{if(Math.random()<p)Q.push(pick(REV)())};
+// v9.64：ヒントは「まだ覚えていない・コツLvがまだ上がる」特殊能力から選ぶ（投手なら skFit で投手用に置きかえてから）。候補がなければ alt をかわりにもらう
+const hintOf=(ks,alt)=>{const c=[...new Set(ks.map(skFit))].filter(k=>SKILLS[k]&&!G.skills.includes(k)&&(G.hints[k]||0)<3);return c.length?{hint:{[pick(c)]:1}}:alt};
 
 // ===================== 育成のしくみ =====================
 const lvOf=k=>Math.min(5,1+Math.floor(G.tl[k]/4));
@@ -654,15 +673,30 @@ function trainOK(t,k,big,head){const ids=G.assign[k]||[],fr={};for(const id of i
   const st=(G.sett||3)-1,gain=preview(t);
   if(big)for(const x in gain)gain[x]=Math.round(gain[x]*(1+BIGB[st]));
   G.tl[k]++;const r=apply({...gain,hp:-hpCost(t),ev:1,fr});
-  if(big){log(`★${head?'復活':''}大成功★ ${t.n}：${r}`);jackpot(`${t.n}　${r}`,head)}else{log(`${t.n}：${r}`);sfx('ok');trainFx(t,k,gain,fr);toast(`${t.n}　${r}`)}
+  if(big){log(`★${head?'復活':''}大成功★ ${t.n}：${r}`);jackpot(`${t.n}　${r}`,head)}else{log(`${t.n}：${r}`);trainFx(t,k,gain,fr);toast(`${t.n}　${r}`)}
   for(const id of ids)checkCharEv(id)}
 // v9.63 練習の演出：上に経験点（+がカウントアップ）、真ん中で主人公が練習、左下に練習名の帯、右に一緒に練習した仲間。タップか1.8秒で消える
-function trainFx(t,k,gain,fr){try{const el=document.createElement('div'),bg=k==='gym'?'gym':k==='mtg'?'mtg':'';
+// v9.64：練習ごとの動き（TFX）と音（TFXS）。投手の打撃練習は「投げ込み」
+const TFX={bat:{w:'カキーン！',c:'#d9621a',ic:'bat'},pitch:{w:'ズバーン！',c:'#1b2a5a',ic:'glove'},gym:{w:'ドンッ！',c:'#c0392b',ic:'gym'},run:{w:'ダダダッ！',c:'#0e7a8a',ic:'run'},def:{w:'パシッ！',c:'#8a5a00',ic:'glove'},mtg:{w:'ひらめいた！',c:'#2b6cb0',ic:'note'}};
+const TFXS={
+  bat:t=>{SK.kakiin(t);SK.up(t+.15,5)},
+  pitch:t=>{noise(t,.25,.05,3000);SK.crack(t+.28,900,1.2);DX.impact(t+.28,.35)},
+  gym:t=>{DX.impact(t,.5);vt(392,t+.08,.15,{v:.04});vt(523,t+.2,.3,{v:.04})},
+  run:t=>{for(let i=0;i<6;i++)noise(t+i*.08,.04,.08,1200);vt(300,t+.5,.3,{type:'sawtooth',f2:1800,v:.02})},
+  def:t=>{noise(t,.2,.04,4000);SK.crack(t+.3,1800,1.1);SK.ring(t+.3,1200,.12,.05,'triangle')},
+  mtg:t=>{DX.bells(t,5,1046,.04);vt(1568,t+.3,.45,{type:'sine',v:.05})},
+};
+function trainAct(k,force){const m=force||(G&&isP(G)&&k==='bat'?'pitch':k),d=TFX[m];if(!d)return {m,html:''};
+  let ex='';if(m==='bat'||m==='pitch'||m==='def')ex+='<i class="bl"></i>';if(m==='def'||m==='pitch')ex+='<i class="rg"></i>';
+  if(m==='mtg')for(let i=0;i<8;i++)ex+=`<i class="sp" style="--a:${i*45}deg"></i>`;
+  return {m,html:`<div class="ac ${m}" style="--fc:${d.c}">${ex}<div class="ti">${ico(d.ic)}</div><div class="tw">${d.w}</div></div>`}}
+function trainFx(t,k,gain,fr){const A=trainAct(k);try{if(navigator.vibrate)navigator.vibrate(A.m==='gym'?80:A.m==='run'?[20,30,20,30,20]:30)}catch(e){}play(TFXS[A.m]||(x=>sfx('ok')));
+  try{const el=document.createElement('div'),bg=k==='gym'?'gym':k==='mtg'?'mtg':'';
   el.className='trfx';el.innerHTML=`<div class="tp">${PTS.map(p=>`<div class="${gain[p.k]?'':'z'}"><span style="color:${p.c}">${p.n}</span><b data-to="${gain[p.k]||0}">${gain[p.k]?'+0':'0'}</b></div>`).join('')}<div class="hpb"><i style="width:${clamp(G.hp+hpCost(t),0,100)}%"></i></div></div>
-    <div class="fld ${bg}">${[18,34,52,70].map((y,i)=>`<i class="ln" style="top:${y}%;animation-delay:${i*.12}s"></i>`).join('')}<div class="me">${meStand(G.look)}</div><div class="fl"></div>
+    <div class="fld ${bg}">${[18,34,52,70].map((y,i)=>`<i class="ln" style="top:${y}%;animation-delay:${i*.12}s"></i>`).join('')}<div class="me">${meStand(G.look)}</div><div class="fl"></div>${A.html}
     <div class="pa">${Object.keys(fr).map((id,i)=>`<div style="animation-delay:${.2+i*.1}s">${cfImg(id)}${esc(CH[id].s)}<i>♥+${Math.round(fr[id]*FR_MUL)}</i></div>`).join('')}</div>
     <div class="bn">${esc(t.n)}</div></div>`;
-  document.body.appendChild(el);setTimeout(()=>{const h=el.querySelector('.hpb i');if(h)h.style.width=clamp(G.hp,0,100)+'%'},250);
+  if(A.m==='gym')el.classList.add('shk');document.body.appendChild(el);setTimeout(()=>{const h=el.querySelector('.hpb i');if(h)h.style.width=clamp(G.hp,0,100)+'%'},250);
   const bs=[...el.querySelectorAll('b[data-to]')],t0=performance.now();
   const tick=now=>{const q=Math.min(1,(now-t0-250)/700);for(const b of bs){const to=+b.dataset.to;if(to)b.textContent='+'+Math.max(0,Math.round(to*Math.max(0,q)))}if(q<1&&el.isConnected)requestAnimationFrame(tick)};requestAnimationFrame(tick);
   const end=()=>{if(!el.isConnected)return;el.classList.add('out');setTimeout(()=>el.remove(),260)};el.onclick=end;setTimeout(end,1800)}catch(e){}}
@@ -1095,6 +1129,7 @@ const SNDLIST=[
   ['打撃',[['ヒット',()=>sfx('hit')],['ホームラン',()=>play(SK.homer)],['アウト・空振り',()=>sfx('fail')],['ボール',()=>sfx('click')]]],
   ['育成',[['練習（ふつう）',()=>sfx('ok')],['練習失敗',()=>sfx('fail')],['イベント',()=>sfx('ev')],['能力アップ',()=>sfx('up')],['特殊能力 習得',()=>sfx('hr')]]],
   ['ドパる演出',[['大成功！！',()=>jackpot('打撃練習　技術+30','大成功！！')],['才能の予感！？',()=>jackpot('この選手には才能があるようだ！','才能の予感！？')],['バースト突入',()=>feverSfx()],['バースト継続',()=>contFx('#ffd23f')],['継続ジャッジ前のドラムロール',()=>drumroll()],['特殊能力カットイン',()=>cutIn('パワーヒッター')],['カットイン3つ同時',()=>{cutIn('チャンス◯');cutIn('逆境◯');cutIn('パワーヒッター')}],['プチュン（復活の前ぶれ）',()=>play(SK.puchun)],['復活大成功（通し）',()=>puchunFx(()=>jackpot('打撃練習　技術+30','復活大成功！！'))]]],
+  ['練習の演出（音）',[['打撃練習',()=>play(TFXS.bat)],['投げ込み（投手）',()=>play(TFXS.pitch)],['筋トレ',()=>play(TFXS.gym)],['走り込み',()=>play(TFXS.run)],['守備練習',()=>play(TFXS.def)],['ミーティング',()=>play(TFXS.mtg)]]],
   ['試合',[['勝利',()=>sfx('win')],['敗北',()=>sfx('lose')]]],
   ['部品（スロット音キット）',[['キュイン',()=>play(SK.kyuin)],['ピキーン',()=>play(SK.pikiin)],['シャキーン',()=>play(SK.shaki)],['メダル払い出し',()=>play(t=>SK.medal(t,22))],['ファンファーレ',()=>play(t=>SK.fanfare(t))],['駆け上がり',()=>play(t=>SK.up(t))]]],
 ];
@@ -1256,7 +1291,7 @@ const BURST={
   maru:{k:'tec',n:'職人バースト',col:'#ffb52a',q:'工藤！ いい感じに仕上がってきたな！！',yes:'せやろ！ 来月もとことん磨いたるで！！',no:'うーん、まだまだや……ラーメン食べて帰るわ……'},
   hiyo:{k:'all',n:'ラブバースト',col:'#ff5aa8',q:'春日さん！ 最近いい感じだよね！！',yes:'うん♪ 来月も、いっしょにがんばろうね！！',no:'そうだね……あ、委員会があるから今日は先に帰るね'},
 };
-const BCONT=.6,BCONTN=[0,.6,.7,.75,.8];   // 継続率：同時にバーストしている人数ごと（1人60%・2人70%・3人75%・4人80%）v9.28
+const BCONT=.6,BCONTN=[0,.6,.7,.8,.9];   // 継続率：同時にバーストしている人数ごと（1人60%・2人70%・3人80%・4人90%）v9.64
 // 練習の獲得量をバーストで上乗せ（担当の能力を2倍＋12）
 // 複数同時OK（v7.9）。G.bursts＝[{id,n,pending}]。古いセーブの G.burst はここで移す
 function bList(){if(!G)return [];if(G.burst){G.bursts=[G.burst];delete G.burst}return G.bursts||(G.bursts=[])}
@@ -1278,7 +1313,7 @@ function burstStart(){if(document.querySelector('.jp')){setTimeout(burstStart,50
   feverSfx();if(cnt>1)setTimeout(feverSfx,1300);setTimeout(()=>{bgmStop();bgmStart();runQ()},cnt>1?4000:2700)}
 const STATS2={str:'筋力',agi:'敏捷',tec:'技術',men:'精神'};
 // 継続・終了の告知（練習のあと）
-function burstJudge(id,nb=bAct().length){const B=bList().find(x=>x.id===id&&!x.pending);if(!B){runQ();return}const b=BURST[id],c=CH[id],go=Math.random()<(BCONTN[clamp(nb,1,4)]||BCONT);
+function burstJudge(id,nb=bAct().length){const B=bList().find(x=>x.id===id&&!x.pending);if(!B){runQ();return}const b=BURST[id],c=CH[id],go=B.n===1||Math.random()<(BCONTN[clamp(nb,1,4)]||BCONT);   // v9.64：突入してから最初の判定（1か月目）は必ず継続
   const av=`<div class="who"><div class="av" style="--c:${c.col}">${cfImg(id)}</div>${c.n}</div>`;
   modal(`<div class="ev bj">${av}<h3>${b.n} ${B.n}か月目</h3><p class="bq">「${esc(b.q)}」</p><p class="ba" id="ba">……</p><div class="chs" id="bch"></div></div>`);
   drumroll();let k=0;const dots=setInterval(()=>{const e=$('#ba');if(e)e.textContent='……'.slice(0,1+(k++%2))+'？'},260);
