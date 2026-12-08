@@ -319,7 +319,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.67';
+const VERSION='v9.68';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -714,10 +714,10 @@ function trainAct(k,force){const m=force||(G&&isP(G)&&k==='bat'?'pitch':k),d=TFX
   return {m,html:`<div class="ac ${m}" style="--fc:${d.c}">${ex}<div class="ti">${ico(d.ic)}</div><div class="tw">${d.w}</div></div>`}}
 // v9.66：練習ごとに主人公が動く（体をパーツに分けたSVG。腕・脚・バットなどをCSSで回す）
 function moveSVG(l,m){l=cleanLook(l);const[uc,tc]=UNI[l.uni],sk='#f2c9a0',pt='#eeeae0';
-  const head=faceSVG(l,1).replace('<svg ','<svg x="28" y="0" width="64" height="64" '),O=(x,y)=>`style="transform-origin:${x}px ${y}px"`;
+  const head=faceSVG(l,1).replace('<svg ','<svg x="28" y="6" width="64" height="64" '),O=(x,y)=>`style="transform-origin:${x}px ${y}px"`;
   const arm=(x,cls,rot,extra='')=>`<g class="${cls}" ${O(x,62)}><g transform="rotate(${rot} ${x} 62)"><path d="M${x} 62 V94" stroke="${uc}" stroke-width="11" stroke-linecap="round"/><path d="M${x} 62 V94" stroke="${tc}" stroke-width="1" opacity=".4"/><circle cx="${x}" cy="96" r="5.5" fill="${sk}"/>${extra}</g></g>`;
   const leg=(x,cls)=>`<g class="${cls}" ${O(x,104)}><path d="M${x} 104 V140" stroke="${pt}" stroke-width="13" stroke-linecap="round"/><path d="M${x-6} 143 h14" stroke="#222" stroke-width="7" stroke-linecap="round"/></g>`;
-  const torso=`<path d="M36 58 Q60 50 84 58 L82 108 H38Z" fill="${uc}" stroke="${tc}" stroke-width="2"/><path d="M60 62V104M38 100H82" stroke="${tc}" stroke-width="2"/><path d="M53 55 L60 63 L67 55" fill="none" stroke="${tc}" stroke-width="3"/>`;   /* 顔の絵の肩は使わない（v9.67：肩が二重で前に出っ張って見えた） */
+  const torso=`<rect x="55" y="44" width="10" height="16" fill="#e8b88f"/><path d="M36 58 Q60 50 84 58 L82 108 H38Z" fill="${uc}" stroke="${tc}" stroke-width="2"/><path d="M60 62V104M38 100H82" stroke="${tc}" stroke-width="2"/><path d="M53 55 L60 63 L67 55" fill="none" stroke="${tc}" stroke-width="3"/>`;   /* 顔の絵の肩は使わない（v9.67：肩が二重で前に出っ張って見えた） */
   let arms='',xtra='';
   if(m==='run')arms=arm(36,'aL',0)+arm(84,'aR',0);
   else if(m==='gym'){arms=`<g class="arms" ${O(60,62)}><path d="M38 62 V30M82 62 V30" stroke="${uc}" stroke-width="11" stroke-linecap="round"/></g>`;
