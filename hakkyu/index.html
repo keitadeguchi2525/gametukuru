@@ -288,6 +288,13 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 .lkprev{width:84px;height:84px;flex:none;border-radius:50%;overflow:hidden;background:#0d3324;border:3px solid #ffffff33}.lkprev svg{width:100%;height:100%;display:block}
 .lkrows{flex:1;display:grid;gap:6px}.lkrow{display:grid;grid-template-columns:5.5em repeat(3,minmax(0,1fr));gap:4px;align-items:center;font-size:12px;color:var(--dim)}
 .lk{font:700 12px 'M PLUS 1p';min-height:36px;border-radius:8px;border:1px solid var(--line);background:#04170f;color:var(--chalk);cursor:pointer;padding:2px}.lk.on{border-color:var(--gold);background:#2a2208;color:var(--gold)}
+:is(#mbox,#app):has(canvas.abc) .pcard{padding:4px 8px;margin:4px 0;gap:8px}:is(#mbox,#app):has(canvas.abc) .pcard .pav{width:36px;height:36px}:is(#mbox,#app):has(canvas.abc) .pcard .pst{font-size:11px;gap:0 8px;margin-top:0}:is(#mbox,#app):has(canvas.abc) .pcard .pst b{font-size:12px}
+#mbox:has(canvas.abc){padding:10px 12px;max-height:96vh}#mbox:has(canvas.abc) h3{font-size:17px;margin-bottom:4px}
+:is(#mbox,#app):has(canvas.abc) .tend{font-size:12px;line-height:1.35}:is(#mbox,#app):has(canvas.abc) .note{font-size:11px;margin-top:2px}:is(#mbox,#app):has(canvas.abc) .res{padding:6px 10px}
+:is(#mbox,#app):has(canvas.abc) .swing{min-height:44px;font-size:18px;padding:6px}:is(#mbox,#app):has(canvas.abc) .ptype{gap:3px;margin-bottom:4px;grid-template-columns:repeat(6,minmax(0,1fr))}:is(#mbox,#app):has(canvas.abc) .ptb{min-height:30px;padding:2px 1px;font-size:11px}
+@media (pointer:coarse){.pcOnly{display:none}}
+#app:has(canvas.abc){padding-bottom:44px}html.nosc,html.nosc body{overflow:hidden;overscroll-behavior:none}#mbox.nosc{overflow:hidden;overscroll-behavior:none}
+.prset{background:#08261a;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:6px}.prset summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--dim);list-style:none}.prset summary::-webkit-details-marker{display:none}.prset summary b{color:var(--gold)}.prset[open] summary{margin-bottom:6px}
 .abc{width:100%;height:min(52vh,380px);display:block;border-radius:12px;touch-action:none;margin:6px 0;background:#0b2a1c}.abc.pp{height:min(52vh,400px)}
 .swing{width:100%;min-height:58px;font-size:20px}
 .cnt{display:inline-flex;gap:3px;align-items:center;font-size:13px;font-weight:900;color:var(--dim)}.cnt i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#04170f;border:1px solid #3f8a68}.cnt i.b{background:#7ee08a}.cnt i.s{background:#ffd23f}
@@ -312,7 +319,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.66';
+const VERSION='v9.67';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -555,7 +562,7 @@ const costTxt=c=>Object.entries(c).map(([k,v])=>`${PN[k]}${v}`).join(' ');
 const has=c=>Object.entries(c).every(([k,v])=>G.pts[k]>=v);
 function pay(c){for(const[k,v]of Object.entries(c))G.pts[k]-=v}
 let toastT=0;function toast(s){const t=$('#toast');t.innerHTML=s;t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,2200)}
-function modal(html){$('#toast').style.opacity=0;$('#mbox').innerHTML=html;$('#modal').classList.remove('hidden');$('#mbox').scrollTop=0}
+function modal(html){$('#toast').style.opacity=0;$('#mbox').classList.remove('nosc');$('#mbox').innerHTML=html;$('#modal').classList.remove('hidden');$('#mbox').scrollTop=0}
 function closeModal(){$('#modal').classList.add('hidden')}
 function log(s){G.log.push(`<b>${CAL[Math.min(G.turn,CAL.length-1)].m}月${CAL[Math.min(G.turn,CAL.length-1)].h}</b>　${s}`);if(G.log.length>40)G.log.shift()}
 
@@ -707,10 +714,10 @@ function trainAct(k,force){const m=force||(G&&isP(G)&&k==='bat'?'pitch':k),d=TFX
   return {m,html:`<div class="ac ${m}" style="--fc:${d.c}">${ex}<div class="ti">${ico(d.ic)}</div><div class="tw">${d.w}</div></div>`}}
 // v9.66：練習ごとに主人公が動く（体をパーツに分けたSVG。腕・脚・バットなどをCSSで回す）
 function moveSVG(l,m){l=cleanLook(l);const[uc,tc]=UNI[l.uni],sk='#f2c9a0',pt='#eeeae0';
-  const head=faceSVG(l).replace('<svg ','<svg x="28" y="0" width="64" height="64" '),O=(x,y)=>`style="transform-origin:${x}px ${y}px"`;
+  const head=faceSVG(l,1).replace('<svg ','<svg x="28" y="0" width="64" height="64" '),O=(x,y)=>`style="transform-origin:${x}px ${y}px"`;
   const arm=(x,cls,rot,extra='')=>`<g class="${cls}" ${O(x,62)}><g transform="rotate(${rot} ${x} 62)"><path d="M${x} 62 V94" stroke="${uc}" stroke-width="11" stroke-linecap="round"/><path d="M${x} 62 V94" stroke="${tc}" stroke-width="1" opacity=".4"/><circle cx="${x}" cy="96" r="5.5" fill="${sk}"/>${extra}</g></g>`;
   const leg=(x,cls)=>`<g class="${cls}" ${O(x,104)}><path d="M${x} 104 V140" stroke="${pt}" stroke-width="13" stroke-linecap="round"/><path d="M${x-6} 143 h14" stroke="#222" stroke-width="7" stroke-linecap="round"/></g>`;
-  const torso=`<path d="M36 58 Q60 50 84 58 L82 108 H38Z" fill="${uc}" stroke="${tc}" stroke-width="2"/><path d="M60 58V104M38 100H82" stroke="${tc}" stroke-width="2"/>`;
+  const torso=`<path d="M36 58 Q60 50 84 58 L82 108 H38Z" fill="${uc}" stroke="${tc}" stroke-width="2"/><path d="M60 62V104M38 100H82" stroke="${tc}" stroke-width="2"/><path d="M53 55 L60 63 L67 55" fill="none" stroke="${tc}" stroke-width="3"/>`;   /* 顔の絵の肩は使わない（v9.67：肩が二重で前に出っ張って見えた） */
   let arms='',xtra='';
   if(m==='run')arms=arm(36,'aL',0)+arm(84,'aR',0);
   else if(m==='gym'){arms=`<g class="arms" ${O(60,62)}><path d="M38 62 V30M82 62 V30" stroke="${uc}" stroke-width="11" stroke-linecap="round"/></g>`;
@@ -865,7 +872,7 @@ function atBat(){if(!M.pit)M.pit=oppPitcher(M.opp);tSave();const inn=M.abs[M.ab]
   modal(`<h3>${inn}回裏　第${M.ab+1}打席${M.st?'':'（代打）'}</h3>${lineScore(inn,inn-1)}
     <p class="sit">${outs}　${run}　${my<op?'<span style="color:var(--red)">負けている！</span>':my>op?'リードしている':'同点'}　<span id="cntBox">${countHTML(M.cnt)}</span></p>
     ${pitcherCard(M.pit,M.nm+'高校')}<p class="tend">${M.fast?'相手投手は、ストレートで押してくるタイプのようだ。':'相手投手は、変化球が多いタイプのようだ。'}</p>${M.on.length?`<p class="tend" style="color:var(--gold);font-weight:900">発動中：${M.on.map(k=>skLv(G.skills,k)>1?`<span class="sk gold">${skName(G.skills,k)}</span>`:skName(G.skills,k)).join('・')}</p>`:''}
-    <canvas id="abc" class="abc"></canvas><p class="note">カーソルをドラッグで動かして、はなすとスイング（投球前にはなしても振らない）。右上の「強振」でカーソルが小さくなるかわりに遠くへ飛ぶ。PCはスペースで振る、Zで強振</p>`);
+    <canvas id="abc" class="abc"></canvas><p class="note">ドラッグで動かして、はなすとスイング。右上の「強振」は小さいカーソルで遠くへ飛ぶ<span class="pcOnly">。PCはスペースで振る、Zで強振</span></p>`);
   setTimeout(pitchLoop,30);
   if(M.on.length)setTimeout(()=>M.on.forEach(k=>cutIn(skName(G.skills,k))),400)}   // カットインはイニングの最初だけ、発動したぶんを並べて出す
 function pitchLoop(){const cv=$('#abc');if(!cv)return;const pt=M.pit||oppPitcher(M.opp),p=cpuPitch(M.fast?.62:.32,clamp(1.1-(pt.vel-40)/300,.85,1.15),pkOf(pt));
@@ -1199,7 +1206,7 @@ function showBook(){const book=getBook();modal(`<h3>選手名鑑</h3><div class=
 const LOOKS={face:['きりっと','にこにこ','元気'],hair:['坊主','ツンツン','さらさら'],uni:['白×紺','グレー×赤','黒×金']};
 const UNI=[['#f4f4f4','#1b2a5a'],['#b8bcc4','#c0392b'],['#1d1d22','#d4a017']];
 function cleanLook(l){l=l&&typeof l==='object'?l:{};return {face:clamp((+l.face)|0,0,2),hair:clamp((+l.hair)|0,0,2),uni:clamp((+l.uni)|0,0,2)}}
-function faceSVG(l){l=cleanLook(l);const[uc,tc]=UNI[l.uni],skin='#f2c9a0',ink='#2a1a10';
+function faceSVG(l,noBody){l=cleanLook(l);const[uc,tc]=UNI[l.uni],skin='#f2c9a0',ink='#2a1a10';
   const body=`<path d="M4 64 Q6 45 32 43 Q58 45 60 64Z" fill="${uc}" stroke="${tc}" stroke-width="2"/>${l.uni===0?`<path d="M18 50V64M26 46V64M38 46V64M46 50V64" stroke="${tc}" stroke-width=".8" opacity=".5"/>`:''}
     <path d="M25 44 L32 52 L39 44" fill="none" stroke="${tc}" stroke-width="3"/><text x="42" y="61" font-size="9" font-weight="900" fill="${tc}" font-family="sans-serif">S</text>`;
   const hair=[`<path d="M17 25 Q17 10 32 10 Q47 10 47 25 Q41 17 32 17 Q23 17 17 25Z" fill="${ink}" opacity=".8"/>`,
@@ -1208,7 +1215,7 @@ function faceSVG(l){l=cleanLook(l);const[uc,tc]=UNI[l.uni],skin='#f2c9a0',ink='#
   const face=[`<path d="M20 21 L28 23.5M44 21 L36 23.5" stroke="${ink}" stroke-width="2.2" stroke-linecap="round"/><path d="M22 28.5h6M36 28.5h6" stroke="#222" stroke-width="2.6" stroke-linecap="round"/><path d="M28 37.5h8" stroke="#8a3a2a" stroke-width="2" stroke-linecap="round"/>`,
     `<path d="M21 23 Q25 21 28 23M36 23 Q39 21 43 23" stroke="${ink}" stroke-width="1.6" fill="none"/><path d="M22 29 Q25 25.5 28 29M36 29 Q39 25.5 42 29" fill="none" stroke="#222" stroke-width="2.2" stroke-linecap="round"/><circle cx="21" cy="33" r="2.6" fill="#f59a9a" opacity=".6"/><circle cx="43" cy="33" r="2.6" fill="#f59a9a" opacity=".6"/><path d="M27 35.5 Q32 40.5 37 35.5" fill="none" stroke="#8a3a2a" stroke-width="2" stroke-linecap="round"/>`,
     `<path d="M21 21.5 Q25 19 28 21M36 21 Q39 19 43 21.5" stroke="${ink}" stroke-width="1.8" fill="none"/><circle cx="25" cy="28" r="3" fill="#222"/><circle cx="39" cy="28" r="3" fill="#222"/><circle cx="26" cy="27" r="1" fill="#fff"/><circle cx="40" cy="27" r="1" fill="#fff"/><path d="M27 34.5 Q32 42.5 37 34.5Z" fill="#8a3a2a"/>`][l.face];
-  return `<svg viewBox="0 0 64 64" aria-hidden="true">${body}<rect x="28" y="37" width="8" height="8" fill="#e8b88f"/><circle cx="17" cy="29" r="3.6" fill="${skin}"/><circle cx="47" cy="29" r="3.6" fill="${skin}"/><ellipse cx="32" cy="27" rx="15" ry="16" fill="${skin}"/>${hair}${face}<path d="M32 29.5 Q30.5 33 33 33.2" fill="none" stroke="#c98a60" stroke-width="1.5"/></svg>`}
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${noBody?'':body}<rect x="28" y="37" width="8" height="8" fill="#e8b88f"/><circle cx="17" cy="29" r="3.6" fill="${skin}"/><circle cx="47" cy="29" r="3.6" fill="${skin}"/><ellipse cx="32" cy="27" rx="15" ry="16" fill="${skin}"/>${hair}${face}<path d="M32 29.5 Q30.5 33 33 33.2" fill="none" stroke="#c98a60" stroke-width="1.5"/></svg>`}
 let LOOK=cleanLook(load('hakkyuRoad_look'));
 function lookPicker(){const row=k=>`<div class="lkrow"><span>${({face:'顔',hair:'髪型',uni:'ユニ'})[k]}</span>${LOOKS[k].map((n,i)=>`<button type="button" class="lk${LOOK[k]===i?' on':''}" data-lk="${k}" data-v="${i}">${n}</button>`).join('')}</div>`;
   return `<div class="lkbox"><div class="lkprev" id="lkprev">${faceSVG(LOOK)}</div><div class="lkrows">${row('face')}${row('hair')}${row('uni')}</div></div>`}
@@ -1650,7 +1657,19 @@ function drawBatter(g,x0,y0,S,dir,k,tg,uc,tc,now){const X=p=>x0+p[0]*dir*S,Y=p=>
 function hrFront(txt,ms){const el=document.createElement('div');el.className='hrtxt';const i=txt.indexOf('ホームラン'),pre=i>0?txt.slice(0,i):'',main=i>=0?txt.slice(i):txt;
   el.innerHTML=(pre?`<small>${esc(pre)}</small><br>`:'')+esc(main);el.style.fontSize=Math.min(84,Math.floor(innerWidth*.94/Math.max(4,main.length)))+'px';   // 画面の上の方（カットインの帯は真ん中）
   document.body.appendChild(el);setTimeout(()=>el.remove(),Math.max(800,ms))}
-function actionPitch(cv,bt,p,done,opt={}){const g=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1);
+// v9.67：スマホで打撃・投球の画面がスクロールしないよう、キャンバスの高さを画面の残りに合わせる（収まったらスクロールを止める）
+function fitCv(cv){if(!cv||cv.dataset.fit)return;cv.dataset.fit=1;
+  const box=cv.closest('#mbox'),sc=box||document.scrollingElement,h0=cv.getBoundingClientRect().height,app=$('#app'),last=app&&app.lastElementChild;
+  /* はみ出し量（マイナスなら余り）。ポップアップは画面の96%まで、ふつうの画面は下のBGMボタンのぶん(44px)を空ける */
+  const ov=sc.scrollHeight-sc.clientHeight,over=ov>0?ov:box?box.getBoundingClientRect().height-(innerHeight*.96-24):last?last.getBoundingClientRect().bottom+sc.scrollTop+58-innerHeight:0;
+  cv.style.height=Math.round(clamp(h0-over-2,200,Math.min(innerHeight*.6,470)))+'px';
+  const fits=sc.scrollHeight<=sc.clientHeight+1;
+  if(box)box.classList.toggle('nosc',fits);else document.documentElement.classList.toggle('nosc',fits);
+  if(box&&!fits)box.scrollTop=box.scrollHeight}
+setInterval(()=>{if(!document.querySelector('#app canvas.abc'))document.documentElement.classList.remove('nosc')},400);
+/* 画面が描かれたらすぐ合わせる（投球を待たない）。投球のときの fitCv は2回目以降は何もしない */
+addEventListener('DOMContentLoaded',()=>{for(const id of ['#app','#mbox']){const el=$(id);if(el)new MutationObserver(()=>requestAnimationFrame(()=>{const cv=el.querySelector('canvas.abc');if(cv)fitCv(cv)})).observe(el,{childList:true})}});
+function actionPitch(cv,bt,p,done,opt={}){fitCv(cv);const g=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1);
   const W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);
   const cx=W/2,cy=H*.64,hw=Math.min(W*.2,82),hh=hw*1.2,rx0=(.06+bt.st.meet*.0039+.04*skLv(bt.skills,'wide'))*.5*(opt.pk&&opt.pk.kplus&&opt.pk.s>=2?1-.12*opt.pk.kplus:1),WIN=.2;   // v7.4：全体をもう一回り（8割）小さく   // ミートが高いほど大きい（v7.1：今までの標準の大きさ＝ミートA(80)。G(10)で約0.1、S(100)で約0.45）
   let rx=rx0*(CUR.pw?.6:1)*(opt.ace&&bt.skills.includes('taiace')?1.15:1),ry=rx*.8;   // 強振はカーソルが6割の大きさ。対エース◯は相手エースのとき1.15倍（v9.50）
@@ -1769,7 +1788,7 @@ function countStep(c,r){if(r.hbp){c.hbp=1;LAST_HBP=true;return 'bb'}
   return r.hit}
 const countHTML=c=>{const B=clamp(c.b|0,0,3),St=clamp(c.s|0,0,2);return `<span class="cnt">B ${'<i class="b"></i>'.repeat(B)}${'<i></i>'.repeat(3-B)}　S ${'<i class="s"></i>'.repeat(St)}${'<i></i>'.repeat(2-St)}</span>`};
 // 投げる側：球種とコースを選ぶ画面（cv＝canvas）。choose({t,x,y})
-function pitchPicker(cv,choose,opt={}){const g=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);
+function pitchPicker(cv,choose,opt={}){fitCv(cv);const g=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);
   const cx=W/2,cy=H*.5,hw=Math.min(W*.2,H*.21,80),hh=hw*1.2;   // v9.53でもう一回り大きく。v9.52：変化量を半分にしたのでゾーンを大きく（ユーザー希望）
  let sel={t:'st',x:0,y:0};const XR=(W/2-12)/hw,YR=(H/2-12)/hh,bk=opt.bk||1;   // v9.38：曲がる先まで入るようにゾーンを小さく描く
   function draw(){g.fillStyle='#0b2a1c';g.fillRect(0,0,W,H);g.fillStyle='rgba(255,255,255,.06)';g.fillRect(cx-hw*1.6,cy-hh*1.6,hw*3.2,hh*3.2);
@@ -2042,7 +2061,7 @@ function gameScreen(){const g=GM;if(!g||g.anim)return;musPlay('match');onTeam=tr
       ${iBat?(()=>{const a=(g.T[1-pd.bat].players||[]).find(x=>x.pst);return pitcherCard(a?{name:a.name,look:a.look,...a.pst}:{name:'助っ人投手',look:{face:1,hair:2,uni:2},vel:32,ctl:32,sta:32,brk:45},g.T[1-pd.bat].name||'')})():''}
       ${pd.last?`<p class="tend">前の球：${esc(pd.last)}</p>`:''}`;
     if(iBat&&pd.ph==='swing'&&g.played!==key&&pd.pitch){
-      mid=`<section class="panel">${head}<canvas id="abc" class="abc"></canvas><p class="note">カーソルをドラッグで動かして、はなすとスイング（投球前にはなしても振らない）。右上の「強振」でカーソルが小さくなるかわりに遠くへ飛ぶ。PCはスペースで振る、Zで強振</p></section>`;
+      mid=`<section class="panel">${head}<canvas id="abc" class="abc"></canvas><p class="note">ドラッグで動かして、はなすとスイング。右上の「強振」は小さいカーソルで遠くへ飛ぶ<span class="pcOnly">。PCはスペースで振る、Zで強振</span></p></section>`;
       startSwingView(g,pd,bt,key)}
     else if(!iBat&&pd.ph==='pitch'&&g.sentPick!==key){
       mid=`<section class="panel">${head}<p class="tend">球種を選んで、投げたいところをタップ（ドラッグで動かせる）。打者の読みを外そう。</p><canvas id="ppc" class="abc pp"></canvas>
@@ -2146,29 +2165,29 @@ function practice(){musStop();G=null;onTeam=false;if(PR.stop){PR.stop();PR.stop=
   const tabs=`<div class="ptype" style="grid-template-columns:1fr 1fr"><button class="btn mini ${PR.tab==='bat'?'gold':'sub'}" data-tab="bat">打撃練習</button><button class="btn mini ${PR.tab==='pit'?'gold':'sub'}" data-tab="pit">投球練習</button></div>`;
   let body='';const S=PR.st;
   if(PR.tab==='bat'){const bt=prBatter();
-    body=`<section class="panel"><div class="form" style="max-width:none"><label for="prWho">打者</label><select id="prWho"><option value="std">標準の打者（オール50）</option>${book.map(c=>`<option value="${esc(c.id)}" ${PR.who===c.id?'selected':''}>${esc(c.rank)}　${esc(c.name)}</option>`).join('')}</select></div>
+    const sumTxt=`${PR.pt==='any'?'全部':PITCHES[PR.pt].s}・球速${({1.25:'おそい',1:'ふつう',.85:'はやい'})[PR.spd]||'ふつう'}・変化${({25:'小さい',50:'ふつう',85:'大きい'})[PR.brk||50]}・着弾${PR.hint?'ON':'OFF'}`;
+    body=`<section class="panel"><details class="prset" id="prSet" ${PR.open?'open':''}><summary>⚙ 設定：<b>${esc(sumTxt)}</b>　${PR.open?'▲':'▼'}</summary><div class="form" style="max-width:none"><label for="prWho">打者</label><select id="prWho"><option value="std">標準の打者（オール50）</option>${book.map(c=>`<option value="${esc(c.id)}" ${PR.who===c.id?'selected':''}>${esc(c.rank)}　${esc(c.name)}</option>`).join('')}</select></div>
       <div class="lkrow" style="grid-template-columns:4em repeat(4,minmax(0,1fr));margin-top:8px" data-g="pt"><span>球種</span>${[opt('any',PR.pt,'全部'),...PKEYS.map(k=>opt(k,PR.pt,PITCHES[k].s))].map((h,i)=>(i&&i%4===0?'<span></span>':'')+h).join('')}</div>
       <div class="lkrow" style="grid-template-columns:4em repeat(3,minmax(0,1fr));margin-top:6px" data-g="spd"><span>球速</span>${opt('1.25',String(PR.spd),'おそい')}${opt('1',String(PR.spd),'ふつう')}${opt('0.85',String(PR.spd),'はやい')}</div>
       <div class="lkrow" style="grid-template-columns:4em repeat(3,minmax(0,1fr));margin-top:6px" data-g="brk"><span>変化</span>${opt('25',String(PR.brk||50),'小さい')}${opt('50',String(PR.brk||50),'ふつう')}${opt('85',String(PR.brk||50),'大きい')}</div>
       <div class="lkrow" style="grid-template-columns:4em repeat(2,minmax(0,1fr));margin-top:6px" data-g="hint"><span>着弾地点</span>${opt('1',String(PR.hint|0),'ON（×で表示）')}${opt('0',String(PR.hint|0),'OFF')}</div>
-      ${pitcherCard(prPitcher(),'練習場')}
-      <p class="sit" style="margin-top:8px">${esc(bt.name)}　ミート${pRankV(bt.st.meet)} パワー${pRankV(bt.st.power)}</p>
+      ${pitcherCard(prPitcher(),'練習場')}</details>
+      <p class="sit" style="margin-top:4px;font-size:13px">${esc(bt.name)}　ミート${pRankV(bt.st.meet)} パワー${pRankV(bt.st.power)}</p>
       ${(()=>{const pt=prPitcher();return `<p class="sit" style="margin-top:2px;font-size:12px">相手投手　<b>${KMH(pt.vel)}</b>km/h　コン${pRankV(pt.ctl)}　スタ${pRankV(pt.sta)}　${PR.pt==='any'||PR.pt==='st'?'変化':PITCHES[PR.pt].s}<b class="blv" style="color:#6cc3ff">${PR.pt==='any'||PR.pt==='st'?BRKLV(pt.brk,'sl'):BRKLV(pt.brk,PR.pt)}</b></p>`})()}
       <canvas id="abc" class="abc"></canvas><p class="res" id="prMsg">ドラッグでカーソルを動かして、はなすとスイング</p>
-      <p class="note">${S.n}球　ヒット${S.h}　ホームラン${S.hr}　空振り${S.miss}</p></section>`}
+      <p class="note" style="margin-top:2px">${S.n}球　ヒット${S.h}　ホームラン${S.hr}　空振り${S.miss}</p></section>`}
   else{const ps=prCpuTeam().players,bt=ps[PR.cpuI%9];
     body=`<section class="panel"><div class="lkrow" style="grid-template-columns:4em repeat(4,minmax(0,1fr))" data-g="lv"><span>相手</span>${CPU.map((c,i)=>opt(String(i),String(PR.lv),c.name.slice(0,4))).join('')}</div>
       <div class="sect" style="margin-top:10px">${PR.cpuI%9+1}番 ${esc(bt.name)} ${countHTML(PR.cnt)}<span>ミート${pRankV(bt.st.meet)} パワー${pRankV(bt.st.power)}</span></div>
-      <p class="tend">球種を選んで、投げたいところをタップ（ドラッグで動かせる）。ゾーンの外はボール球。</p><canvas id="ppc" class="abc pp"></canvas>
+      <canvas id="ppc" class="abc pp"></canvas>
       ${ptypeBtns(PKEYS)}<button class="btn gold swing" id="ppGo">投げる！</button>
-      <p class="res" id="prMsg">${PR.last?esc(PR.last):'打者を打ち取ろう'}</p><p class="note">奪三振${S.k}　四球${S.bb}　被安打${S.hit}　アウト${S.out}</p></section>`}
-  $('#app').innerHTML=`<header class="top"><div><span class="yr">練習モード</span></div><button class="btn sub mini" id="back">タイトルへ</button></header>${tabs}${body}
-    <div class="tbtns"><button class="btn sub mini" id="prReset">記録をリセット</button></div>`;
+      <p class="res" id="prMsg">${PR.last?esc(PR.last):'球種を選んで、投げたいところをタップ（ドラッグで動かせる）'}</p><p class="note">奪三振${S.k}　四球${S.bb}　被安打${S.hit}　アウト${S.out}</p></section>`}
+  $('#app').innerHTML=`<header class="top"><div><span class="yr">練習モード</span></div><span style="display:flex;gap:6px"><button class="btn sub mini" id="prReset">記録リセット</button><button class="btn sub mini" id="back">タイトルへ</button></span></header>${tabs}${body}`;
   $('#back').onclick=()=>{if(PR.stop){PR.stop();PR.stop=null}title()};
   $('#prReset').onclick=()=>{PR.st=null;PR.cnt={b:0,s:0};PR.last='';practice()};
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{PR.tab=b.dataset.tab;practice()});
   document.querySelectorAll('[data-g] [data-v]').forEach(b=>b.onclick=()=>{const k=b.parentNode.dataset.g,v=b.dataset.v;PR[k]=k==='spd'||k==='lv'||k==='brk'||k==='hint'?+v:v;if(k==='lv'){PR.cpuI=0;PR.cnt={b:0,s:0}}practice()});
-  if(PR.tab==='bat'){$('#prWho').onchange=e=>{PR.who=e.target.value;practice()};setTimeout(prBatLoop,30)}
+  if(PR.tab==='bat'){$('#prWho').onchange=e=>{PR.who=e.target.value;practice()};$('#prSet').ontoggle=e=>{if(!!PR.open!==e.target.open){PR.open=e.target.open;practice()}};setTimeout(prBatLoop,30)}
   else setTimeout(()=>{const cv=$('#ppc');if(cv)pitchPicker(cv,prThrow,{types:[...document.querySelectorAll('.ptb')],go:$('#ppGo')})},30)}
 // 練習場のピッチャー（v9.48）：球速の選択→球速の能力、変化の選択→変化球の能力
 const prPitcher=()=>({pk:PKEYS,name:'練習場のピッチャー',look:{face:2,hair:0,uni:1},vel:({1.25:25,1:55,.85:85})[PR.spd]??55,ctl:60,sta:60,brk:PR.brk||50});
