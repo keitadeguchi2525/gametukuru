@@ -321,7 +321,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.72';
+const VERSION='v9.73';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -1758,6 +1758,9 @@ function actionPitch(cv,bt,p,done,opt={}){fitCv(cv);const g=cv.getContext('2d'),
       const cm=czm();if(cm>1){g.fillStyle='rgba(120,220,255,.28)';g.strokeStyle='#8fe3ff'}
       g.beginPath();g.ellipse(ex,ey,rx*cm*hw,ry*cm*hh,0,0,7);g.fill();g.stroke();g.fillStyle='rgba(255,140,40,.55)';g.beginPath();g.ellipse(ex,ey,rx*cm*hw*.3,ry*cm*hh*.3,0,0,7);g.fill();
 }
+    /* v9.73：空振り・ファールのあとは、球が来た位置（着弾地点）に×を出す（投げている間は出さない） */
+    if(res&&!opt.watch&&(res.miss||res.kind==='foul')){const ex=px(p.x),ey=py(p.y);g.save();g.strokeStyle='rgba(255,80,80,.95)';g.lineWidth=3.5;g.beginPath();g.moveTo(ex-9,ey-9);g.lineTo(ex+9,ey+9);g.moveTo(ex+9,ey-9);g.lineTo(ex-9,ey+9);g.stroke();
+      g.font="900 11px 'M PLUS 1p',sans-serif";g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.7)';g.strokeText('ここに来た',ex,ey-17);g.fillStyle='#ffb0a8';g.fillText('ここに来た',ex,ey-17);g.restore()}
     // 強振ボタン
     if(!opt.watch){g.fillStyle=CUR.pw?'#e2483a':'rgba(0,0,0,.35)';g.strokeStyle=CUR.pw?'#ffd23f':'rgba(255,255,255,.6)';g.lineWidth=2;
       g.beginPath();g.roundRect?g.roundRect(PB.x,PB.y,PB.w,PB.h,8):g.rect(PB.x,PB.y,PB.w,PB.h);g.fill();g.stroke();
@@ -2201,12 +2204,12 @@ function practice(){musStop();G=null;onTeam=false;if(PR.stop){PR.stop();PR.stop=
   const tabs=`<div class="ptype" style="grid-template-columns:1fr 1fr"><button class="btn mini ${PR.tab==='bat'?'gold':'sub'}" data-tab="bat">打撃練習</button><button class="btn mini ${PR.tab==='pit'?'gold':'sub'}" data-tab="pit">投球練習</button></div>`;
   let body='';const S=PR.st;
   if(PR.tab==='bat'){const bt=prBatter();
-    const sumTxt=`${PR.pt==='any'?'全部':PITCHES[PR.pt].s}・球速${({1.25:'おそい',1:'ふつう',.85:'はやい'})[PR.spd]||'ふつう'}・変化${({25:'小さい',50:'ふつう',85:'大きい'})[PR.brk||50]}・着弾${PR.hint?'ON':'OFF'}`;
+    const sumTxt=`${PR.pt==='any'?'全部':PITCHES[PR.pt].s}・球速${({1.25:'おそい',1:'ふつう',.85:'はやい'})[PR.spd]||'ふつう'}・変化${({25:'小さい',50:'ふつう',85:'大きい'})[PR.brk||50]}・着弾${PR.hint?'投球中も':'空振り後'}`;
     body=`<section class="panel"><details class="prset" id="prSet" ${PR.open?'open':''}><summary>⚙ 設定：<b>${esc(sumTxt)}</b>　${PR.open?'▲':'▼'}</summary><div class="form" style="max-width:none"><label for="prWho">打者</label><select id="prWho"><option value="std">標準の打者（オール50）</option>${book.map(c=>`<option value="${esc(c.id)}" ${PR.who===c.id?'selected':''}>${esc(c.rank)}　${esc(c.name)}</option>`).join('')}</select></div>
       <div class="lkrow" style="grid-template-columns:4em repeat(4,minmax(0,1fr));margin-top:8px" data-g="pt"><span>球種</span>${[opt('any',PR.pt,'全部'),...PKEYS.map(k=>opt(k,PR.pt,PITCHES[k].s))].map((h,i)=>(i&&i%4===0?'<span></span>':'')+h).join('')}</div>
       <div class="lkrow" style="grid-template-columns:4em repeat(3,minmax(0,1fr));margin-top:6px" data-g="spd"><span>球速</span>${opt('1.25',String(PR.spd),'おそい')}${opt('1',String(PR.spd),'ふつう')}${opt('0.85',String(PR.spd),'はやい')}</div>
       <div class="lkrow" style="grid-template-columns:4em repeat(3,minmax(0,1fr));margin-top:6px" data-g="brk"><span>変化</span>${opt('25',String(PR.brk||50),'小さい')}${opt('50',String(PR.brk||50),'ふつう')}${opt('85',String(PR.brk||50),'大きい')}</div>
-      <div class="lkrow" style="grid-template-columns:4em repeat(2,minmax(0,1fr));margin-top:6px" data-g="hint"><span>着弾地点</span>${opt('1',String(PR.hint|0),'ON（×で表示）')}${opt('0',String(PR.hint|0),'OFF')}</div>
+      <div class="lkrow" style="grid-template-columns:4em repeat(2,minmax(0,1fr));margin-top:6px" data-g="hint"><span>着弾地点</span>${opt('1',String(PR.hint|0),'投球中も出す')}${opt('0',String(PR.hint|0),'空振り・ファール後だけ')}</div>
       ${pitcherCard(prPitcher(),'練習場')}</details>
       <p class="sit" style="margin-top:4px;font-size:13px">${esc(bt.name)}　ミート${pRankV(bt.st.meet)} パワー${pRankV(bt.st.power)}</p>
       ${(()=>{const pt=prPitcher();return `<p class="sit" style="margin-top:2px;font-size:12px">相手投手　<b>${KMH(pt.vel)}</b>km/h　コン${pRankV(pt.ctl)}　スタ${pRankV(pt.sta)}　${PR.pt==='any'||PR.pt==='st'?'変化':PITCHES[PR.pt].s}<b class="blv" style="color:#6cc3ff">${PR.pt==='any'||PR.pt==='st'?BRKLV(pt.brk,'sl'):BRKLV(pt.brk,PR.pt)}</b></p>`})()}
