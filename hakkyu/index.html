@@ -321,7 +321,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.69';
+const VERSION='v9.70';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -679,7 +679,7 @@ const maybeRandom=p=>{if(Math.random()<p)Q.push(pick(REV)())};
 const hintOf=(ks,alt)=>{const c=[...new Set(ks.map(skFit))].filter(k=>SKILLS[k]&&!G.skills.includes(k)&&(G.hints[k]||0)<3);return c.length?{hint:{[pick(c)]:1}}:alt};
 
 // ===================== 育成のしくみ =====================
-const lvOf=k=>Math.min(5,1+Math.floor(G.tl[k]/4));
+const TL_STEP=1,lvOf=k=>Math.min(5,1+Math.floor(G.tl[k]/TL_STEP));   /* 練習レベル：成功1回ごとにLv+1（v9.70。前は4回ごと）。ふつうに育てて3〜4種類がLv5になるくらい */
 const camp=()=>!!CAL[G.turn].camp;
 function mult(t){let m=MOODMUL[G.mood]*(1+0.1*(lvOf(t.k)-1))*(camp()?1.5:1),b=0;
   for(const id of G.assign[t.k]||[]){b+=0.2;if(G.fr[id]>=80)b+=0.25}return m*(1+b)}
