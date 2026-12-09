@@ -328,7 +328,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.80';
+const VERSION='v9.81';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -504,7 +504,7 @@ function sfx(k){if(!SOUND)return;if(k==='bat'){play(SK.kakiin);return}try{if(doc
   let t=AC.currentTime;for(const[f,d]of seq){const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;
     g.gain.setValueAtTime(.14,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(dest());o.start(t);o.stop(t+d+.03);t+=d*.85}}catch(e){}}
 // 大成功の演出：パチスロ風のファンファーレ＋コインのジャラジャラ＋虹色の「大成功！！」
-function jackpot(msg,head='大成功！！'){const ov=document.createElement('div');ov.className='jp';ov.innerHTML=`<div class="jpin"><b>${esc(head)}</b><span>${esc(msg)}</span></div>`;
+function jackpot(msg,head='大成功！！'){if(fxOn()){FX_END=Math.max(FX_END,performance.now()+700);setTimeout(()=>jackpot(msg,head),250);return}FX_END=performance.now()+2400;const ov=document.createElement('div');ov.className='jp';ov.innerHTML=`<div class="jpin"><b>${esc(head)}</b><span>${esc(msg)}</span></div>`;
   for(let i=0;i<28;i++){const c=document.createElement('i');c.style.left=Math.random()*100+'%';c.style.animationDelay=(Math.random()*.9)+'s';c.style.background=['#ffd23f','#ff5a8a','#4fd1ff','#7dff6a','#fff'][i%5];ov.appendChild(c)}
   document.body.appendChild(ov);setTimeout(()=>ov.classList.add('out'),1900);setTimeout(()=>ov.remove(),2400);
   if(navigator.vibrate)try{navigator.vibrate([60,40,60,40,180])}catch(e){}
@@ -607,7 +607,12 @@ function apply(fx){if(!fx)return '';const o=[];
 // ===================== イベント（順番に見せる） =====================
 // e：{t:見出し, who:仲間id, txt:本文, ch:[{t:選択肢, fx:効果}]} 選択肢がなければ fx をそのまま反映
 const Q=[];let qDone=null;
-function runQ(done){if(done)qDone=done;if(G){burstReady();if(bList().some(b=>b.pending)&&!Q.some(x=>x.run===burstStart))Q.unshift({run:burstStart})}const e=Q.shift();if(e&&e.run){e.run();return}if(!e){closeModal();const d=qDone;qDone=null;render();if(d)d();return}showEv(e)}
+/* v9.81 演出が重ならないように：画面いっぱいの演出（大成功・練習・バースト・カットイン・攻守交代・プチュン）が出ている間は、次のイベントを出さずに待つ */
+const FXSEL='.jp,.trfx,.cutin,.chg,.crtw,.bko,.wfl';let FX_END=0;
+const fxOn=()=>!!document.querySelector(FXSEL),fxBusy=()=>performance.now()<FX_END||fxOn();
+/* 大成功・バースト突入・プチュンの最中は、後ろのボタン（練習など）を押せないようにする（押すと演出の上に次の演出が重なっていた） */
+document.addEventListener('click',e=>{if(document.querySelector('.jp:not(.cont),.crtw,.bko')){e.stopPropagation();e.preventDefault()}},true);
+function runQ(done){if(done)qDone=done;if(fxBusy()){setTimeout(()=>runQ(),200);return}if(G){burstReady();if(bList().some(b=>b.pending)&&!Q.some(x=>x.run===burstStart))Q.unshift({run:burstStart})}const e=Q.shift();if(e&&e.run){e.run();return}if(!e){closeModal();const d=qDone;qDone=null;render();if(d)d();return}showEv(e)}
 // v9.63：イベントは立ち絵＋吹き出しで見せる。話す人は e.who（仲間）→ e.sp → 見出しと本文の名前から決める。だれも話さなければナレーション
 const EVSP={amiba:{n:'アミーバ博士',role:'自称・天才科学者'},kantoku:{n:'大門監督',role:'野球部監督'},ob:{n:'OBの先輩',role:'卒業生'},jii:{n:'源さん',role:'河川敷の老人'},murai:{n:'村井先輩',role:'3年生・正捕手'},kurose:{n:'黒瀬 隼人',role:'鷹ノ森高校のエースで4番'}};
 function evSpeaker(e){if(e.who&&CH[e.who])return e.who;if(e.sp)return e.sp;const t=String(e.t||'')+'|'+String(e.txt||'');
@@ -874,7 +879,7 @@ function doTrain(k){const t={...TR[k],n:tn(TR[k])};
   if(Math.random()<AMIBA_P)Q.push(amibaEv());else maybeRandom(0.22);runQ(advance)}
 // 才能示唆の演出。設定の数字は出さず「才能がありそう」とだけ伝える
 const HINTS=['大門監督「……こいつ、ひょっとすると化けるかもしれん」','先輩「おまえ、センスあるな！ 教えたことをすぐ吸収するじゃないか」','スカウト「あの選手、ちょっと気になりますね……」'];
-function talentHint(){if(document.querySelector('.jp')){setTimeout(talentHint,400);return}
+function talentHint(){if(fxOn()){setTimeout(talentHint,300);return}
   jackpot(pick(HINTS)+'\nこの選手には才能があるようだ！ 大切に育てよう！','才能の予感！？');setTimeout(()=>runQ(),2500)}
 function rest(){const fx={hp:40+rnd(0,10)};if(Math.random()<.3)fx.mood=1;const r=apply(fx);log(`休む：${r}`);toast(`休む　${r}`);sfx('ok');const nb=bAct().length;for(const b of bAct())Q.push({run:()=>burstJudge(b.id,nb)});maybeRandom(0.1);runQ(advance)}   // 休んだときも継続ジャッジ（v8.3）
 function goOut(){Q.push(pick(OUT)());runQ(advance)}
@@ -1481,7 +1486,7 @@ function burstGain(gain){const a=bAct();if(!a.length)return gain;for(const b of 
 // 仲良し度100になったらバースト予約（runQ のはじめで演出を出す）
 function burstReady(){const L=bList();G.bdone=G.bdone||{};for(const c of CHARS)if(G.fr[c.id]>=100&&!G.bdone[c.id]){G.bdone[c.id]=1;L.push({id:c.id,pending:true})}}
 // 突入の演出
-function burstStart(){if(document.querySelector('.jp')){setTimeout(burstStart,500);return}   // 大成功の演出と重ならないように待つ
+function burstStart(){if(fxOn()){setTimeout(burstStart,300);return}   // 大成功の演出と重ならないように待つ
   const B=bList().find(x=>x.pending);if(!B){runQ();return}const id=B.id,b=BURST[id],c=CH[id];B.pending=false;B.n=1;const cnt=bAct().length;log(`★${b.n}突入★（${c.n}）${cnt>1?' '+MULTN[cnt]+'！':''}`);save();
   const ov=document.createElement('div');ov.className='jp bst';ov.style.setProperty('--bc',b.col);
   ov.innerHTML=`<div class="jpin"><b style="font-size:42px">${b.n}</b><b style="font-size:32px">突入！！</b>${cnt>1?`<b class="multi">${MULTN[cnt]}！！ 経験点×${bMul()}</b>`:''}<span>「${b.k==='all'?'全体':STATS2[b.k]}」の経験点が${b.k==='all'?'すべて1.3倍':'大幅アップ'}！</span></div>`;
