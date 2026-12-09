@@ -126,6 +126,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 .sk{font-size:13px;font-weight:700;background:#3a2a0a;color:var(--gold);border:1px solid #8a6a00;border-radius:8px;padding:1px 8px}
 .skrow.goldrow b{background:linear-gradient(90deg,#ff5e5e,#ffb03b,#fff15e,#5eff8a,#5ec8ff,#b45eff,#ff5e5e);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rbwmv 2.4s linear infinite}
 /* v9.34：上位の特殊能力は虹色（ユーザー希望で金→虹）。色が流れる */
+.redrow{border-color:#d32f2f!important;background:#2a0a0a!important}.sk.red{background:#4a0b0b;color:#ff8a80;border-color:#d32f2f}.amok{display:block;font:400 34px 'Dela Gothic One',sans-serif;text-align:center;background:linear-gradient(90deg,#ff3b3b,#ffd23f,#4cff6a,#3bc8ff,#c46bff,#ff3b3b);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rbwmv .6s linear infinite}.amng{display:block;font:400 34px 'Dela Gothic One',sans-serif;text-align:center;color:#6a6a7a;text-shadow:0 2px 0 #000}
 .sk.gold{background:linear-gradient(90deg,#ff6b6b,#ffb347,#fff176,#69f0ae,#64b5f6,#ce93d8,#ff6b6b);background-size:200% 100%;color:#2a1a40;border-color:#fff;box-shadow:0 0 8px rgba(255,255,255,.6);animation:rbwmv 2.4s linear infinite}
 @keyframes rbwmv{from{background-position:0 0}to{background-position:200% 0}}
 .none{font-size:13px;color:#6f8f80}
@@ -327,7 +328,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.76';
+const VERSION='v9.77';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -424,17 +425,20 @@ const SKILLS={
   hikeshi:{n:'火消しの鬼',d:'ピンチ◯の上位。ランナーがいるとさらに打たれない',cost:{men:80},val:10,p:1,gold:1,up:'pinch'},
   unari:{n:'唸るストレート',d:'ノビ◯の上位。ストレートがさらに打たれにくい',cost:{str:65,men:45},val:12,p:1,gold:1,up:'nobi'},
   namari:{n:'鉛の球',d:'重い球の上位。打たれてもほとんど飛ばない',cost:{str:80},val:10,p:1,gold:1,up:'heavy'},
+  // v9.77 赤い特殊能力（マイナス）。覚えるものではなく、アミーバ博士のツボ押し失敗でつく
+  kegaX:{n:'ケガしやすさ×',d:'練習の失敗率が上がり、ケガもしやすい',cost:{},fix:{men:40,agi:20},val:-10,red:1},
+  hiza:{n:'膝に爆弾',d:'練習のたびに30%で爆発して全能力-20（爆発すると消える）',cost:{},fix:{men:30,str:30},val:-10,red:1},
 };
 const GOLD=Object.fromEntries(Object.entries(SKILLS).filter(([k,v])=>v.gold).map(([k,v])=>[v.up,k]));   // もとの能力→金の能力
 // 能力のレベル：持っていない0・ふつう1・金2。金を覚えてももとの能力は残すので、今までの判定はそのまま効く
 const skLv=(skills,k)=>!skills||!skills.includes(k)?0:skills.includes(GOLD[k])?2:1;
 // 表示用：金を持っているときは、もとの能力を隠す
 const skShow=skills=>(skills||[]).filter(k=>SKILLS[k]&&!(GOLD[k]&&skills.includes(GOLD[k])));
-const skChip=k=>`<span class="sk${SKILLS[k].gold?' gold':''}">${SKILLS[k].n}</span>`;
+const skChip=k=>`<span class="sk${SKILLS[k].gold?' gold':SKILLS[k].red?' red':''}">${SKILLS[k].n}</span>`;
 // カットインに出す名前（金を持っていれば金の名前）
 const skName=(skills,k)=>SKILLS[skLv(skills,k)===2?GOLD[k]:k].n;
 const P_SK=['kplus','pinch','nobi','heavy','tough'];   // 投手が覚えられる特殊能力
-const SK_ORDER=()=>Object.keys(SKILLS).filter(k=>!SKILLS[k].gold).flatMap(k=>GOLD[k]?[k,GOLD[k]]:[k]);   // 金はもとの能力のすぐ下に並べる
+const SK_ORDER=()=>Object.keys(SKILLS).filter(k=>!SKILLS[k].gold&&!SKILLS[k].red).flatMap(k=>GOLD[k]?[k,GOLD[k]]:[k]);   // 金はもとの能力のすぐ下に並べる
 const skFor=g=>SK_ORDER().filter(k=>{const s=SKILLS[k],base=s.gold?s.up:k;if(!(isP(g)?P_SK.includes(base):!SKILLS[base].p))return false;return !s.gold||g.skills.includes(s.up)});
 function skCost(k){const h=G.hints[k]||0,o={};for(const[p,v]of Object.entries(SKILLS[k].cost))o[p]=Math.round(v*(1-0.2*h));return o}
 
@@ -527,6 +531,8 @@ const SONGS={
   train:{bpm:140,prog:['C','Am','F','G','C','Am','F','G'],lead:'square',v:.028,bass:'bounce',drum:'beat',
     mel:parseMel(['E5:1 G5:1 -:1 G5:1 A5:1 G5:1 E5:2','C5:1 E5:1 -:1 E5:1 D5:2 C5:2','A4:1 C5:1 F5:2 E5:1 F5:1 A5:2','G5:3 F5:1 E5:2 D5:2','E5:1 G5:1 -:1 G5:1 C6:2 B5:1 A5:1','A5:2 G5:1 E5:1 -:1 C5:1 D5:1 E5:1','F5:2 A5:2 G5:2 F5:1 E5:1','D5:2 G5:2 B4:2 D5:2'])},
 };
+SONGS.amiba={bpm:96,prog:['Am','Am','Dm','E','Am','F','Dm','E'],lead:'triangle',v:.03,bass:'half',drum:'slow',   /* v9.77 アミーバ博士：あやしい短調のワルツふう */
+  mel:parseMel(['A4:1 C5:1 E5:1 D#5:1 E5:2 -:2','A4:1 C5:1 E5:1 D#5:1 E5:1 F5:1 E5:2','D5:1 F5:1 A5:2 G#5:1 A5:1 -:2','G#4:2 B4:2 D5:2 B4:2','A4:1 C5:1 E5:1 D#5:1 E5:2 -:2','F5:1 E5:1 D#5:1 E5:1 C5:2 A4:2','D5:1 F5:1 A5:1 G#5:1 F5:2 D5:2','B4:1 G#4:1 F4:1 E4:1 G#4:4'])};
 const MUS={cur:null,timer:0,next:0,step:0};
 function musPlay(name){if(name==='match'&&BGM.on)bgmStop();   // 試合中はバーストのフィーバーBGMを止める（v9.21）
   if(MUS.cur===name&&MUS.timer)return;musStop();MUS.cur=name;if(!SOUND||!BGMON)return;try{const A=ac();MUS.next=A.currentTime+.1;MUS.step=0;MUS.timer=setInterval(musTick,50)}catch(e){}}
@@ -544,7 +550,7 @@ function musTick0(){if(document.hidden)return;const S=SONGS[MUS.cur];if(!S||!SOU
     MUS.next+=e8;MUS.step++}}
 // ボタンを押したときの「ピコッ」（v9.16）。練習カード・見た目選びなど、すべてのボタンで鳴る。効果音テストの試聴ボタンなど、自分の音があるボタンは除く
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b||b.disabled||!SOUND)return;
-  if(b.matches('[data-sd],[data-bat],[data-dp],[data-bgm],[data-mus],[data-st],[data-st5],[data-dn1],[data-sk]'))return;
+  if(b.matches('[data-sd],[data-bat],[data-dp],[data-bgm],[data-mus],[data-st],[data-st5],[data-dn1],[data-sk],[data-rmsk]'))return;
   try{const t=ac().currentTime+.005;tone2(1320,t,.045,'square',.05);tone2(1980,t+.04,.07,'square',.045)}catch(_){}},true);
 function bgmBtn(){const b=$('#bgmb');if(b)b.textContent='BGM '+(BGMON?'ON':'OFF')}
 function sndBtn(){$('#snd').textContent='効果音 '+(SOUND?'ON':'OFF')}
@@ -590,7 +596,7 @@ function apply(fx){if(!fx)return '';const o=[];
   if(fx.hp){G.hp=clamp(G.hp+fx.hp,0,100);o.push(`体力${sg(fx.hp)}`)}
   if(fx.mood){const b=G.mood;G.mood=clamp(G.mood+fx.mood,0,4);if(G.mood!==b)o.push(fx.mood>0?'やる気アップ':'やる気ダウン')}
   if(fx.ev){G.eval=clamp(G.eval+fx.ev,0,100);o.push(`監督評価${sg(fx.ev)}`)}
-  if(fx.hint)for(const[k0,v]of Object.entries(fx.hint)){const k=skFit(k0);if(G.skills.includes(k))continue;const h0=G.hints[k]||0;G.hints[k]=Math.min(3,h0+v);if(G.hints[k]>h0)LAST_KOTSU.push({k,lv:G.hints[k],up:h0>0});o.push(`「${SKILLS[k].n}」のヒントLv${G.hints[k]}`)}
+  if(fx.hint)for(const[k0,v]of Object.entries(fx.hint)){let k=skFit(k0);if(G.skills.includes(k)&&GOLD[k]&&!G.skills.includes(GOLD[k]))k=GOLD[k];   /* v9.77：下位の能力を持っていたら、上位（虹）のコツにする */if(G.skills.includes(k))continue;const h0=G.hints[k]||0;G.hints[k]=Math.min(3,h0+v);if(G.hints[k]>h0)LAST_KOTSU.push({k,lv:G.hints[k],up:h0>0});o.push(`「${SKILLS[k].n}」のヒントLv${G.hints[k]}`)}
   if(fx.skill){const k=skFit(fx.skill);if(!G.skills.includes(k)){G.skills.push(k);o.push(`「${SKILLS[k].n}」を習得！`)}else{G.pts.men+=20;o.push('精神+20')}}
   if(fx.fr)for(const[k,v0]of Object.entries(fx.fr)){const v=v0>0?Math.round(v0*FR_MUL):v0;G.fr[k]=clamp(G.fr[k]+v,0,100);o.push(`${CH[k].s}との仲${sg(v)}`)}
   if(fx.inj){G.injured=fx.inj;o.push(`ケガ（${fx.inj}ターン休み）`)}
@@ -601,7 +607,7 @@ function apply(fx){if(!fx)return '';const o=[];
 const Q=[];let qDone=null;
 function runQ(done){if(done)qDone=done;if(G){burstReady();if(bList().some(b=>b.pending)&&!Q.some(x=>x.run===burstStart))Q.unshift({run:burstStart})}const e=Q.shift();if(e&&e.run){e.run();return}if(!e){closeModal();const d=qDone;qDone=null;render();if(d)d();return}showEv(e)}
 // v9.63：イベントは立ち絵＋吹き出しで見せる。話す人は e.who（仲間）→ e.sp → 見出しと本文の名前から決める。だれも話さなければナレーション
-const EVSP={kantoku:{n:'大門監督',role:'野球部監督'},ob:{n:'OBの先輩',role:'卒業生'},jii:{n:'源さん',role:'河川敷の老人'},murai:{n:'村井先輩',role:'3年生・正捕手'},kurose:{n:'黒瀬 隼人',role:'鷹ノ森高校のエースで4番'}};
+const EVSP={amiba:{n:'アミーバ博士',role:'自称・天才科学者'},kantoku:{n:'大門監督',role:'野球部監督'},ob:{n:'OBの先輩',role:'卒業生'},jii:{n:'源さん',role:'河川敷の老人'},murai:{n:'村井先輩',role:'3年生・正捕手'},kurose:{n:'黒瀬 隼人',role:'鷹ノ森高校のエースで4番'}};
 function evSpeaker(e){if(e.who&&CH[e.who])return e.who;if(e.sp)return e.sp;const t=String(e.t||'')+'|'+String(e.txt||'');
   if(/大門|監督/.test(t))return 'kantoku';if(/鉄山|主将/.test(t))return 'taka';if(/風間/.test(t))return 'kiri';if(/工藤/.test(t))return 'maru';if(/春日|マネージャー/.test(t))return 'hiyo';
   if(/OB|先輩/.test(t)&&/「/.test(t))return 'ob';return null}
@@ -612,7 +618,7 @@ function sceneHTML(e,txt,ko=[],chq=''){const sp=evSpeaker(e),info=sp?(CH[sp]?{n:
   return `<div class="scene ${evBg(e)}${chq?' tall':''}"><div class="stn pl">${meStand(me)}</div>${sp?`<div class="stn sp">${charSVG(sp,1)}</div>`:''}
     <div class="bub${sp?'':' narr'}">${sp?`<span class="nm">${esc(info.n)}<small>${esc(info.role||'')}</small></span>`:''}${txt}${chq}</div>
     ${ko.map((x,i)=>`<div class="kotsu k${i}${x.up?' up':''}"><b>${x.up?'コツLvUP!':'コツGET!'}</b><span>${esc(SKILLS[x.k].n)} Lv${x.lv}</span></div>`).join('')}</div>`}
-function showEv(e){sfx('ev');
+function showEv(e){sfx('ev');if(e.bgm)musPlay(e.bgm);
   const chs=e.ch||[{t:'OK',fx:e.fx}];
   // 選択肢が2つ以上なら吹き出しの中に並べる（v9.63）。1つ（OK）なら下のボタン
   const many=chs.length>1,chq=many?`<div class="chq">${chs.map((c,i)=>`<button data-i="${i}">${c.t}</button>`).join('')}</div>`:'';
@@ -628,36 +634,36 @@ const CEV={
     {t:'主将の背中',txt:'練習後、鉄山主将がひとりでタイヤを引いていた。<br>「主将ってのはな、背中で語るもんだ」',
      ch:[{t:'一緒に引きます！',fx:{str:14,hp:-8,fr:{taka:5}}},{t:'さすがです、主将',fx:{men:8}}]},
     {t:'打球が上がらない',txt:'「最近、打球が上がらねえんだ……」<br>いつも強気な主将が、珍しく弱音をはいた。',
-     ch:[{t:'下半身を使いましょう！',fx:{hint:{powerhit:1},str:10}},{t:'気分転換に行きましょう',fx:{mood:1,men:10}}]},
-    {t:'託されたバット',txt:'最後の夏を前に、主将が使いこんだバットを差し出した。<br>「お前なら、もっと遠くへ飛ばせる」',
-     fx:{skill:'powerhit',str:15,ev:5}},
+      ch:[{t:'下半身を使いましょう！',fx:()=>(sf('c_taka','tech'),{hint:{powerhit:1},str:10})},{t:'気分転換に行きましょう',fx:()=>(sf('c_taka','fun'),{mood:1,men:10})}]},
+    ()=>sf('c_taka')==='fun'?{t:'主将の本音',txt:'「あの日、気分転換に連れ出してくれたろ。あれで吹っ切れたんだ」<br>主将が照れくさそうに笑った。「最後の夏、どんな場面でも笑っていこうぜ」',fx:{skill:'comeback',men:12,mood:2}}
+      :{t:'託されたバット',txt:'最後の夏を前に、主将が使いこんだバットを差し出した。<br>「お前なら、もっと遠くへ飛ばせる」',fx:{skill:'powerhit',str:15,ev:5}},
   ],
   kiri:[
     {t:'50m勝負',txt:'風間がストップウォッチを投げてよこした。<br>「50m、勝負しろよ。負けたらグラウンド整備な」',
      ch:[{t:'受けて立つ！',fx:()=>Math.random()<gst('speed')/80?{msg:'ギリギリ勝った！',agi:14,mood:1,fr:{kiri:5}}:{msg:'負けた……整備当番だ',agi:10,hp:-10}},{t:'今日はやめとく',fx:{hp:5,fr:{kiri:-5}}}]},
-    {t:'スタートを盗め',txt:'「盗塁はスタートで決まる。投手のクセを見ろ」<br>風間が、ぶっきらぼうに教えてくれた。',
-     fx:{hint:{steal:1},agi:8,tec:4}},
-    {t:'ライバルの笑顔',txt:'「お前がいたから、ここまで走れた。……最後の夏、勝つぞ」<br>風間が、はじめて笑った。',
-     fx:{skill:'steal',agi:15,mood:1}},
+    {t:'スタートを盗め',txt:'「盗塁はスタートで決まる。投手のクセを見ろ」<br>風間が、ぶっきらぼうに言った。',
+     ch:[{t:'くわしく教えてくれ！',fx:()=>(sf('c_kiri','learn'),{hint:{steal:1},agi:8,tec:4})},{t:'自分でぬすんでみせる',fx:()=>(sf('c_kiri','rival'),{agi:12,men:4,say:'風間「……ふん。おもしれえ」'})}]},
+    ()=>sf('c_kiri')==='rival'?{t:'最後の50m',txt:'「お前、結局オレに一度も教わらなかったな。……それでいい。お前はオレのライバルだ」<br>風間と、最後の50m勝負をした。',fx:{skill:'steal',agi:22,men:6}}
+      :{t:'ライバルの笑顔',txt:'「お前がいたから、ここまで走れた。……最後の夏、勝つぞ」<br>風間が、はじめて笑った。',fx:{skill:'steal',agi:15,mood:1}},
   ],
   maru:[
     {t:'泥だらけのノック',txt:'工藤が泥だらけで捕球練習をしている。<br>「なあ、ノック打ってくれへん？」',
      ch:[{t:'打ってやる',fx:{tec:8,agi:4,fr:{maru:5}}},{t:'交代で受けよう',fx:{stat:{field:2},hp:-6}}]},
-    {t:'守りで勝つ',txt:'「守りで勝つ試合もあるんやで」<br>工藤のひとことに、ハッとした。',
-     fx:{hint:{glove:1,tough:1},tec:6,agi:6}},
-    {t:'背中はまかせろ',txt:'「お前の守備なら、どこに打たれても安心や。……ホンマやで？」',
-     fx:{skill:'glove',hint:{tough:1},tec:10}},
+    {t:'守りで勝つ',txt:'「守りで勝つ試合もあるんやで」<br>工藤がグラブをたたいた。',
+     ch:[{t:'守備を教えてくれ',fx:()=>(sf('c_maru','def'),{hint:{glove:1,tough:1},tec:6,agi:6})},{t:'いや、打って勝つ！',fx:()=>(sf('c_maru','bat'),{str:8,tec:4,say:'工藤「……お前らしいわ」'})}]},
+    ()=>sf('c_maru')==='bat'?{t:'守りはまかせとけ',txt:'「打って勝つ、か。ほな、守りはオレが全部引き受けたる。お前は思いっきり打て！」',fx:{skill:'avg',tec:10,mood:1}}
+      :{t:'背中はまかせろ',txt:'「お前の守備なら、どこに打たれても安心や。……ホンマやで？」',fx:{skill:'glove',hint:{tough:1},tec:10}},
   ],
   hiyo:[
     {t:'はちみつレモン',txt:'マネージャーの春日さんが、はちみつレモンを作ってきてくれた。<br>「みんなには内緒ですよ」',
      fx:{hp:20,mood:1}},
     {t:'ぎっしりのスコアブック',txt:'春日さんのスコアブックには、相手投手のクセがびっしり。<br>「ここ一番で打てる人って、準備がちがうんです」',
-     ch:[{t:'見せてもらう',fx:{hint:{chance:1,wide:1},men:10}},{t:'いっしょに研究する',fx:{men:6,tec:6,fr:{hiyo:5}}}]},
-    {t:'いちばん近くで',txt:'「最後の夏、ベンチのいちばん近くで見てますから。……打ってくださいね」',
-     fx:{skill:'chance',mood:2,men:10}},
+      ch:[{t:'見せてもらう',fx:()=>(sf('c_hiyo','data'),{hint:{chance:1,wide:1},men:10})},{t:'いっしょに研究する',fx:()=>(sf('c_hiyo','study'),{men:6,tec:6,fr:{hiyo:5}})}]},
+    ()=>sf('c_hiyo')==='study'?{t:'ふたりのスコアブック',txt:'「いっしょに書いたスコアブック、最後の夏まで持っていきますね。……ふたりで研究したんですから、ぜったい打てます！」',fx:{skill:'wide',tec:10,mood:2}}
+      :{t:'いちばん近くで',txt:'「最後の夏、ベンチのいちばん近くで見てますから。……打ってくださいね」',fx:{skill:'chance',mood:2,men:10}},
   ],
 };
-function checkCharEv(id){const s=G.cev[id];if(s<3&&G.fr[id]>=FR_TH[s]){G.cev[id]++;Q.push({...CEV[id][s],who:id})}}
+function checkCharEv(id){const s=G.cev[id];if(s<3&&G.fr[id]>=FR_TH[s]){G.cev[id]++;const e=CEV[id][s];Q.push({...(typeof e==='function'?e():e),who:id})}}   /* v9.77：親密度90の話は、60の話での答えで変わる（G.sf.c_仲間） */
 
 // ランダムイベント（練習・休みのあと）
 const REV=[
@@ -675,12 +681,30 @@ const REV=[
 const OUT=[
   ()=>({t:'商店街',txt:'商店街のコロッケは、今日もうまい。',fx:{mood:1,hp:12}}),
   ()=>({t:'河川敷',txt:'河川敷で小学生の草野球にまぜてもらった。',fx:{mood:1,agi:5,hp:6}}),
-  ()=>({t:'図書館',txt:'図書館で野球の本を読みふけった。',fx:()=>({mood:1,men:8,...hintOf(Object.keys(SKILLS),{})})}),
+  ()=>({t:'図書館',txt:'図書館で野球の本を読みふけった。',fx:()=>({mood:1,men:8,...hintOf(Object.keys(SKILLS).filter(k=>!SKILLS[k].red),{})})}),
   ()=>({t:'神社',txt:'神社でお守りを買った。「無病息災」と書いてある。',fx:{mood:1,hp:10,hint:{tough:1}}}),
   ()=>({t:'バッティングセンター',txt:'つい、最高速のケージに入ってしまった。',fx:{mood:1,tec:6,hp:-2}}),
   ()=>({t:'工藤とラーメン',txt:'「替え玉は、男の勲章や！」',fx:{mood:1,hp:10,fr:{maru:6}}}),
 ];
 const maybeRandom=p=>{if(Math.random()<p)Q.push(pick(REV)())};
+// ===================== アミーバ博士（v9.77） =====================
+// 練習のあと AMIBA_P の確率で何度でも出る（1回の育成で練習は17回くらいなので、出るのはだいたい3回に1回）。専用の怪しいBGM。
+// ツボを押してもらうと50%で成功：全能力+15と、特殊能力（普通・虹どちらも）を3つ。失敗：全能力-15と、赤い特殊能力（それぞれ50%）
+const AMIBA_P=.021;
+function amibaEv(){return {t:'アミーバ博士',sp:'amiba',bgm:'amiba',txt:'どこからともなく、白衣の男があらわれた。<br>「ワタクシは天才でアール！ 野球がうまくなる秘密のツボを、押してやってもいいでアール。成功するかは……まあ、五分五分でアール」',ch:[
+  {t:'ツボを押してもらう',fx:amibaPush},
+  {t:'やめておく',fx:()=>({say:'アミーバ博士「臆病者でアール……。ワタクシは天才でアールから、またいつでも来るでアール！」<br>博士は煙のように消えた。'})}]}}
+function hizaBoom(){return {t:'膝の爆弾が爆発！',txt:'練習中、膝に激痛が走った……！',fx:()=>{G.skills=G.skills.filter(k=>k!=='hiza');play(SK.boom);
+  return {stat:Object.fromEntries(ST(G).map(x=>[x.k,-20])),say:'<b class="amng">ドカーン……</b>膝の爆弾が爆発した。全能力-20……。<br>（膝に爆弾は消えた）'}}}}
+function amibaPush(){const all=ST(G).map(x=>x.k);
+  if(Math.random()<.5){play(SK.amibaOk);const got=[];
+    const cand=Object.keys(SKILLS).filter(k=>{const S=SKILLS[k];if(S.red||G.skills.includes(k))return false;const base=S.gold?S.up:k;return isP(G)?P_SK.includes(base):!SKILLS[base].p});
+    for(let i=0;i<3&&cand.length;i++){const k=cand.splice(Math.floor(Math.random()*cand.length),1)[0],S=SKILLS[k];
+      if(S.gold&&!G.skills.includes(S.up)){G.skills.push(S.up);const j=cand.indexOf(S.up);if(j>=0)cand.splice(j,1)}if(S.gold){const j=cand.indexOf(k);if(j>=0)cand.splice(j,1)}
+      G.skills.push(k);if(!S.gold&&GOLD[k]){}got.push(k)}
+    return {stat:Object.fromEntries(all.map(k=>[k,15])),say:`<b class="amok">成功！！</b>アミーバ博士「ワタクシは天才でアール！！」<br>体の奥から力があふれてくる！<br>${got.map(k=>skChip(k)).join(' ')} を手に入れた！`}}
+  const reds=['kegaX','hiza'].filter(k=>!G.skills.includes(k)&&Math.random()<.5);G.skills.push(...reds);play(SK.amibaNg);
+  return {stat:Object.fromEntries(all.map(k=>[k,-15])),say:`<b class="amng">失敗……</b>アミーバ博士「……こ、こういうこともあるでアール！ ワタクシは天才でアールから！」<br>博士は逃げるように消えた。${reds.length?'<br>'+reds.map(k=>skChip(k)).join(' ')+' がついてしまった……':''}`}}
 // ===================== 分岐ストーリー（v9.76） =====================
 // 決まったターンに1話目が始まり、選んだ答えを G.sf に覚える。続きは G.sq（{t:ターン,id}）の予定に入れ、そのターンの初めに出す。
 // 答えによって続きの話と最後のごほうびが変わる。大会のターンには出さない（次のターンにずらす）
@@ -765,7 +789,7 @@ const RBW_EXP=50,isRbw=g=>Object.values(g).reduce((a,b)=>a+b,0)>=RBW_EXP;
 function preview(t){const m=mult(t)*MONTH,o={};for(const[k,v]of Object.entries(t.g))o[k]=Math.round(v*m);return burstGain(o)}
 function hpCost(t){if(t.hp<0)return t.hp-((G.assign[t.k]||[]).includes('hiyo')?3:0);   // 回復する練習（春日さんがいるともう少し回復）
   let c=Math.round(t.hp*(camp()?1.3:1));if((G.assign[t.k]||[]).includes('hiyo'))c=Math.max(2,c-5);return c}
-function failRate(t){if(t&&t.hp<0)return 0;let f=G.hp<50?(50-G.hp)*1.8:0;if(G.skills.includes('tough'))f*=skLv(G.skills,'tough')>1?.83:.92;/* v9.59：弱くした（体力0で なし90%・◯83%・虹75%） */return Math.round(Math.min(95,f))}
+function failRate(t){if(t&&t.hp<0)return 0;let f=G.hp<50?(50-G.hp)*1.8:0;if(G.skills.includes('kegaX'))f=f*1.3+(G.hp<80?6:0);   /* v9.77 赤特能 */if(G.skills.includes('tough'))f*=skLv(G.skills,'tough')>1?.83:.92;/* v9.59：弱くした（体力0で なし90%・◯83%・虹75%） */return Math.round(Math.min(95,f))}
 // その月に仲間がどの練習に来るか（来ない月もある）
 // その月の配置はセーブに残して、つづきからでも変わらないようにする（v7.7）
 function assign(){G.assign={};G.assignT=G.turn;for(const c of CHARS){if(Math.random()<0.25)continue;const k=Math.random()<0.5?c.like:pick(TRAIN).k;(G.assign[k]=G.assign[k]||[]).push(c.id)}save()}
@@ -833,12 +857,13 @@ function doTrain(k){const t={...TR[k],n:tn(TR[k])};
   if(fail&&Math.random()<REVIVE){   // 失敗……に見せかけて復活。見た目と音はふつうの失敗と同じ
     sfx('fail');Q.push({t:'練習失敗',txt:'体が重い。無理がたたった……',fx:()=>({msg:[`${t.n}に失敗……`,`体力-${Math.round(hpCost(t)/2)}`,G.mood>0?'やる気ダウン':'','監督評価-1'].filter(Boolean).join('　')})});Q.push({run:()=>revive(t,k)})}   // 表示はふつうの失敗と同じ（実際には減らない）
   else if(fail){const fx={msg:`${t.n}に失敗……`,mood:-1,ev:-1,hp:-Math.round(hpCost(t)/2)};
-    if(G.hp<30&&Math.random()<[.5,.42,.34][skLv(G.skills,'tough')]){fx.inj=1;fx.stat={[pick(ST(G)).k]:-3}}
+    if(G.hp<30&&Math.random()<[.5,.42,.34][skLv(G.skills,'tough')]+(G.skills.includes('kegaX')?.2:0)){fx.inj=1;fx.stat={[pick(ST(G)).k]:-3}}
     sfx('fail');Q.push({t:'練習失敗',txt:'体が重い。無理がたたった……',fx})}
   else trainOK(t,k,Math.random()<BIGP[(G.sett||3)-1])
   if((G.sett||3)>=4&&!G.hinted&&Math.random()<.1){G.hinted=1;Q.push({run:talentHint})}   // 才能示唆は1回の育成で1度だけ（v9.26）   // 設定4〜6：練習のたびに10%で才能示唆（v9.3）
   const nb=bAct().length;for(const b of bAct())Q.push({run:()=>burstJudge(b.id,nb)});
-  maybeRandom(0.22);runQ(advance)}
+  if(G.skills.includes('hiza')&&Math.random()<.3)Q.push(hizaBoom());   /* v9.77 膝に爆弾：練習のたびに30%で爆発 */
+  if(Math.random()<AMIBA_P)Q.push(amibaEv());else maybeRandom(0.22);runQ(advance)}
 // 才能示唆の演出。設定の数字は出さず「才能がありそう」とだけ伝える
 const HINTS=['大門監督「……こいつ、ひょっとすると化けるかもしれん」','先輩「おまえ、センスあるな！ 教えたことをすぐ吸収するじゃないか」','スカウト「あの選手、ちょっと気になりますね……」'];
 function talentHint(){if(document.querySelector('.jp')){setTimeout(talentHint,400);return}
@@ -864,7 +889,8 @@ function puRestore(){if(!PUB)return;const o=JSON.parse(PUB);G.st=o.st;G.pts=o.pt
 function powerUp(){if(!PUB)PUB=puSnap();const base=JSON.parse(PUB),dirty=PUB!==puSnap();
   const rows=ST(G).map(s=>{const v=G.st[s.k],cs=statCost(s.k,v),ok=v<100&&has(cs);
     return `<div class="pu"><span>${s.n}</span><span class="rk" style="color:${RANKCOL[rank(v)]}">${rank(v)}</span><b>${s.k==='vel'?KMH(v)+'<small>km</small>':v}${v>base.st[s.k]?`<small class="pdiff">+${v-base.st[s.k]}</small>`:''}</b><span class="cost">${costTxt(cs)}</span><button class="btn mini sub" data-dn1="${s.k}" ${v>base.st[s.k]?'':'disabled'}>−1</button><button class="btn mini" data-st="${s.k}" ${ok?'':'disabled'}>+1</button><button class="btn mini sub" data-st5="${s.k}" ${ok?'':'disabled'}>+5</button></div>`}).join('');
-  const sks=skFor(G).map(k=>{const s=SKILLS[k],own=G.skills.includes(k),cs=skCost(k),h=G.hints[k]||0;
+  const reds=G.skills.filter(k=>SKILLS[k]&&SKILLS[k].red).map(k=>{const s=SKILLS[k];return `<div class="skrow redrow"><div><b><span class="sk red">${s.n}</span></b><small>${s.d}　／　消す：${costTxt(s.fix)}</small></div><button class="btn mini" data-rmsk="${k}" ${has(s.fix)?'':'disabled'}>消す</button></div>`}).join('');   /* v9.77 赤特能はポイントで消せる */
+  const sks=reds+skFor(G).map(k=>{const s=SKILLS[k],own=G.skills.includes(k),cs=skCost(k),h=G.hints[k]||0;
     return `<div class="skrow${s.gold?' goldrow':''}"><div><b>${s.gold?'★虹 ':''}${s.n}</b>${h&&!own?`<span class="hint">ヒントLv${h}</span>`:''}<small>${s.d}${own?'':'　／　'+costTxt(cs)}</small></div>${own?`<span class="sk">${base.skills.includes(k)?'習得ずみ':'習得（仮）'}</span>`:`<button class="btn mini" data-sk="${k}" ${has(cs)?'':'disabled'}>習得</button>`}</div>`}).join('');
   modal(`${G.final?`<h3>卒業前の最後の強化</h3><p style="font-size:13px;color:var(--dim)">3年間おつかれさま！ 余ったポイントを全部使ってから、選手名鑑に登録しよう。登録したあとはもう強化できない。</p>`:`<h3>強化する</h3><p style="font-size:13px;color:var(--dim)">練習でためたポイントを使って、能力と特殊能力を上げる。ターンは進まない。</p>`}
     <div class="mpts">${PTS.map(p=>`<span class="pt" style="--c:${p.c}">${p.n}<b>${G.pts[p.k]}</b></span>`).join('')}</div>
@@ -879,6 +905,7 @@ function powerUp(){if(!PUB)PUB=puSnap();const base=JSON.parse(PUB),dirty=PUB!==p
   $('#mbox').querySelectorAll('[data-st5]').forEach(b=>b.onclick=()=>up(b.dataset.st5,5));
   $('#mbox').querySelectorAll('[data-tru]').forEach(b=>b.onclick=()=>{const t=trajOf(G),cs=trajCost(t);if(t>=4||!has(cs))return;pay(cs);G.traj=t+1;sfx('up');powerUp()});
   $('#mbox').querySelectorAll('[data-trd]').forEach(b=>b.onclick=()=>{const t=trajOf(G);if(t<=base.traj)return;G.traj=t-1;for(const[x,v]of Object.entries(trajCost(t-1)))G.pts[x]+=v;sfx('click');powerUp()});
+  $('#mbox').querySelectorAll('[data-rmsk]').forEach(b=>b.onclick=()=>{const k=b.dataset.rmsk,cs=SKILLS[k].fix;if(!has(cs))return;pay(cs);G.skills=G.skills.filter(x=>x!==k);sfx('ok');powerUp()});
   $('#mbox').querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{const k=b.dataset.sk,cs=skCost(k);if(!has(cs))return;pay(cs);G.skills.push(k);sfx('hr');powerUp()});
   $('#mbox').querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{const k=b.dataset.pk,cs=PITCHES[k].cost;if(!has(cs)||pkOf(G).includes(k))return;pay(cs);G.pk=pkOf({pk:[...pkOf(G),k]});sfx('hr');powerUp()});
   $('#puUndo').onclick=()=>{puRestore();sfx('click');powerUp()};
@@ -1398,6 +1425,7 @@ const CSVG={
   hiyo:{hair:'long',hc:'#4a2c1c',eye:'girl',uc:'#ffb0cc',tc:'#d53f8c',ribbon:1,cheek:1,apron:1},
   kantoku:{hair:'buzz',hc:'#9a9aa0',eye:'stern',uc:'#24305e',tc:'#0e1630',glass:1,must:1,old:1},
   ob:{hair:'short',hc:'#1a1a1a',eye:'grin',uc:'#c8ccd8',tc:'#3a4050'},
+  amiba:{hair:'long',hc:'#f0f0f0',eye:'grin',uc:'#fafafa',tc:'#6a2a8a',glass:1,old:1},
   jii:{hair:'buzz',hc:'#e4e4e4',eye:'grin',uc:'#7a5a3a',tc:'#3a2a1a',must:1,old:1},murai:{hair:'short',hc:'#222',eye:'stern',uc:'#f4f4f4',tc:'#1b2a5a',brow:1},kurose:{hair:'spiky',hc:'#151515',eye:'cool',uc:'#2a2a2a',tc:'#c8a020'}};
 function charSVG(id,stand){const o=CSVG[id]||CSVG.ob,skin='#f2c9a0',ink='#2a1a10',hc=o.hc;
   const hair={buzz:`<path d="M17 24 Q16 10 32 10 Q48 10 47 24 Q42 16 32 16 Q22 16 17 24Z" fill="${hc}"/>`,
@@ -1490,6 +1518,9 @@ function vt(f,t,d,o={}){const A=ac(),g=A.createGain(),v=o.v??.06;g.gain.setValue
     if(o.vib){const l=A.createOscillator(),lg=A.createGain();l.frequency.value=o.vib;lg.gain.value=f*.04;l.connect(lg);lg.connect(x.frequency);l.start(t);l.stop(t+d+.05)}
     x.connect(g);x.start(t);x.stop(t+d+.05)}}
 const SK={
+  boom:t=>{DX.impact(t,.9);noise(t,.9,.12,200);vt(80,t,1.2,{type:'sawtooth',v:.05,f2:35});vt(330,t+.6,.9,{type:'sawtooth',v:.03,f2:160})},   /* 膝の爆弾が爆発 */
+  amibaOk:t=>{DX.riser(t,.5,.1);SK.fanfare(t+.5);DX.bells(t+.55,10,1568,.05);DX.coins(t+.9,24,.025);SK.pikiin(t+1.1)},   /* ツボ押し成功：キラキラのファンファーレ */
+  amibaNg:t=>{[[392,.0],[370,.35],[349,.7],[311,1.05]].forEach(([f,d])=>vt(f,t+d,.5,{type:'sawtooth',v:.035}));vt(98,t+1.4,1.8,{type:'sawtooth',v:.05,f2:55});noise(t+1.4,1.2,.03,300)},   /* 失敗：ガーン……と下がっていく絶望の音 */
   kyuin:t=>{SK.kyu1(t);SK.kyu1(t+.3)},   // キュイン×2（v9.13：お手本の形を測って合成。録音は使っていない）
   // キュイン1発：高い音から少し沈んで（0.07秒）、ぐっと上がって（0.16秒）そのまま伸び、0.75秒で消える。矩形波を少し丸めた音色
   // プチュン（フリーズの合図）：超高音から一気に低音へ落ちて、低いうなりが1秒ほど残る（v9.14 合成。録音は使っていない）
@@ -1958,7 +1989,7 @@ function seeded(str){let h=2166136261;for(const c of str)h=Math.imul(h^c.charCod
 const CPU=[{id:'cpu1',name:'河川敷ルーキーズ',lv:32},{id:'cpu2',name:'港町シーガルズ',lv:45},{id:'cpu3',name:'北辰ウルフズ',lv:58},{id:'cpu4',name:'天城ファルコンズ',lv:70}];
 const FAM=['佐倉','杉本','大河','早瀬','神田','白石','藤代','松浦','野々村','桐生','矢吹','真壁','小野寺','久遠','東','南条'];
 const GIV=['ユウ','タク','ケン','ショウ','リク','ハル','ソラ','ジン','レン','カイ','ダイ','マサ'];
-function cpuTeam(c){const r=seeded(c.id),ks=Object.keys(SKILLS);
+function cpuTeam(c){const r=seeded(c.id),ks=Object.keys(SKILLS).filter(k=>!SKILLS[k].red);
   return {id:c.id,name:c.name,players:[...Array(9)].map(()=>{const st={};for(const s of STATS)st[s.k]=clamp(Math.round(c.lv+(r()-.5)*24),5,100);
     const sk=[];for(let j=0;j<Math.floor(c.lv/20);j++){const k=ks[Math.floor(r()*ks.length)];if(!sk.includes(k))sk.push(k)}
     return {name:`${FAM[Math.floor(r()*FAM.length)]} ${GIV[Math.floor(r()*GIV.length)]}`,pos:'野手',st,bats:r()<.3?'L':'R',skills:sk}})}}
