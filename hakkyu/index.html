@@ -307,7 +307,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 .abc{width:100%;height:min(52vh,380px);display:block;border-radius:12px;touch-action:none;margin:6px 0;background:#0b2a1c}.abc.pp{height:min(52vh,400px)}
 .swing{width:100%;min-height:58px;font-size:20px}
 .cnt{display:inline-flex;gap:3px;align-items:center;font-size:13px;font-weight:900;color:var(--dim)}.cnt i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#04170f;border:1px solid #3f8a68}.cnt i.b{background:#7ee08a}.cnt i.s{background:#ffd23f}.cnt i.o{background:#ff4a3d;border-color:#ff8a80}
-.ptype{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:8px}.ptb{font-size:12px;padding:4px 2px;white-space:nowrap;letter-spacing:-.04em}.ptb.on{background:linear-gradient(#fff08a,var(--gold));color:#2a1405}
+.ptype{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:8px}.ptb{font-size:12px;padding:4px 2px;white-space:nowrap;letter-spacing:-.04em}.ptb.on{background:linear-gradient(#fff08a,var(--gold));color:#2a1405}.ptb.orig{border:2px solid #7fe0ff;box-shadow:0 0 6px #7fe0ff}.ptb.orig.on{background:linear-gradient(#bff2ff,#5ac8f0);color:#062030}.pkorig{color:#2a8fc0;font-size:11px;margin-left:4px}
 .btl{display:flex;gap:8px;align-items:center;margin:4px 0}
 @media(max-width:400px){.lkrow{grid-template-columns:4.2em repeat(3,minmax(0,1fr))}.lkprev{width:64px;height:64px}}
 #ver{position:fixed;left:4px;bottom:3px;font-size:11px;color:#cfe3d8b3;background:#0008;padding:1px 6px;border-radius:6px;pointer-events:none;z-index:30}
@@ -328,7 +328,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.77';
+const VERSION='v9.78';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -626,7 +626,7 @@ function showEv(e){sfx('ev');if(e.bgm)musPlay(e.bgm);
   $('#mbox').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{LAST_KOTSU=[];const c=chs[+b.dataset.i],fx=typeof c.fx==='function'?c.fx():c.fx,r=apply(fx),ko=LAST_KOTSU.slice(0,3);LAST_KOTSU=[];if(ko.length)setTimeout(()=>sfx('ok'),300);
     if(r)log(`${e.t}：${r}`);
     if(!r&&!(e.ch&&fx&&Object.keys(fx).length)){runQ();return}   // v9.64：選択肢で何か起きるはずだったのに空振りしたときは、黙って飛ばさず結果を出す
-    modal(`<div class="ev"><h3 class="evt">${e.t}</h3>${sceneHTML(e,ko.length?ko.map(x=>`<b style="color:#d2691e">${SKILLS[x.k].n}</b>${x.up?`のコツLvが ${x.lv} に上がった！`:` Lv${x.lv} のコツをつかんだ！`}`).join('<br>'):fx&&fx.say?fx.say:e.txt,ko)}<p class="res">${r||'特に変化はなかった'}</p><div class="chs"><button class="btn" id="evOk">次へ</button></div></div>`);$('#evOk').onclick=()=>runQ()})}
+    modal(`<div class="ev"><h3 class="evt">${e.t}</h3>${sceneHTML(e,ko.length?(fx&&fx.say?fx.say+'<br>':'')+ko.map(x=>`<b style="color:#d2691e">${SKILLS[x.k].n}</b>${x.up?`のコツLvが ${x.lv} に上がった！`:` Lv${x.lv} のコツをつかんだ！`}`).join('<br>'):fx&&fx.say?fx.say:e.txt,ko)}<p class="res">${r||'特に変化はなかった'}</p><div class="chs"><button class="btn" id="evOk">次へ</button></div></div>`);$('#evOk').onclick=()=>runQ()})}
 
 // 仲間イベント（仲良し度30/60/90）
 const CEV={
@@ -719,6 +719,8 @@ const PW=()=>isP(G)?'投げ込み':'素振り',PBAT=()=>isP(G)?'ボール':'バ�
 function duel(kind){const v=isP(G)?(kind==='power'?G.st.vel:G.st.brk):(kind==='power'?G.st.power:G.st.meet),win=Math.random()<clamp(.3+(v-40)/90,.15,.8);
   sf('riv2',win?'win':'lose');sched('riv3',6);
   return win?{ev:5,mood:1,men:5,say:`勝った！ ${isP(G)?'空振り三振！':'打球はセンターの頭上をこえた！'}<br>黒瀬「……覚えたぞ、お前の名前」`}:{men:12,say:`負けた……。${isP(G)?'スタンドまで運ばれた。':'三球三振。'}<br>黒瀬「出直してこい」<br>このままじゃ終われない！`}}
+/* v9.78 投手のときのストーリーのごほうびは投手用の特殊能力にする */
+const SP_MAP={taiace:'kplus',comeback:'heavy',chance:'pinch',wide:'nobi',tough:'tough'},SP=k=>isP(G)?SP_MAP[k]||k:k;
 const STORY={
   // 河川敷の老人・源さん（1年6月〜）
   jii1:()=>({t:'河川敷の老人',sp:'jii',txt:`河川敷で${PW()}をしていると、杖をついた老人が声をかけてきた。<br>「ほう……筋は悪くない。わしの弟子にならんか？」`,ch:[
@@ -731,9 +733,13 @@ const STORY={
     {t:'最後までやります！',fx:()=>{sf('jii3','go');sched('jii4',2);return {men:10,hp:-10,say:'源さんが、はじめて少し笑った。'}}},
     {t:'今は部の練習に集中したい',fx:()=>{sf('jii3','stop');return {mood:1,hp:10,say:'源さん「それもひとつの答えじゃ。体を大事にせい」<br>源さんとの修行は、ここで終わった。'}}}]}),
   jii4:()=>({t:'免許皆伝',sp:'jii',txt:`雪の河川敷。源さんは古い${PBAT()}を差し出した。<br>「わしが若いころに使っていたものじゃ。もう教えることはない」`,
-    fx:()=>sf('jii2')==='power'?{skill:'powerhit',str:10,say:'源さんの「力」の教えが体にしみこんだ！'}:{skill:'avg',tec:10,say:'源さんの「技」の教えが体にしみこんだ！'}}),
+    fx:()=>{const pw=sf('jii2')==='power';
+      if(isP(G)){const k=pw?'tensho':'mizukiri';G.pk=pkOf({pk:[...pkOf(G),k]});play(SK.amibaOk);   /* v9.78 投手：コツ＋オリジナル変化球 */
+        return pw?{hint:{nobi:2},str:10,say:'源さん「力いっぱい投げた球は、最後に天へ昇る」<br>オリジナル変化球<b style="color:#c89a00">「天翔ストレート」</b>を覚えた！'}
+                 :{hint:{kplus:2},tec:10,say:'源さん「川面をはねる石のように投げてみい」<br>オリジナル変化球<b style="color:#1a8fc8">「水切りスライダー」</b>を覚えた！'}}
+      return pw?{skill:'powerhit',str:10,say:'源さんの「力」の教えが体にしみこんだ！'}:{skill:'avg',tec:10,say:'源さんの「技」の教えが体にしみこんだ！'}}}),
   jiiRe:()=>({t:'源さんとの再会',sp:'jii',txt:'あの老人が、また河川敷にいた。<br>「どうじゃ、気は変わったか？」',ch:[
-    {t:'今度こそ弟子にしてください',fx:()=>({hint:{wide:2},tec:8,say:'短い間だったが、源さんはコツをひとつ教えてくれた。'})},
+    {t:'今度こそ弟子にしてください',fx:()=>({hint:{[SP('wide')]:2},tec:8,say:'短い間だったが、源さんはコツをひとつ教えてくれた。'})},
     {t:'自分のやり方でいきます',fx:()=>({men:12,say:'源さん「ふぉっふぉっ、頑固者め。それでよい」'})}]}),
   // 村井先輩のケガ（1年11月〜卒業式）
   sen1:()=>({t:'先輩のケガ',sp:'murai',txt:'3年の村井先輩が、練習中に足をひねった。全治2か月……。<br>大門監督「村井のかわりは、だれがやる？」',ch:[
@@ -742,9 +748,9 @@ const STORY={
   sen2:()=>sf('sen')==='steal'?({t:'先輩の視線',sp:'murai',txt:'村井先輩がグラウンドに戻ってきた。<br>でも、目を合わせてくれない……。',ch:[
     {t:'先輩と話す',fx:()=>{sf('sen2','talk');sched('sen3',2);return {men:8,say:'村井先輩「……正直、悔しかった。でも、お前のプレーは見てたぜ」'}}},
     {t:'プレーで認めさせる',fx:()=>{sf('sen2','play');sched('sen3',2);return {tec:6,str:6,ev:2,say:'だまって練習を続けた。先輩の視線が、少しずつ変わっていくのを感じる。'}}}]})
-    :({t:'先輩の復帰',sp:'murai',txt:'村井先輩がグラウンドに戻ってきた！<br>「お前のおかげだ。礼に、オレのとっておきを教えてやる」',fx:()=>{sf('sen2','thanks');sched('sen3',2);return {hint:{chance:2},tec:5}}}),
+    :({t:'先輩の復帰',sp:'murai',txt:'村井先輩がグラウンドに戻ってきた！<br>「お前のおかげだ。礼に、オレのとっておきを教えてやる」',fx:()=>{sf('sen2','thanks');sched('sen3',2);return {hint:{[SP('chance')]:2},tec:5}}}),
   sen3:()=>{const a=sf('sen2');return {t:'卒業式',sp:'murai',txt:'村井先輩たち3年生の卒業式。<br>'+(a==='thanks'?'村井先輩「甲子園、オレのぶんまで頼んだぞ。……ありがとな」':a==='talk'?'村井先輩「お前に負けたなら本望だ。レギュラー、ぜったい守れよ」':'村井先輩「……お前みたいなやつが、いちばん怖いんだよ」<br>先輩は笑って、手を差し出した。'),
-    fx:a==='thanks'?{mood:2,men:12,ev:3}:a==='talk'?{men:12,ev:3,hint:{comeback:2}}:{str:8,tec:8,ev:5}}},
+    fx:a==='thanks'?{mood:2,men:12,ev:3}:a==='talk'?{men:12,ev:3,hint:{[SP('comeback')]:2}}:{str:8,tec:8,ev:5}}},
   // ライバル・黒瀬（2年4月〜3年5月）
   riv1:()=>({t:'他校のエース',sp:'kurose',txt:'練習試合の相手、鷹ノ森高校の黒瀬がこちらを見て笑った。<br>「潮見ヶ丘？ 聞いたことねえな。せいぜい楽しませてくれよ」',ch:[
     {t:'「夏に後悔させてやる」',fx:()=>{sf('riv','fight');sched('riv2',2);return {men:6,mood:1,say:'黒瀬「へえ……言うじゃねえか」'}}},
@@ -757,13 +763,13 @@ const STORY={
   riv3:()=>{const a=sf('riv2');sched('riv4',5);
     if(a==='win')return {t:'黒瀬の宣戦布告',sp:'kurose',txt:'冬休み、黒瀬がわざわざグラウンドまで来た。<br>「夏の大会、決勝で待ってる。今度は負けねえ」',fx:{men:10,mood:1}};
     if(a==='lose')return {t:'リベンジを誓う',sp:'kurose',txt:'黒瀬に負けてから半年。あの日の悔しさを思い出すと、練習に熱が入る。',ch:[
-      {t:'黒瀬の映像を研究する',fx:()=>{sf('riv3','study');return {tec:12,hint:{taiace:2}}}},{t:`とにかく${PW()}！`,fx:()=>{sf('riv3','swing');return {str:12,hp:-10}}}]};
+      {t:'黒瀬の映像を研究する',fx:()=>{sf('riv3','study');return {tec:12,hint:{[SP('taiace')]:2}}}},{t:`とにかく${PW()}！`,fx:()=>{sf('riv3','swing');return {str:12,hp:-10}}}]};
     return {t:'黒瀬からの電話',sp:'kurose',txt:'黒瀬から電話がかかってきた。<br>「……オレ、肩をやっちまったかもしれねえ」',ch:[
       {t:'病院についていく',fx:()=>{sf('riv3','care');return {men:8,hp:-5,say:'黒瀬「……お前、ほんとにお人好しだな」<br>ケガは軽くてすみそうだ。'}}},{t:'「お前ならやれる」とはげます',fx:()=>{sf('riv3','cheer');return {men:6,say:'黒瀬「……ああ。夏までに治してみせる」'}}}]}},
   riv4:()=>{const a=sf('riv2'),b=sf('riv3');
-    if(a==='win')return {t:'最後の夏へ',sp:'kurose',txt:'黒瀬「最後の夏だ。お前とやれるのを、ずっと楽しみにしてた」<br>ライバルの存在が、自分を強くしてくれた。',fx:{skill:'taiace',men:10}};
-    if(a==='lose')return {t:'雪辱の誓い',sp:'kurose',txt:'黒瀬「……少しは変わったみたいだな。夏、待ってるぜ」<br>あの日の負けが、いちばんの力になった。',fx:b==='study'?{skill:'taiace',tec:8}:{skill:'comeback',str:8}};
-    if(a==='friend')return {t:'ライバルで、友だち',sp:'kurose',txt:b==='care'?'黒瀬「肩、もうなんともねえ。……借りは、夏の試合で返すからな」':'黒瀬「治ったぜ。お前の言葉、けっこう効いた」',fx:b==='care'?{skill:'chance',men:10}:{men:15,mood:2,hint:{chance:2}}};
+    if(a==='win')return {t:'最後の夏へ',sp:'kurose',txt:'黒瀬「最後の夏だ。お前とやれるのを、ずっと楽しみにしてた」<br>ライバルの存在が、自分を強くしてくれた。',fx:{skill:SP('taiace'),men:10}};
+    if(a==='lose')return {t:'雪辱の誓い',sp:'kurose',txt:'黒瀬「……少しは変わったみたいだな。夏、待ってるぜ」<br>あの日の負けが、いちばんの力になった。',fx:b==='study'?{skill:SP('taiace'),tec:8}:{skill:SP('comeback'),str:8}};
+    if(a==='friend')return {t:'ライバルで、友だち',sp:'kurose',txt:b==='care'?'黒瀬「肩、もうなんともねえ。……借りは、夏の試合で返すからな」':'黒瀬「治ったぜ。お前の言葉、けっこう効いた」',fx:b==='care'?{skill:SP('chance'),men:10}:{men:15,mood:2,hint:{[SP('chance')]:2}}};
     return {t:'黒瀬のうわさ',txt:'鷹ノ森の黒瀬が、県で一番の選手と呼ばれているらしい。<br>……負けていられない。',fx:{men:8}}},
   // 大門監督とのぶつかり合い（2年11月〜3年6月）
   kan1:()=>({t:'監督の方針',sp:'kantoku',txt:'大門監督「今日から全員、走り込みを倍にする」<br>……自分の課題は、別のところにある気がする。',ch:[
@@ -772,9 +778,9 @@ const STORY={
   kan2:()=>sf('kan')==='self'?({t:'監督に呼ばれた',sp:'kantoku',txt:'大門監督「夜中にひとりで練習しているのは、お前か」',ch:[
     {t:'自分の考えを話す',fx:()=>{sf('kan2','talk');sched('kan3',4);return {ev:4,tec:6,say:'大門監督「……いいだろう。自分で考えられるやつは伸びる」'}}},
     {t:'すみません、とあやまる',fx:()=>{sf('kan2','sorry');sched('kan3',4);return {ev:2,men:4,say:'大門監督「あやまることじゃない。だが、体は大事にしろ」'}}}]})
-    :({t:'監督の本音',sp:'kantoku',txt:'大門監督「走り込みの意味、わかったか？ 最後の夏は、体力が勝負を決める」',fx:()=>{sf('kan2','trust');sched('kan3',4);return {agi:6,ev:4,hint:{tough:2}}}}),
+    :({t:'監督の本音',sp:'kantoku',txt:'大門監督「走り込みの意味、わかったか？ 最後の夏は、体力が勝負を決める」',fx:()=>{sf('kan2','trust');sched('kan3',4);return {agi:6,ev:4,hint:{[SP('tough')]:2}}}}),
   kan3:()=>{const a=sf('kan2');return {t:'大門監督の言葉',sp:'kantoku',txt:a==='talk'?'大門監督「最後の夏、ここ一番はお前にまかせる。自分で考えて、勝ってこい」':a==='trust'?'大門監督「お前は、この3年でいちばん化けた。胸を張れ」':'大門監督「お前の努力は、ちゃんと見ている」',
-    fx:a==='talk'?{ev:8,skill:'chance'}:a==='trust'?{ev:8,skill:'tough'}:{ev:5,men:10}}}};
+    fx:a==='talk'?{ev:8,skill:SP('chance')}:a==='trust'?{ev:8,skill:SP('tough')}:{ev:5,men:10}}}};
 
 // v9.64：ヒントは「まだ覚えていない・コツLvがまだ上がる」特殊能力から選ぶ（投手なら skFit で投手用に置きかえてから）。候補がなければ alt をかわりにもらう
 const hintOf=(ks,alt)=>{const c=[...new Set(ks.map(skFit))].filter(k=>SKILLS[k]&&!G.skills.includes(k)&&(G.hints[k]||0)<3);return c.length?{hint:{[pick(c)]:1}}:alt};
@@ -894,8 +900,8 @@ function powerUp(){if(!PUB)PUB=puSnap();const base=JSON.parse(PUB),dirty=PUB!==p
     return `<div class="skrow${s.gold?' goldrow':''}"><div><b>${s.gold?'★虹 ':''}${s.n}</b>${h&&!own?`<span class="hint">ヒントLv${h}</span>`:''}<small>${s.d}${own?'':'　／　'+costTxt(cs)}</small></div>${own?`<span class="sk">${base.skills.includes(k)?'習得ずみ':'習得（仮）'}</span>`:`<button class="btn mini" data-sk="${k}" ${has(cs)?'':'disabled'}>習得</button>`}</div>`}).join('');
   modal(`${G.final?`<h3>卒業前の最後の強化</h3><p style="font-size:13px;color:var(--dim)">3年間おつかれさま！ 余ったポイントを全部使ってから、選手名鑑に登録しよう。登録したあとはもう強化できない。</p>`:`<h3>強化する</h3><p style="font-size:13px;color:var(--dim)">練習でためたポイントを使って、能力と特殊能力を上げる。ターンは進まない。</p>`}
     <div class="mpts">${PTS.map(p=>`<span class="pt" style="--c:${p.c}">${p.n}<b>${G.pts[p.k]}</b></span>`).join('')}</div>
-    ${rows}${isP(G)?'':(()=>{const t=trajOf(G),cs=trajCost(t);return `<div class="pu"><span>弾道</span><span class="rk">${TRAJ_ARW[t]}</span><b>${t}${t>base.traj?`<small class="pdiff">+${t-base.traj}</small>`:''}</b><span class="cost">${t<4?costTxt(cs):'最大'}</span><button class="btn mini sub" data-trd="1" ${t>base.traj?'':'disabled'}>−1</button><button class="btn mini" data-tru="1" ${t<4&&has(cs)?'':'disabled'}>+1</button><span></span></div>`})()}${isP(G)?`<div class="sect" style="margin-top:14px">球種 <span>覚えた球種を試合で投げられる</span></div>${BKEYS.map(k=>{const P=PITCHES[k],own=pkOf(G).includes(k),cs=P.cost;
-      return `<div class="skrow"><div><b>${P.n}</b><small>変化 ${BRKLV(G.st.brk,k)}・${Math.round(P.spd*100)}%の球速${own?'':'　／　'+costTxt(cs)}</small></div>${own?`<span class="sk">${pkOf(base).includes(k)?'習得ずみ':'習得（仮）'}</span>`:`<button class="btn mini" data-pk="${k}" ${has(cs)?'':'disabled'}>習得</button>`}</div>`}).join('')}`:''}<div class="sect" style="margin-top:14px">特殊能力 <span>ヒント1段階ごとに20%安くなる</span></div>${sks}
+    ${rows}${isP(G)?'':(()=>{const t=trajOf(G),cs=trajCost(t);return `<div class="pu"><span>弾道</span><span class="rk">${TRAJ_ARW[t]}</span><b>${t}${t>base.traj?`<small class="pdiff">+${t-base.traj}</small>`:''}</b><span class="cost">${t<4?costTxt(cs):'最大'}</span><button class="btn mini sub" data-trd="1" ${t>base.traj?'':'disabled'}>−1</button><button class="btn mini" data-tru="1" ${t<4&&has(cs)?'':'disabled'}>+1</button><span></span></div>`})()}${isP(G)?`<div class="sect" style="margin-top:14px">球種 <span>覚えた球種を試合で投げられる</span></div>${[...BKEYS,...OKEYS.filter(k=>pkOf(G).includes(k))].map(k=>{const P=PITCHES[k],own=pkOf(G).includes(k),cs=P.cost;
+      return `<div class="skrow"><div><b>${P.n}</b>${P.orig?'<span class="pkorig">オリジナル</span>':''}<small>変化 ${BRKLV(G.st.brk,k)}・${Math.round(P.spd*100)}%の球速${own?'':'　／　'+costTxt(cs)}</small></div>${own?`<span class="sk">${pkOf(base).includes(k)?'習得ずみ':'習得（仮）'}</span>`:`<button class="btn mini" data-pk="${k}" ${has(cs)?'':'disabled'}>習得</button>`}</div>`}).join('')}`:''}<div class="sect" style="margin-top:14px">特殊能力 <span>ヒント1段階ごとに20%安くなる</span></div>${sks}
     <div class="chs puact"><button class="btn sub" id="puUndo" ${dirty?'':'disabled'}>もとに戻す</button>${G.final?'':'<button class="btn sub" id="puCancel">やめる</button>'}<button class="btn gold" id="puClose">${G.final?'確定して名鑑に登録':'確定する'}</button></div>
     ${dirty?'<p class="note" style="text-align:center">まだ確定していない（「確定する」で反映）</p>':''}`);
   const up=(k,n)=>{for(let i=0;i<n;i++){const cs=statCost(k,G.st[k]);if(G.st[k]>=100||!has(cs))break;pay(cs);G.st[k]++}sfx('up');powerUp()};
@@ -1364,18 +1370,21 @@ const PITCHES={st:{n:'ストレート',s:'直球',dur:.50,kmh:[136,149],bx:0,by:
   snk:{n:'シンカー',s:'シンカー',dur:.62,kmh:[118,130],bx:-.45,by:.5,spd:.87,lv:1,cost:{tec:30,men:25}},
   ch:{n:'チェンジアップ',s:'チェンジ',dur:.72,kmh:[112,125],bx:-.15,by:.4,spd:.82,lv:.9,cost:{tec:25,men:25}},
   spl:{n:'スプリット',s:'スプリット',dur:.55,kmh:[128,140],bx:0,by:.45,spd:.94,lv:.9,cost:{str:25,tec:25,men:15}},
-  kn:{n:'ナックル',s:'ナックル',dur:.78,kmh:[100,115],bx:0,by:.2,spd:.74,lv:1.1,cost:{tec:35,men:35}}};   // ナックルは途中でゆらゆら揺れて、着く位置も少しぶれる
-const PKEYS=Object.keys(PITCHES),BKEYS=PKEYS.filter(k=>k!=='st');
+  kn:{n:'ナックル',s:'ナックル',dur:.78,kmh:[100,115],bx:0,by:.2,spd:.74,lv:1.1,cost:{tec:35,men:35}},
+  /* v9.78 オリジナル変化球（orig:1）：源さんのイベントを投手で完走すると覚える。お店（能力アップ）では買えない。fx＝専用エフェクト、col＝光の色 */
+  tensho:{n:'天翔ストレート',s:'天翔',dur:.47,kmh:[140,153],bx:0,by:-.32,spd:1.03,lv:1.2,orig:1,fx:'rise',col:'255,200,60'},   /* 手元でふわっと浮き上がる速球 */
+  mizukiri:{n:'水切りスライダー',s:'水切り',dur:.58,kmh:[124,135],bx:.85,by:-.05,spd:.9,lv:1.2,orig:1,fx:'skip',col:'110,210,255'}};   /* 川面の水切りのように2回はねながら真横へすべる */   // ナックルは途中でゆらゆら揺れて、着く位置も少しぶれる
+const PKEYS=Object.keys(PITCHES),OKEYS=PKEYS.filter(k=>PITCHES[k].orig),PBASE=PKEYS.filter(k=>!PITCHES[k].orig),BKEYS=PBASE.filter(k=>k!=='st');   /* PBASE＝ふつうの球種（練習場・CPUのデフォルト） */
 // 覚えている球種（v9.49）。pk がない古いデータ（v9.48まで）は前の4球種を全部覚えていることにする
 function pkOf(o){const a=o&&Array.isArray(o.pk)?o.pk.filter(k=>PITCHES[k]):['st','sl','cv','fk'];return PKEYS.filter(k=>k==='st'||a.includes(k))}
 // 新しい投手：ストレート＋ランダムで0〜2個
 function rollPk(n=rnd(0,2)){const a=[...BKEYS].sort(()=>Math.random()-.5).slice(0,n);return pkOf({pk:a})}
 const pkSpd=t=>(PITCHES[t]||PITCHES.st).spd;
-const ptypeBtns=keys=>`<div class="ptype">${keys.map((k,i)=>`<button class="btn mini sub ptb${i?'':' on'}" data-pt="${k}">${PITCHES[k].s}</button>`).join('')}</div>`;
+const ptypeBtns=keys=>`<div class="ptype">${keys.map((k,i)=>`<button class="btn mini sub ptb${i?'':' on'}${PITCHES[k].orig?' orig':''}" data-pt="${k}">${PITCHES[k].s}</button>`).join('')}</div>`;
 const rr=(a,b)=>a+Math.random()*(b-a);
 const CUR={x:0,y:0,pw:false};   // pw＝強振モード（v5.2）。打席をまたいで覚えておく
 // CPUの投球：fast＝ストレートの割合。ゾーンに来るのは約65%
-function cpuPitch(fast,spd=1,pk=null){const bs=(pk||PKEYS).filter(k=>k!=='st'),t=Math.random()<fast||!bs.length?'st':pick(bs);let x,y;
+function cpuPitch(fast,spd=1,pk=null){const bs=(pk||PBASE).filter(k=>k!=='st'),t=Math.random()<fast||!bs.length?'st':pick(bs);let x,y;
   if(Math.random()<.65){x=rr(-.9,.9);y=rr(-.9,.9)}else if(Math.random()<.5){x=(Math.random()<.5?-1:1)*rr(1.15,1.6);y=rr(-1,1)}else{x=rr(-1,1);y=(Math.random()<.5?-1:1)*rr(1.15,1.6)}
   return {t,x,y,sp:spd}}
 const inZone=p=>Math.abs(p.x)<=1&&Math.abs(p.y)<=1;
@@ -1518,6 +1527,7 @@ function vt(f,t,d,o={}){const A=ac(),g=A.createGain(),v=o.v??.06;g.gain.setValue
     if(o.vib){const l=A.createOscillator(),lg=A.createGain();l.frequency.value=o.vib;lg.gain.value=f*.04;l.connect(lg);lg.connect(x.frequency);l.start(t);l.stop(t+d+.05)}
     x.connect(g);x.start(t);x.stop(t+d+.05)}}
 const SK={
+  orig:t=>{vt(700,t,.35,{type:'triangle',v:.05,f2:1800});vt(1400,t+.05,.3,{type:'sine',v:.035,f2:2600});noise(t,.25,.03,3000)},   /* v9.78 オリジナル変化球を投げた音 */
   boom:t=>{DX.impact(t,.9);noise(t,.9,.12,200);vt(80,t,1.2,{type:'sawtooth',v:.05,f2:35});vt(330,t+.6,.9,{type:'sawtooth',v:.03,f2:160})},   /* 膝の爆弾が爆発 */
   amibaOk:t=>{DX.riser(t,.5,.1);SK.fanfare(t+.5);DX.bells(t+.55,10,1568,.05);DX.coins(t+.9,24,.025);SK.pikiin(t+1.1)},   /* ツボ押し成功：キラキラのファンファーレ */
   amibaNg:t=>{[[392,.0],[370,.35],[349,.7],[311,1.05]].forEach(([f,d])=>vt(f,t+d,.5,{type:'sawtooth',v:.035}));vt(98,t+1.4,1.8,{type:'sawtooth',v:.05,f2:55});noise(t+1.4,1.2,.03,300)},   /* 失敗：ガーン……と下がっていく絶望の音 */
@@ -1611,13 +1621,15 @@ const play=fn=>{if(!SOUND)return;try{fn(ac().currentTime+.02)}catch(e){}};
 // v9.19：同時に出たカットインはまとめて、上から縦に並べて一度に表示する（0.15秒以内の呼び出しを1回にまとめる）
 let CUT_Q=0,CUT_B=[],CUT_L={};
 const cutBusy=()=>CUT_Q>0||!!document.querySelector('.cutin');
-function cutIn(name,look){if(CUT_B.includes(name))return;CUT_B.push(name);if(look)CUT_L[name]=look;if(CUT_Q)return;CUT_Q=1;setTimeout(()=>{const names=CUT_B,looks=CUT_L;CUT_B=[];CUT_L={};CUT_Q=0;
+/* v9.78 特殊能力のカットインと攻守交代の帯は重ねない：あとから来たほうが、先のものが消えるまで待つ（CUT_END／CHG_END＝消える時刻） */
+let CUT_END=0,CHG_END=0;
+function cutIn(name,look){if(CUT_B.includes(name))return;CUT_B.push(name);if(look)CUT_L[name]=look;const d0=Math.max(150,CHG_END-performance.now()+100);CUT_END=Math.max(CUT_END,performance.now()+d0+2250+CUT_B.length*120);if(CUT_Q)return;CUT_Q=1;setTimeout(()=>{const names=CUT_B,looks=CUT_L;CUT_B=[];CUT_L={};CUT_Q=0;
   const ov=document.createElement('div');ov.className='cutin';const lk=(G&&G.look)||LOOK;
   const isR=n=>Object.values(SKILLS).some(v=>v.gold&&v.n===n),anyR=names.some(isR);   // v9.35：虹の特殊能力は虹色のカットイン
   ov.innerHTML=`<div class="cstack">${names.map((n,i)=>`<div class="cband${isR(n)?' rbw':''}" style="animation-delay:${i*.12}s"><span class="cface">${faceSVG(looks[n]||lk)}</span><span class="ctx"><small>${isR(n)?'★虹の特殊能力 発動！！':'特殊能力 発動！'}</small><b>${esc(n)}</b></span></div>`).join('')}</div>`;
   const old=document.querySelector('.cutin');if(old)old.remove();
   document.body.appendChild(ov);setTimeout(()=>ov.remove(),2250+names.length*120);
-  play(t=>{names.forEach((_,i)=>SK.shaki(t+i*.12));SK.medal(t+.35,6+names.length*3);if(anyR){SK.kyu1(t+.05);SK.pikiin(t+.3);SK.fanfare(t+.55)}});if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}},150)}
+  play(t=>{names.forEach((_,i)=>SK.shaki(t+i*.12));SK.medal(t+.35,6+names.length*3);if(anyR){SK.kyu1(t+.05);SK.pikiin(t+.3);SK.fanfare(t+.55)}});if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}},d0)}
 
 // 突入音：サイレン2回→キメの和音4連発→キラキラ
 function feverSfx(){play(t=>DOPA[DOPS].fever(t))}
@@ -1801,6 +1813,17 @@ function fitCv(cv){if(!cv||cv.dataset.fit)return;cv.dataset.fit=1;
 setInterval(()=>{if(!document.querySelector('#app canvas.abc'))document.documentElement.classList.remove('nosc')},400);
 /* 画面が描かれたらすぐ合わせる（投球を待たない）。投球のときの fitCv は2回目以降は何もしない */
 addEventListener('DOMContentLoaded',()=>{for(const id of ['#app','#mbox']){const el=$(id);if(el)new MutationObserver(()=>requestAnimationFrame(()=>{const cv=el.querySelector('canvas.abc');if(cv)fitCv(cv)})).observe(el,{childList:true})}});
+/* v9.78 オリジナル変化球のエフェクト：色つきの光の尾＋オーラ。天翔は金色の光が上へ散る、水切りは青い波紋。自分が投げたときは球の名前も出す */
+function origFx(g,p,t,dur,ball,W,H,showName){const P=PITCHES[p.t],c=P.col,tt=Math.min(t,dur);
+  if(!p._snd){p._snd=1;play(SK.orig)}
+  g.save();g.globalCompositeOperation='lighter';
+  for(let i=14;i>=1;i--){const tb=tt-i*.018;if(tb<0)continue;const b=ball(tb),a=(1-i/15)*.55;g.fillStyle=`rgba(${c},${a})`;g.beginPath();g.arc(b.x,b.y,b.r*(1.1-i/30),0,7);g.fill()}
+  const b=ball(tt),gr=g.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r*3.2);gr.addColorStop(0,`rgba(${c},.8)`);gr.addColorStop(1,`rgba(${c},0)`);g.fillStyle=gr;g.beginPath();g.arc(b.x,b.y,b.r*3.2,0,7);g.fill();
+  const n=performance.now()/1000;
+  if(P.fx==='rise')for(let i=0;i<6;i++){const ph=(n*2.5+i/6)%1;g.fillStyle=`rgba(${c},${.7*(1-ph)})`;g.beginPath();g.arc(b.x+Math.sin(i*2.1+n*6)*b.r*1.6,b.y-ph*b.r*3.5,1.5+b.r*.18,0,7);g.fill()}
+  else for(let i=0;i<3;i++){const ph=(n*1.8+i/3)%1;g.strokeStyle=`rgba(${c},${.6*(1-ph)})`;g.lineWidth=2;g.beginPath();g.ellipse(b.x,b.y+b.r*1.2,b.r*(1+ph*2.4),b.r*(.3+ph*.7),0,0,7);g.stroke()}
+  g.restore();
+  if(showName&&t<dur+.6){g.save();g.font=`900 ${Math.round(W*.065)}px sans-serif`;g.textAlign='center';g.lineWidth=5;g.strokeStyle='rgba(0,0,0,.75)';g.fillStyle=`rgb(${c})`;g.strokeText(P.n+'！',W/2,H*.14);g.fillText(P.n+'！',W/2,H*.14);g.restore()}}
 function actionPitch(cv,bt,p,done,opt={}){fitCv(cv);const g=cv.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1);
   const W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);
   const cx=W/2,cy=H*.64,hw=Math.min(W*.2,82),hh=hw*1.2,rx0=(.06+bt.st.meet*.0039+.04*skLv(bt.skills,'wide'))*.5*(opt.pk&&opt.pk.kplus&&opt.pk.s>=2?1-.12*opt.pk.kplus:1),WIN=.2;   // v7.4：全体をもう一回り（8割）小さく   // ミートが高いほど大きい（v7.1：今までの標準の大きさ＝ミートA(80)。G(10)で約0.1、S(100)で約0.45）
@@ -1813,12 +1836,13 @@ function actionPitch(cv,bt,p,done,opt={}){fitCv(cv);const g=cv.getContext('2d'),
   const u=H/290,fy=H*.27,RP=PK[3][1].th;
   const P=PITCHES[p.t],dur=P.dur*(p.sp||1),kmh=p.kmh||Math.round(rr(...P.kmh)/(p.sp||1)),px=x=>cx+x*hw,py=y=>cy+y*hh,rel={x:cx+RP[0]*u,y:fy+RP[1]*u};
   // 打席に入ってから投げるまでの間（ここで構えてカーソルを動かせる）
-  let t0=performance.now()+(opt.wait??2300),swingAt=null,fin=false,raf=0,res=null,showUntil=0,drag=false;
+  let t0=Math.max(performance.now()+(opt.wait??2300),CHG_UNTIL),swingAt=null,fin=false,raf=0,res=null,showUntil=0,drag=false;
   // 変化球の曲がり：BK倍（v9で1.7倍に。投手の変化球の能力 p.bk でさらに変わる）。手元で急に曲がるよう k^3.4
   const {bx,by}=brkOf(p.t,p.bk||1),AIM=aimOf(p);   // v9.38：曲がり方は brkOf。打者に見えるのは AIM（投手のカーソル）だけ
   const ball=t=>{const k=clamp(t/dur,0,1),e=Math.pow(k,1.7),b3=Math.pow(k,3.4),tx=AIM.x,ty=AIM.y,bx=p.x-AIM.x,by=p.y-AIM.y;
     const fl=p.t==='kn'?k*(1-k)*4:0,sd=(p.x*7+p.y*13)%6;   // ナックル：途中でゆらゆら
-    return {x:rel.x+(px(tx)-rel.x)*e+bx*hw*b3+fl*Math.sin(k*19+sd)*hw*.14,y:rel.y+(py(ty)-rel.y)*e+by*hh*b3+fl*Math.cos(k*15+sd)*hh*.1,r:2+10*e,k}};
+    const hop=p.t==='mizukiri'?-Math.abs(Math.sin(k*Math.PI*2))*(1-k)*hh*.22:0;   /* v9.78 水切り：途中で2回はねる */
+    return {x:rel.x+(px(tx)-rel.x)*e+bx*hw*b3+fl*Math.sin(k*19+sd)*hw*.14,y:rel.y+(py(ty)-rel.y)*e+by*hh*b3+fl*Math.cos(k*15+sd)*hh*.1+hop,r:2+10*e,k}};
   function judge(){const t=(swingAt??performance.now())/1000-t0/1000;
     if(swingAt===null)return hbpAt(bt,p)?{swing:false,kind:'ball',hbp:true}:{swing:false,kind:inZone(p)?'strike':'ball'};
     const dt=t-dur;if(Math.abs(dt)>WIN)return {swing:true,kind:'strike',miss:true,dt};
@@ -1870,6 +1894,7 @@ function actionPitch(cv,bt,p,done,opt={}){fitCv(cv);const g=cv.getContext('2d'),
     if(t>=0&&t<dur&&!res){const b=ball(t),e=Math.pow(b.k,1.7),sx=px(AIM.x)+(b.x-rel.x-(px(AIM.x)-rel.x)*e),sy=py(AIM.y)+(b.y-rel.y-(py(AIM.y)-rel.y)*e),al=.25+.45*b.k;
       g.save();g.fillStyle=`rgba(255,255,255,${al*.35})`;g.strokeStyle=`rgba(255,255,255,${al})`;g.lineWidth=2;g.beginPath();g.arc(sx,sy,hw*.11,0,7);g.fill();g.stroke();
       g.strokeStyle=`rgba(255,255,255,${al*.6})`;g.lineWidth=1;g.beginPath();g.moveTo(sx-hw*.17,sy);g.lineTo(sx+hw*.17,sy);g.moveTo(sx,sy-hw*.17);g.lineTo(sx,sy+hw*.17);g.stroke();g.restore()}
+    if(t>=0&&(t<dur+.12||res||opt.watch)&&PITCHES[p.t]&&PITCHES[p.t].orig)origFx(g,p,t,dur,ball,W,H,!!opt.watch);   /* v9.78 オリジナル変化球の専用エフェクト */
     if(t>=0&&(t<dur+.12||res||opt.watch)){const b=ball(Math.min(t,dur));g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(b.x,b.y+b.r*1.3+4,b.r,b.r*.35,0,0,7);g.fill();
       g.fillStyle='#fff';g.beginPath();g.arc(b.x,b.y,b.r,0,7);g.fill();g.strokeStyle='#d33';g.lineWidth=1;g.beginPath();g.arc(b.x-b.r*.5,b.y,b.r*.7,-.9,.9);g.arc(b.x+b.r*.5,b.y,b.r*.7,2.24,4.04);g.stroke()}
     // カーソル（つかんでいる間は明るく）
@@ -1986,13 +2011,17 @@ const pRank=p=>rank(Math.round(score(p)));
 const teamRank=ps=>{try{return rank(teamPowers((ps||[]).map(p=>clean(p))).tot)}catch(e){return 'G'}};
 // CPUチーム（毎回同じ顔ぶれになるよう、idから作る乱数で生成）
 function seeded(str){let h=2166136261;for(const c of str)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489909);return ((h^=h>>>16)>>>0)/4294967296}}
-const CPU=[{id:'cpu1',name:'河川敷ルーキーズ',lv:32},{id:'cpu2',name:'港町シーガルズ',lv:45},{id:'cpu3',name:'北辰ウルフズ',lv:58},{id:'cpu4',name:'天城ファルコンズ',lv:70}];
+/* v9.78 CPUチームはランクGからSまでの8チーム（lv＝能力の中心。チームのランクがその字になるよう合わせてある）。9番目はエース投手 */
+const CPU=[{id:'cpuG',rk:'G',sn:'ちびっこ',name:'ちびっこスターズ',lv:12},{id:'cpuF',rk:'F',sn:'河川敷',name:'河川敷ルーキーズ',lv:30},{id:'cpuE',rk:'E',sn:'港町',name:'港町シーガルズ',lv:45},{id:'cpuD',rk:'D',sn:'山あい',name:'山あいベアーズ',lv:55},{id:'cpuC',rk:'C',sn:'北辰',name:'北辰ウルフズ',lv:65},{id:'cpuB',rk:'B',sn:'天城',name:'天城ファルコンズ',lv:75},{id:'cpuA',rk:'A',sn:'鷹ノ森',name:'鷹ノ森ホークス',lv:85},{id:'cpuS',rk:'S',sn:'伝説',name:'伝説オールスターズ',lv:98}];
 const FAM=['佐倉','杉本','大河','早瀬','神田','白石','藤代','松浦','野々村','桐生','矢吹','真壁','小野寺','久遠','東','南条'];
 const GIV=['ユウ','タク','ケン','ショウ','リク','ハル','ソラ','ジン','レン','カイ','ダイ','マサ'];
 function cpuTeam(c){const r=seeded(c.id),ks=Object.keys(SKILLS).filter(k=>!SKILLS[k].red);
   return {id:c.id,name:c.name,players:[...Array(9)].map(()=>{const st={};for(const s of STATS)st[s.k]=clamp(Math.round(c.lv+(r()-.5)*24),5,100);
     const sk=[];for(let j=0;j<Math.floor(c.lv/20);j++){const k=ks[Math.floor(r()*ks.length)];if(!sk.includes(k))sk.push(k)}
-    return {name:`${FAM[Math.floor(r()*FAM.length)]} ${GIV[Math.floor(r()*GIV.length)]}`,pos:'野手',st,bats:r()<.3?'L':'R',skills:sk}})}}
+    return {name:`${FAM[Math.floor(r()*FAM.length)]} ${GIV[Math.floor(r()*GIV.length)]}`,pos:'野手',st,bats:r()<.3?'L':'R',skills:sk}}).map((p,i)=>{if(i<8)return p;   /* 9番＝エース投手 */
+    const st={};for(const s of PSTATS)st[s.k]=clamp(Math.round(c.lv+(r()-.5)*16),5,100);const n=clamp(Math.round(c.lv/18),0,6),pk=[...BKEYS].sort(()=>r()-.5).slice(0,n);
+    const sk=[];for(let j=0;j<Math.floor(c.lv/25);j++){const k=P_SK[Math.floor(r()*P_SK.length)];if(!sk.includes(k))sk.push(k)}
+    return {name:p.name,pos:'投手',st,pk:['st',...pk],fav:Math.floor(r()*9),bats:'R',skills:sk}})}}
 
 // ---- 試合エンジン（ホストだけが動かす）。T[0]＝先攻、T[1]＝後攻 ----
 function defOf(ps){const a=ps.reduce((s,p)=>s+p.st.field+p.st.arm,0)/(ps.length*2);return (a-50)/350+ps.reduce((s,p)=>s+skLv(p.skills,'glove'),0)*.008}
@@ -2189,15 +2218,18 @@ function leaveGame(){const g=GM;if(!g)return;if(g.nr){if(!g.S||!g.S.done)g.nr.em
 function ls2(S){const n=Math.max(S.n||9,S.line[0].length,S.line[1].length),cols=[...Array(n).keys()];
   return `<table class="ls"><tr><th class="tm"></th>${cols.map(i=>`<th>${i+1}</th>`).join('')}<th class="r">計</th></tr>
   ${[0,1].map(s=>`<tr><td class="tm">${esc(S.names[s])}</td>${cols.map(i=>{const v=S.line[s][i];const now=!S.done&&s===S.sd&&i===S.inn-1;return `<td class="${now?'now':''}">${v===undefined?'':esc(v)}</td>`}).join('')}<td class="r">${tot(S,s)}</td></tr>`).join('')}</table>`}
-function chgFx(h,atk){const el=document.createElement('div');el.className='chg '+(atk?'atk':'dfn');
+let CHG_UNTIL=0;   /* v9.78 攻守交代の帯が消えて1秒たつまでは、次の球を投げ始めない */
+function chgFx(h,atk){const w=Math.max(0,CUT_END-performance.now()+100);CHG_END=performance.now()+w+1700;CHG_UNTIL=CHG_END+1000;
+  setTimeout(()=>{const el=document.createElement('div');el.className='chg '+(atk?'atk':'dfn');
   el.innerHTML=`<div class="cb"><small>${esc(h)}</small><b>攻守交代</b><span>${atk?'あなたのチームの攻撃！':'あなたのチームの守備！'}</span></div>`;document.body.appendChild(el);
-  play(t=>{SK.shaki(t);vt(atk?784:523,t+.18,.25,{v:.05});vt(atk?1175:784,t+.3,.45,{v:.05})});setTimeout(()=>el.remove(),1700)}
+  play(t=>{SK.shaki(t);vt(atk?784:523,t+.18,.25,{v:.05});vt(atk?1175:784,t+.3,.45,{v:.05})});setTimeout(()=>el.remove(),1700)},w)}
 function gameScreen(){const g=GM;if(!g||g.anim)return;musPlay('match');onTeam=true;closeModal();const S=g.S;
   if(!S||!S.line){$('#app').innerHTML=`<header class="top"><span class="yr">対戦</span></header><section class="panel tcard"><h2>接続中……</h2><p>相手と試合の準備をしています</p><button class="btn sub" id="lv">やめる</button></section>`;$('#lv').onclick=leaveGame;return}
   const iSide=g.side,oppTxt=g.cpu?'CPU':'オンライン';let mid='';
   /* v9.75 攻守交代の演出：表・裏が変わったら、帯で「攻守交代」と次が攻撃か守備かを出す */
-  {const hk=S.inn+'-'+S.sd;if(g.half&&g.half!==hk&&!S.done)chgFx(`${half(S)}`,S.sd===iSide);g.half=hk}
-  const lp=S.lp;
+  const lp=S.lp,rep=!g.cpu&&!S.quit&&lp&&lp.res&&lp.pitch&&lp.bat!==iSide&&g.seenLp!==lp.k&&g.T[lp.bat]&&g.T[lp.bat].players[lp.i];
+  /* v9.78：前の回の最後の球をふり返って見せるときは、それが終わってから帯を出す */
+  {const hk=S.inn+'-'+S.sd;if(g.half&&g.half!==hk&&!S.done){if(rep)g.chgP=[`${half(S)}`,S.sd===iSide];else chgFx(`${half(S)}`,S.sd===iSide)}g.half=hk;if(!rep&&g.chgP){if(!S.done)chgFx(...g.chgP);g.chgP=null}}
   if(!g.cpu&&!S.quit&&lp&&lp.res&&lp.pitch&&lp.bat!==iSide&&g.seenLp!==lp.k&&g.T[lp.bat]&&g.T[lp.bat].players[lp.i]){g.seenLp=lp.k;g.anim=true;
     const bt=clean(g.T[lp.bat].players[lp.i]),rs=JSON.parse(JSON.stringify(lp.res));if(!rs.play)delete rs.play;
     mid=`<section class="panel"><div class="sect">相手の打席：${esc(bt.name)}</div><canvas id="abc" class="abc"></canvas><p class="res">あなたの投球の結果</p></section>`;
@@ -2326,7 +2358,7 @@ function teamEdit(){G=null;onTeam=false;closeModal();const book=getBook(),ps=myP
 // ===================== 練習モード（v5） =====================
 // 打撃練習：選んだ打者で、選んだ球種・球速をエンドレスで打つ。毎球タイミングのズレを表示
 // 投球練習：球種とコースを選んで投げ、CPU打者をカウント勝負で打ち取る
-const PR={tab:'bat',who:'std',pt:'any',spd:1,brk:50,hint:0,lv:1,stop:null,st:null,cnt:{b:0,s:0},cpuI:0};
+const PR={tab:'bat',who:'std',pt:'any',spd:1,brk:50,hint:0,lv:2,stop:null,st:null,cnt:{b:0,s:0},cpuI:0};
 const STD={name:'標準の打者',st:{meet:50,power:50,speed:50,arm:50,field:50},skills:[],look:{face:0,hair:0,uni:0}};
 function prBatter(){if(PR.who==='std')return STD;const c=getBook().find(x=>x.id===PR.who);return c?clean(c):STD}
 const prCpuTeam=()=>cpuTeam(CPU[PR.lv]);
@@ -2337,7 +2369,7 @@ function practice(){musStop();G=null;onTeam=false;if(PR.stop){PR.stop();PR.stop=
   if(PR.tab==='bat'){const bt=prBatter();
     const sumTxt=`${PR.pt==='any'?'全部':PITCHES[PR.pt].s}・球速${({1.25:'おそい',1:'ふつう',.85:'はやい'})[PR.spd]||'ふつう'}・変化${({25:'小さい',50:'ふつう',85:'大きい'})[PR.brk||50]}・着弾${PR.hint?'投球中も':'空振り後'}`;
     body=`<section class="panel"><details class="prset" id="prSet" ${PR.open?'open':''}><summary>⚙ 設定：<b>${esc(sumTxt)}</b>　${PR.open?'▲':'▼'}</summary><div class="form" style="max-width:none"><label for="prWho">打者</label><select id="prWho"><option value="std">標準の打者（オール50）</option>${book.map(c=>`<option value="${esc(c.id)}" ${PR.who===c.id?'selected':''}>${esc(c.rank)}　${esc(c.name)}</option>`).join('')}</select></div>
-      <div class="lkrow" style="grid-template-columns:4em repeat(4,minmax(0,1fr));margin-top:8px" data-g="pt"><span>球種</span>${[opt('any',PR.pt,'全部'),...PKEYS.map(k=>opt(k,PR.pt,PITCHES[k].s))].map((h,i)=>(i&&i%4===0?'<span></span>':'')+h).join('')}</div>
+      <div class="lkrow" style="grid-template-columns:4em repeat(4,minmax(0,1fr));margin-top:8px" data-g="pt"><span>球種</span>${[opt('any',PR.pt,'全部'),...PBASE.map(k=>opt(k,PR.pt,PITCHES[k].s))].map((h,i)=>(i&&i%4===0?'<span></span>':'')+h).join('')}</div>
       <div class="lkrow" style="grid-template-columns:4em repeat(3,minmax(0,1fr));margin-top:6px" data-g="spd"><span>球速</span>${opt('1.25',String(PR.spd),'おそい')}${opt('1',String(PR.spd),'ふつう')}${opt('0.85',String(PR.spd),'はやい')}</div>
       <div class="lkrow" style="grid-template-columns:4em repeat(3,minmax(0,1fr));margin-top:6px" data-g="brk"><span>変化</span>${opt('25',String(PR.brk||50),'小さい')}${opt('50',String(PR.brk||50),'ふつう')}${opt('85',String(PR.brk||50),'大きい')}</div>
       <div class="lkrow" style="grid-template-columns:4em repeat(2,minmax(0,1fr));margin-top:6px" data-g="hint"><span>着弾地点</span>${opt('1',String(PR.hint|0),'投球中も出す')}${opt('0',String(PR.hint|0),'空振り・ファール後だけ')}</div>
@@ -2347,10 +2379,10 @@ function practice(){musStop();G=null;onTeam=false;if(PR.stop){PR.stop();PR.stop=
       <canvas id="abc" class="abc"></canvas><p class="res" id="prMsg">ドラッグでカーソルを動かして、はなすとスイング</p>
       <p class="note" style="margin-top:2px">${S.n}球　ヒット${S.h}　ホームラン${S.hr}　空振り${S.miss}</p></section>`}
   else{const ps=prCpuTeam().players,bt=ps[PR.cpuI%9];
-    body=`<section class="panel"><div class="lkrow" style="grid-template-columns:4em repeat(4,minmax(0,1fr))" data-g="lv"><span>相手</span>${CPU.map((c,i)=>opt(String(i),String(PR.lv),c.name.slice(0,4))).join('')}</div>
+    body=`<section class="panel"><div class="lkrow" style="grid-template-columns:4em repeat(4,minmax(0,1fr))" data-g="lv"><span>相手</span>${CPU.map((c,i)=>(i===4?'<span></span>':'')+opt(String(i),String(PR.lv),c.rk+' '+c.sn)).join('')}</div>
       <div class="sect" style="margin-top:10px">${PR.cpuI%9+1}番 ${esc(bt.name)} ${countHTML(PR.cnt)}<span>ミート${pRankV(bt.st.meet)} パワー${pRankV(bt.st.power)}</span></div>
       <canvas id="ppc" class="abc pp"></canvas>
-      ${ptypeBtns(PKEYS)}<button class="btn gold swing" id="ppGo">投げる！</button>
+      ${ptypeBtns(PBASE)}<button class="btn gold swing" id="ppGo">投げる！</button>
       <p class="res" id="prMsg">${PR.last?esc(PR.last):'球種を選んで、投げたいところをタップ（ドラッグで動かせる）'}</p><p class="note">奪三振${S.k}　四球${S.bb}　被安打${S.hit}　アウト${S.out}</p></section>`}
   $('#app').innerHTML=`<header class="top"><div><span class="yr">練習モード</span></div><span style="display:flex;gap:6px"><button class="btn sub mini" id="prReset">記録リセット</button><button class="btn sub mini" id="back">タイトルへ</button></span></header>${tabs}${body}`;
   $('#back').onclick=()=>{if(PR.stop){PR.stop();PR.stop=null}title()};
@@ -2360,7 +2392,7 @@ function practice(){musStop();G=null;onTeam=false;if(PR.stop){PR.stop();PR.stop=
   if(PR.tab==='bat'){$('#prWho').onchange=e=>{PR.who=e.target.value;practice()};$('#prSet').ontoggle=e=>{if(!!PR.open!==e.target.open){PR.open=e.target.open;practice()}};setTimeout(prBatLoop,30)}
   else setTimeout(()=>{const cv=$('#ppc');if(cv)pitchPicker(cv,prThrow,{types:[...document.querySelectorAll('.ptb')],go:$('#ppGo')})},30)}
 // 練習場のピッチャー（v9.48）：球速の選択→球速の能力、変化の選択→変化球の能力
-const prPitcher=()=>({pk:PKEYS,name:'練習場のピッチャー',look:{face:2,hair:0,uni:1},vel:({1.25:25,1:55,.85:85})[PR.spd]??55,ctl:60,sta:60,brk:PR.brk||50});
+const prPitcher=()=>({pk:PBASE,name:'練習場のピッチャー',look:{face:2,hair:0,uni:1},vel:({1.25:25,1:55,.85:85})[PR.spd]??55,ctl:60,sta:60,brk:PR.brk||50});
 function prBatLoop(){const cv=$('#abc');if(!cv||PR.tab!=='bat')return;const bt=prBatter(),pt=prPitcher();
   const p=cpuPitch(PR.pt==='st'?1:PR.pt==='any'?.35:0,PR.spd);if(PR.pt!=='any'&&PR.pt!=='st')p.t=PR.pt;
   p.bk=.6+pt.brk/100*.8;p.kmh=p.t==='st'?KMH(pt.vel)+rnd(-2,1):Math.round(KMH(pt.vel)*pkSpd(p.t));
