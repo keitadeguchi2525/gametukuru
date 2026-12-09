@@ -247,7 +247,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 @keyframes trFl{0%{opacity:0}25%{opacity:1}100%{opacity:0}}@keyframes trLn{from{transform:translateX(100%)}to{transform:translateX(-100%)}}@keyframes trBn{from{transform:translateX(-110%)}}
 @keyframes kIn{from{transform:scale(.2) rotate(-12deg);opacity:0}}@keyframes kTw{to{opacity:.3;transform:scale(.7)}}
 .chs{display:grid;gap:8px;margin-top:14px}
-/* v9.85 シナリオ表 */.scs{background:#0b2f22;border:1px solid #2f6e52;border-radius:12px;margin:8px 0;padding:6px 10px}.scs summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}.scs summary::-webkit-details-marker{display:none}.sci{width:44px;height:44px;flex:none;border-radius:50%;overflow:hidden;background:#e8f2ec;display:flex;align-items:center;justify-content:center}.sci svg{width:100%;height:100%}.scio{font-size:22px;color:#2b6cb0}.scn{display:flex;flex-direction:column}.scn small{color:var(--dim)}.scr{border-top:1px dashed #2f6e52;padding:7px 2px}.scr b{font-size:15px}.scw{display:inline-block;min-width:5.5em;font-size:11px;color:#9fd8b8;margin-right:6px}.scc{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:6px;font-size:12px;margin:4px 0 0 6px}.scc i{font-style:normal;color:#ffd23f}.scc span{color:#e6f2ec}.scc:has(>span:only-child){grid-template-columns:1fr}.scq{color:#7d8f86;letter-spacing:.1em}.scr.no b{color:#7d8f86}
+/* v9.85 シナリオ表 */.scs{background:#0b2f22;border:1px solid #2f6e52;border-radius:12px;margin:8px 0;padding:6px 10px}.scs summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}.scs summary::-webkit-details-marker{display:none}.sci{width:44px;height:44px;flex:none;border-radius:50%;overflow:hidden;background:#e8f2ec;display:flex;align-items:center;justify-content:center}.sci svg{width:100%;height:100%}.scio{font-size:22px;color:#2b6cb0}.scn{display:flex;flex-direction:column}.scn small{color:var(--dim)}.scr{border-top:1px dashed #2f6e52;padding:7px 2px}.scr b{font-size:15px}.scw{display:inline-block;min-width:5.5em;font-size:11px;color:#9fd8b8;margin-right:6px}.scc{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:6px;font-size:12px;margin:4px 0 0 6px}.scc i{font-style:normal;color:#ffd23f}.scc span{color:#e6f2ec}.scc:has(>span:only-child){grid-template-columns:1fr}.scq{color:#7d8f86;letter-spacing:.1em}.scun{background:#2a3a33;color:#7d8f86;font-weight:900}.scr.no b{color:#7d8f86}
 .res{background:#04170f;border-radius:10px;padding:10px 12px;color:var(--gold);font-weight:700}
 .pu{display:grid;grid-template-columns:4em 1.6em 2.2em 1fr auto auto auto;gap:6px;align-items:center;padding:7px 0;border-top:1px solid #1b4433}
 .pdiff{font-size:11px;color:#7dff6a;margin-left:2px}.puact{display:flex;gap:6px}.puact .btn{flex:1;padding-left:6px;padding-right:6px}
@@ -329,7 +329,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.86';
+const VERSION='v9.87';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -704,11 +704,13 @@ const SCN=[
   {w:'練習のあと',t:'スランプ？',c:[['原因を考える','精神+7、やる気-1'],['気にしない！','何も起きない']]},
   {w:'練習のあと',t:'練習試合',c:[['初球から打つ','ヒット（ミートで決まる）：技術+8、監督評価+3、やる気+1／凡退：精神+4'],['じっくり見ていく','55%で四球：精神+6、監督評価+1／見逃し三振：精神+3、監督評価-1']]},
   {w:'練習のあと',t:'監督の目',c:[[null,'監督評価+3、精神+2']]}]}];
+/* v9.87 まだ出会っていない人（そのグループのイベントを1つも見ていない）は顔を出さない。仲間4人と大門監督は入部の日から知っているので出す */
+const MET0=['taka','kiri','maru','hiyo','kantoku'];
 function scnScreen(back){const Q3='<span class="scq">？？？</span>';let all=0,seen=0;
   const sec=SCN.map(S=>{let n=0;const rows=S.r.map(r=>{all++;const ok=!!SEEN.e[r.t];if(ok){seen++;n++}
       if(!ok)return `<div class="scr no"><span class="scw">${esc(r.w)}</span><b>${Q3}</b></div>`;
       return `<div class="scr"><span class="scw">${esc(r.w)}</span><b>${esc(r.t)}</b>${r.c.map(([c,res])=>c===null?`<div class="scc"><span>${res}</span></div>`:`<div class="scc"><i>${esc(c)}</i><span>${SEEN.c[r.t+'|'+c]?res:Q3}</span></div>`).join('')}</div>`}).join('');
-    return `<details class="scs"${n?'':' '}><summary>${S.img?`<span class="sci">${charSVG(S.img)}</span>`:'<span class="sci scio">♪</span>'}<span class="scn"><b>${esc(S.h)}</b><small>見た ${n} / ${S.r.length}</small></span></summary><p class="note" style="text-align:left">${n?esc(S.d):'まだ見ていない'}</p>${rows}</details>`}).join('');
+    return `<details class="scs"${n?'':' '}><summary>${S.img&&(n||MET0.includes(S.img))?`<span class="sci">${charSVG(S.img)}</span>`:S.img?'<span class="sci scio scun">？</span>':'<span class="sci scio">♪</span>'}<span class="scn"><b>${esc(S.h)}</b><small>見た ${n} / ${S.r.length}</small></span></summary><p class="note" style="text-align:left">${n?esc(S.d):'まだ見ていない'}</p>${rows}</details>`}).join('');
   modal(`<h3>シナリオ表</h3><p class="note" style="text-align:left">今までのサクセスで見たイベントだけ中身が出る（${seen} / ${all}）。選んだことのない選択肢の結果は ？？？。</p>${sec}<div class="chs"><button class="btn" id="scOk">とじる</button></div>`);
   $('#scOk').onclick=()=>{closeModal();if(back)back();else if(G)render()}}
 function showEv(e){sfx('ev');if(e.bgm)musPlay(e.bgm);seeEv(e.t);
