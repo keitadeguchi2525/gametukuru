@@ -86,6 +86,12 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 .cband.rbw .ctx small{color:#fff;text-shadow:0 1px 0 #000a}.cband.rbw .ctx b{-webkit-text-stroke:1.5px #3a1060;text-shadow:0 3px 0 #3a1060,0 0 14px #fff}
 .cband.rbw::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,#fff9 45%,transparent 60%);background-size:250% 100%;animation:rbwshine .9s linear infinite}
 @keyframes rbwband{from{background-position:0 0}to{background-position:200% 0}}@keyframes rbwshine{from{background-position:150% 0}to{background-position:-100% 0}}
+/* v9.75 攻守交代の帯 */
+.chg{position:fixed;inset:0;z-index:40;pointer-events:none;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);animation:chgbg 1.7s ease both}
+.chg .cb{width:100%;padding:14px 0;text-align:center;color:#fff;transform:skewY(-5deg);animation:cutin 1.7s linear forwards;box-shadow:0 0 30px #000a}
+.chg.atk .cb{background:linear-gradient(90deg,#b3200f,#ff5a3d,#b3200f)}.chg.dfn .cb{background:linear-gradient(90deg,#0e3a8a,#2f7bff,#0e3a8a)}
+.chg .cb small{display:block;font:900 14px sans-serif;opacity:.9}.chg .cb b{display:block;font:400 40px 'Dela Gothic One',sans-serif;text-shadow:0 3px 0 #0008}.chg .cb span{display:block;font:900 16px sans-serif}
+@keyframes chgbg{0%{opacity:0}10%,85%{opacity:1}100%{opacity:0}}
 @keyframes cutin{0%{transform:skewY(-6deg) translateX(110%);animation-timing-function:cubic-bezier(.1,.9,.3,1)}12%{transform:skewY(-6deg) translateX(0)}84%{transform:skewY(-6deg) translateX(-3%);animation-timing-function:cubic-bezier(.7,0,.9,.4)}100%{transform:skewY(-6deg) translateX(-115%)}}
 .bj .bq{font-weight:900;font-size:16px;color:#fff}.bj .ba{font-size:15px;min-height:3em}.bj .ba.yes{color:#ffd23f;font-weight:900}.bj .ba.no{color:#9aa}
 .bres{font:400 34px "Dela Gothic One";text-align:center;animation:jpin .4s cubic-bezier(.2,1.6,.4,1) both;transform:scale(.2)}.bres.yes.rbw{font-size:52px;background:linear-gradient(90deg,#ff3b3b,#ffd23f,#4cff6a,#3bc8ff,#c46bff,#ff3b3b);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1.5px #fff;animation:jpin .4s cubic-bezier(.2,1.6,.4,1) both,jprb .5s linear infinite;filter:drop-shadow(0 0 10px #ffd23f)}
@@ -321,7 +327,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.74';
+const VERSION='v9.75';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -1119,12 +1125,13 @@ ${[[180,190],[245,147],[180,122],[115,147]].map(([x,y])=>`<rect x="${x-4}" y="${
 function title(){bgmStop();musPlay('title');G=null;onTeam=false;if(PR.stop){PR.stop();PR.stop=null}closeModal();const sv=migrateSave(load(SAVE)),book=getBook();
   $('#app').innerHTML=`<div class="title">${STADIUM}<h1>白球ロード</h1><p class="lead">3年間で、きみだけの野球選手を育てよう。</p>
     <div class="tbtns"><button class="btn gold" id="sc">選手育成${sv?'<small style="display:block;font-size:11px;opacity:.8">つづきあり：'+esc(sv.name)+'</small>':''}</button>
-      <button class="btn" id="teb">チーム編成<small style="display:block;font-size:11px;opacity:.8">チーム対戦（オンライン・CPU）もここから</small></button>
+      <button class="btn" id="teb">チーム編成<small style="display:block;font-size:11px;opacity:.8">名鑑の選手で9人のチームを作る</small></button>
+      <button class="btn" id="onb">オンライン対戦<small style="display:block;font-size:11px;opacity:.8">友だちやCPUチームと試合する</small></button>
       <button class="btn" id="prb">練習モード（打撃・投球）</button>
       <button class="btn sub" id="bk">選手名鑑（${book.length}人）</button>
       <div style="display:flex;gap:8px;justify-content:center"><button class="btn sub mini" id="cfgb">⚙ 設定</button><button class="btn sub mini" id="xfb">📲 データ引き継ぎ</button></div>
 </div></div>`;$('#xfb').onclick=()=>xferMenu();
-  $('#sc').onclick=successMenu;$('#teb').onclick=teamEdit;$('#prb').onclick=practice;$('#bk').onclick=showBook;$('#cfgb').onclick=settings}
+  $('#sc').onclick=successMenu;$('#teb').onclick=teamEdit;$('#onb').onclick=teamScreen;$('#prb').onclick=practice;$('#bk').onclick=showBook;$('#cfgb').onclick=settings}
 // ===================== データ引き継ぎ（v9.60） =====================
 // パソコン⇔スマホでデータを送る。送る側に6けたの番号が出て、受け取る側がその番号を入れると、PeerJS で直接送られる（ログインなし）
 // つながらないとき用に「引き継ぎコード」（データを文字にしたもの）をコピーして貼り付ける方法もある
@@ -1218,6 +1225,8 @@ function successMenu(){musPlay('title');const sv=migrateSave(load(SAVE));
   bindLook();$('#back').onclick=title;
   $('#nw').onclick=()=>{const n=$('#nm').value.trim()||'日向 カケル';G=newGame(n,$('#ps').value,LOOK);G.bats=$('#bh').value==='L'?'L':'R';startTurn()};
   if(sv)$('#cn').onclick=()=>{G=sv;if(G.turn>=CAL.length||G.final){ending();return}if(G.tour){render();resumeTour();return}if(!G.assign||G.assignT!==G.turn)assign();render()}}
+// v9.75：チーム編成・チーム対戦から選手1人の詳細（名鑑のカード）を見る
+function showCard(c){if(!c)return;modal(`<div class="card">${cardHTML(c)}</div><div class="chs"><button class="btn sub" id="bkc">とじる</button></div>`);$('#bkc').onclick=closeModal}
 function showBook(){const book=getBook();modal(`<h3>選手名鑑</h3><div class="book">${book.length?book.map((c,i)=>`<p><button class="btn mini sub" data-b="${i}">見る</button>　<b style="color:${RANKCOL[c.rank]};font-family:'Dela Gothic One'">${c.rank}</b>　${esc(c.name)}（${esc(c.pos)}）総合${c.score}　${c.sett?`<span style="color:${TALENT[c.sett-1].c==='rbw'?'#ffd23f':TALENT[c.sett-1].c}">${TALENT[c.sett-1].n}</span>　`:''}${esc(c.date)}</p>`).join(''):'<p>まだ誰もいない。最初の選手を育てよう！</p>'}</div><div class="chs"><button class="btn sub" id="bkc">とじる</button></div>`);
     $('#bkc').onclick=closeModal;$('#mbox').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{modal(`<div class="card">${cardHTML(book[+b.dataset.b])}</div><div class="chs"><button class="btn sub" id="bkc">とじる</button></div>`);$('#bkc').onclick=closeModal})}
 // ===================== キャラクリ（v3） =====================
@@ -1746,7 +1755,11 @@ function actionPitch(cv,bt,p,done,opt={}){fitCv(cv);const g=cv.getContext('2d'),
       /* v9.74：見る側（自分が投げる）で相手が空振りしたときは、タイミングを外して球のない所を振る。ブンッと音も鳴らす */
       const wm=opt.watch&&opt.res&&opt.res.swing&&opt.res.miss,sw=swingAt??(opt.watch&&opt.res&&opt.res.swing?t0+dur*1000-(wm?(p.t==='st'?170:300):110):null),k=sw!==null&&now>=sw?clamp((now-sw)/(wm?300:240),0,1):null;
       if(wm&&k!==null&&!opt.res.whiff){opt.res.whiff=1;play(t=>{noise(t,.22,.09,900);noise(t+.05,.16,.05,2200)})}
-      const tg=opt.watch?(wm?[px(p.x+(p.x>0?-.7:.7)),py(p.y+(p.y>0?-.95:.95))]:[px(p.x),py(p.y)]):[px(CUR.x),py(CUR.y)],S=hh*2.05/100;
+      const wx=clamp(p.x+(p.x>0?-1:1)*(rx*1.6+.18),-1.2,1.2),wy=clamp(p.y+(p.y>0?-1:1)*(ry*1.8+.22),-1.1,1.1),tg=opt.watch?(wm?[px(wx),py(wy)]:[px(p.x),py(p.y)]):[px(CUR.x),py(CUR.y)],S=hh*2.05/100;
+      /* v9.75：空振りのときは、相手が振った位置にミートカーソルを出す（振った瞬間から結果のあとまで） */
+      if(wm&&k!==null){const ex=px(wx),ey=py(wy);g.save();g.fillStyle='rgba(255,90,90,.28)';g.strokeStyle='#ff6b5e';g.lineWidth=3;g.beginPath();g.ellipse(ex,ey,Math.max(12,rx*hw),Math.max(10,ry*hh),0,0,7);g.fill();g.stroke();
+        g.fillStyle='rgba(255,140,40,.6)';g.beginPath();g.ellipse(ex,ey,rx*hw*.3,ry*hh*.3,0,0,7);g.fill();
+        g.font="900 12px 'M PLUS 1p',sans-serif";g.textAlign='center';g.lineWidth=3;g.strokeStyle='rgba(0,0,0,.75)';g.strokeText('相手が振った所',ex,ey+Math.max(10,ry*hh)+15);g.fillStyle='#ffd0cc';g.fillText('相手が振った所',ex,ey+Math.max(10,ry*hh)+15);g.restore()}
       drawBatter(g,cx-dir*(hw+24*S),H*.985,S,dir,k,tg,uc,tc,now)}
     // ボール
     /* v9.72 球の影：今の位置からまっすぐ来たらゾーンのどこに来るか（変化の途中までの曲がりを足した位置）を、ゾーンの上に半透明の丸で出す */
@@ -1848,7 +1861,10 @@ const TEAMKEY='hakkyuRoad_team',RECKEY='hakkyuRoad_rec';
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function getBook(){const b=load(BOOK)||[];let ch=false;for(const c of b){if(!c.id){c.id=rid();ch=true}if(!c.sett){c.sett=rollSett();ch=true}
     /* v9.51：登録ずみの選手も今の査定で総合評価とランクを計算し直す */try{if(c.st&&Array.isArray(c.skills)){const sc=Math.round(score({...c,skills:c.skills.filter(k=>SKILLS[k])})*10)/10,r=rank(Math.round(sc));if(sc!==c.score||r!==c.rank){c.score=sc;c.rank=r;ch=true}}}catch(e){}}/* 旧カードにも才能（設定）を付与 */if(ch)try{localStorage.setItem(BOOK,JSON.stringify(b))}catch(e){}return b}
-const TM=Object.assign({name:'',ids:[]},load(TEAMKEY)||{});
+const TM=Object.assign({name:'',ids:[],mode:'dg'},load(TEAMKEY)||{});
+// v9.75 試合形式：ダイジェスト戦（今まで。9回で各回の山場だけ自分でプレイ）、フルイニング戦（9回・全打席）、ハーフ戦（5回・全打席）
+const MODES={dg:{n:'ダイジェスト戦',d:'9回・各回の山場だけ自分でプレイ',inn:9,all:false},full:{n:'フルイニング戦',d:'9回・全打席を自分でプレイ',inn:9,all:true},half:{n:'ハーフ戦',d:'5回・全打席を自分でプレイ',inn:5,all:true}};
+const modeOf=S=>MODES[S&&S.mode]||MODES.dg;
 const saveTM=()=>{try{localStorage.setItem(TEAMKEY,JSON.stringify(TM))}catch(e){}};
 const REC=Object.assign({w:0,l:0,d:0},load(RECKEY)||{});
 const HELPER=i=>({look:{face:i%3,hair:(i+1)%3,uni:2},name:`助っ人${i+1}`,pos:'野手',st:{meet:40,power:38,speed:42,arm:40,field:40},skills:[]});
@@ -1884,12 +1900,12 @@ function pa(bt,dfn,ctx,bonus){const s=bt.st,sk=k=>bt.skills.includes(k);
   return 'out'}
 const tot=(S,i)=>S.line[i].reduce((a,b)=>a+(+b||0),0);
 const half=S=>`${S.inn}回${S.sd?'裏':'表'}`;
-function newGame2(T){return {T,dfn:[defOf(T[1].players),defOf(T[0].players)],S:{names:[T[0].name,T[1].name],line:[[0],[]],inn:1,sd:0,outs:0,b:[-1,-1,-1],idx:[0,0],pa:0,key:false,log:[],pend:null,done:false,seq:0,
+function newGame2(T,mode){mode=MODES[mode]?mode:'dg';return {T,dfn:[defOf(T[1].players),defOf(T[0].players)],S:{mode,n:MODES[mode].inn,names:[T[0].name,T[1].name],line:[[0],[]],inn:1,sd:0,outs:0,b:[-1,-1,-1],idx:[0,0],pa:0,key:false,log:[],pend:null,done:false,seq:0,
   box:[T[0].players.map(()=>[0,0,0,0]),T[1].players.map(()=>[0,0,0,0])]}}}
 const glog=(S,s)=>{S.log.unshift(s);if(S.log.length>7)S.log.pop()};
 function runGame(E){const S=E.S;
   while(!S.done&&!S.pend){const bt=E.T[S.sd].players[S.idx[S.sd]%9],risp=S.b[1]>=0||S.b[2]>=0;
-    if(!S.key&&(risp||S.pa>=2)){S.key=true;S.pend={id:++S.seq,bat:S.sd,i:S.idx[S.sd]%9,b:0,s:0,f:0,no:0,ph:'pitch',pitch:null,last:'',t:Date.now()};return}
+    if(modeOf(S).all||(!S.key&&(risp||S.pa>=2))){S.key=true;S.pend={id:++S.seq,bat:S.sd,i:S.idx[S.sd]%9,b:0,s:0,f:0,no:0,ph:'pitch',pitch:null,last:'',t:Date.now()};return}
     doPA(E,0,null)}}
 function doPA(E,bonus,key,forced){const S=E.S,sd=S.sd,T=E.T[sd].players,i=S.idx[sd]%9,bt=T[i],bx=S.box[sd][i];S.idx[sd]++;S.pa++;
   const r=forced||pa(bt,E.dfn[sd],{risp:S.b[1]>=0||S.b[2]>=0,behind:tot(S,sd)<tot(S,1-sd),ace:1},bonus);let sc=0,b=S.b;const spd=j=>j>=0?T[j].st.speed:50;
@@ -1909,11 +1925,11 @@ function doPA(E,bonus,key,forced){const S=E.S,sd=S.sd,T=E.T[sd].players,i=S.idx[
   else if(r==='hr')glog(S,`${half(S)} ${bt.name}の${sc>1?sc+'ラン':'ソロ'}ホームラン！`);
   else if(sc)glog(S,`${half(S)} ${bt.name}の${nm}で${sc}点`);
   S.last={who:bt.name,r:nm,sc,key:!!key};
-  if(sd===1&&S.inn>=9&&tot(S,1)>tot(S,0)){glog(S,`${half(S)} ${bt.name}がサヨナラ！`);S.done=true;return}
+  if(sd===1&&S.inn>=(S.n||9)&&tot(S,1)>tot(S,0)){glog(S,`${half(S)} ${bt.name}がサヨナラ！`);S.done=true;return}
   if(S.outs>=3)endHalf(S)}
 function endHalf(S){S.outs=0;S.b=[-1,-1,-1];S.pa=0;S.key=false;
-  if(S.sd===0){if(S.inn>=9&&tot(S,1)>tot(S,0)){S.line[1].push('X');S.done=true}else{S.sd=1;S.line[1].push(0)}}
-  else if((S.inn>=9&&tot(S,0)!==tot(S,1))||S.inn>=12)S.done=true;
+  if(S.sd===0){if(S.inn>=(S.n||9)&&tot(S,1)>tot(S,0)){S.line[1].push('X');S.done=true}else{S.sd=1;S.line[1].push(0)}}
+  else if((S.inn>=(S.n||9)&&tot(S,0)!==tot(S,1))||S.inn>=(S.n||9)+3)S.done=true;
   else{S.inn++;S.sd=0;S.line[0].push(0)}}
 // ---- オンライン（いま開いている人どうし） ----
 // ---- v9.31 ログインなしのオンライン（PeerJS）----
@@ -1995,34 +2011,34 @@ function pushPresence(){if(!NET.room)return;const t=myTeam();
 async function loadNames(){const ids=[...new Set(PEERS().map(p=>p.by).filter(Boolean))].filter(id=>!(id in NET.names));
   if(!ids.length||!NET.user)return;try{const ps=await NET.user.profiles(ids);for(const id of ids)NET.names[id]=(ps[id]&&ps[id].name)||'';refreshTeam()}catch(e){}}
 const peerName=p=>{const q=PEERS().find(x=>x.peer===p.peer),pn=q&&q.presence&&q.presence.pn;return (pn&&String(pn).slice(0,12))||(p.by&&NET.names[p.by])||'だれか'};
-function sendInvite(p){if(NET.out)return;const gid=rid();NET.out={gid,to:p.peer,t:setTimeout(()=>{if(NET.out&&NET.out.gid===gid){NET.out=null;toast('返事がなかった');refreshTeam()}},30000)};
-  NET.room.emit('invite',{to:p.peer,gid,team:myTeam()}).catch(()=>{NET.out=null;toast('挑戦状を送れなかった（このページの権限では送れないかも）')});
+function sendInvite(p){if(NET.out)return;const gid=rid();NET.out={gid,to:p.peer,mode:TM.mode,t:setTimeout(()=>{if(NET.out&&NET.out.gid===gid){NET.out=null;toast('返事がなかった');refreshTeam()}},30000)};
+  NET.room.emit('invite',{to:p.peer,gid,mode:TM.mode,team:myTeam()}).catch(()=>{NET.out=null;toast('挑戦状を送れなかった（このページの権限では送れないかも）')});
   toast('挑戦状を送った！ 返事を待っています');refreshTeam()}
 function onInvite(m){const d=m.data||{};if(m.isMe||d.to!==NET.me||typeof d.gid!=='string')return;
   if(GM&&!(GM.S&&GM.S.done)){NET.room.emit('reply',{to:m.peer,gid:d.gid,ok:false}).catch(()=>{});return}
-  NET.invite={from:m.peer,gid:d.gid.slice(0,20),team:{name:String((d.team&&d.team.name)||'チーム').slice(0,16),players:lineup(d.team&&d.team.players)},who:peerName(m)};sfx('ev');
+  NET.invite={from:m.peer,gid:d.gid.slice(0,20),team:{name:String((d.team&&d.team.name)||'チーム').slice(0,16),players:lineup(d.team&&d.team.players)},who:peerName(m),mode:MODES[d.mode]?d.mode:'dg'};sfx('ev');
   const iv=NET.invite;
-  modal(`<div class="ev"><h3>挑戦状が届いた！</h3><p>${esc(iv.who)}さんの <b>${esc(iv.team.name)}</b>（チーム力 <b style="color:${RANKCOL[teamRank(iv.team.players)]}">${teamRank(iv.team.players)}</b>）から対戦の申しこみ。</p>
+  modal(`<div class="ev"><h3>挑戦状が届いた！</h3><p>${esc(iv.who)}さんの <b>${esc(iv.team.name)}</b>（チーム力 <b style="color:${RANKCOL[teamRank(iv.team.players)]}">${teamRank(iv.team.players)}</b>）から対戦の申しこみ。<br>試合形式：<b>${MODES[iv.mode].n}</b>（${MODES[iv.mode].d}）</p>
     <p style="font-size:14px;color:var(--dim)">あなたのチーム：${esc(myTeam().name)}（${myPlayers().length}人＋助っ人）</p>
     <div class="chs"><button class="btn gold" id="ivOk">受けて立つ！</button><button class="btn sub" id="ivNo">ことわる</button></div></div>`);
   $('#ivOk').onclick=()=>{if(NET.invite!==iv)return;NET.invite=null;NET.room.emit('reply',{to:iv.from,gid:iv.gid,ok:true,team:myTeam()}).catch(()=>{});startOnline(false,iv.gid,iv.from,iv.team)};
   $('#ivNo').onclick=()=>{NET.invite=null;NET.room.emit('reply',{to:iv.from,gid:iv.gid,ok:false}).catch(()=>{});closeModal();refreshTeam()}}
 function onReply(m){const d=m.data||{};if(m.isMe||d.to!==NET.me||!NET.out||d.gid!==NET.out.gid||m.peer!==NET.out.to)return;
-  clearTimeout(NET.out.t);const gid=NET.out.gid;NET.out=null;
+  clearTimeout(NET.out.t);const gid=NET.out.gid,mode=NET.out.mode;NET.out=null;
   if(!d.ok){toast('ことわられた……');refreshTeam();return}
-  startOnline(true,gid,m.peer,{name:String((d.team&&d.team.name)||'チーム').slice(0,16),players:lineup(d.team&&d.team.players)})}
+  startOnline(true,gid,m.peer,{name:String((d.team&&d.team.name)||'チーム').slice(0,16),players:lineup(d.team&&d.team.players)},mode)}
 
 // ---- 試合の進め方（CPU・オンライン共通） ----
 // GM：{S:状態, side:自分が先攻0/後攻1, host:試合を進める側か, E:エンジン(ホストのみ), opp:相手のpeer, nr:部屋}
 // 勝負の打席は1球ずつ：守る側が球種とコースを選ぶ（ph:'pitch'）→ 打つ側がアクションで打つ（ph:'swing'）→ ホストがカウントを進める
 let GM=null;
-function startCPU(c){const opp=cpuTeam(c),me=myTeam();const E=newGame2([opp,me]);runGame(E);
+function startCPU(c){const opp=cpuTeam(c),me=myTeam();const E=newGame2([opp,me],TM.mode);runGame(E);
   GM={S:E.S,E,side:1,host:true,cpu:true,oppName:opp.name,T:E.T};cpuTurn();gameScreen()}
 // CPU戦：CPUが投げる番なら少し待って投げる
 function cpuTurn(){const g=GM;if(!g||!g.cpu||!g.S.pend)return;const pd=g.S.pend;if(pd.ph==='pitch'&&pd.bat===g.side&&!pd.cpuQ){pd.cpuQ=1;setTimeout(()=>{if(GM===g&&g.S.pend===pd){pd.cpuQ=0;hostPitch(cpuPitch(.5,1,pkOf(g.T[1-g.side].players.find(x=>x.pst)||{pk:BKEYS})))}},700)}}
-async function startOnline(host,gid,oppPeer,oppTeam){const me=myTeam();closeModal();
+async function startOnline(host,gid,oppPeer,oppTeam,mode){const me=myTeam();closeModal();
   GM={S:null,side:host?1:0,host,cpu:false,opp:oppPeer,oppName:oppTeam.name,T:host?[oppTeam,me]:[me,oppTeam],timers:[]};const g=GM;
-  if(host){g.E=newGame2(g.T);runGame(g.E);g.S=g.E.S}
+  if(host){g.E=newGame2(g.T,mode);runGame(g.E);g.S=g.E.S}
   pushPresence();gameScreen();
   try{g.nr=await NET.room.join('g-'+gid.toLowerCase().replace(/[^a-z0-9]/g,''))}catch(e){toast('対戦の部屋に入れなかった');endOnline('部屋に入れなかった');return}
   if(GM!==g){g.nr.leave();return}
@@ -2066,12 +2082,17 @@ function finishGame(){const g=GM;if(!g||g.fin)return;g.fin=true;const S=g.S,my=t
 function endOnline(why){const g=GM;if(!g)return;g.S=g.S&&g.S.line?{...g.S,done:true,quit:why}:{names:['',''],line:[[],[]],log:[],box:[[],[]],done:true,quit:why};g.fin=true;gameScreen()}
 function leaveGame(){const g=GM;if(!g)return;if(g.nr){if(!g.S||!g.S.done)g.nr.emit('bye',{}).catch(()=>{});g.nr.leave().catch(()=>{})}
   (g.timers||[]).forEach(clearInterval);GM=null;pushPresence();teamScreen()}
-function ls2(S){const n=Math.max(9,S.line[0].length,S.line[1].length),cols=[...Array(n).keys()];
+function ls2(S){const n=Math.max(S.n||9,S.line[0].length,S.line[1].length),cols=[...Array(n).keys()];
   return `<table class="ls"><tr><th class="tm"></th>${cols.map(i=>`<th>${i+1}</th>`).join('')}<th class="r">計</th></tr>
   ${[0,1].map(s=>`<tr><td class="tm">${esc(S.names[s])}</td>${cols.map(i=>{const v=S.line[s][i];const now=!S.done&&s===S.sd&&i===S.inn-1;return `<td class="${now?'now':''}">${v===undefined?'':esc(v)}</td>`}).join('')}<td class="r">${tot(S,s)}</td></tr>`).join('')}</table>`}
+function chgFx(h,atk){const el=document.createElement('div');el.className='chg '+(atk?'atk':'dfn');
+  el.innerHTML=`<div class="cb"><small>${esc(h)}</small><b>攻守交代</b><span>${atk?'あなたのチームの攻撃！':'あなたのチームの守備！'}</span></div>`;document.body.appendChild(el);
+  play(t=>{SK.shaki(t);vt(atk?784:523,t+.18,.25,{v:.05});vt(atk?1175:784,t+.3,.45,{v:.05})});setTimeout(()=>el.remove(),1700)}
 function gameScreen(){const g=GM;if(!g||g.anim)return;musPlay('match');onTeam=true;closeModal();const S=g.S;
   if(!S||!S.line){$('#app').innerHTML=`<header class="top"><span class="yr">対戦</span></header><section class="panel tcard"><h2>接続中……</h2><p>相手と試合の準備をしています</p><button class="btn sub" id="lv">やめる</button></section>`;$('#lv').onclick=leaveGame;return}
   const iSide=g.side,oppTxt=g.cpu?'CPU':'オンライン';let mid='';
+  /* v9.75 攻守交代の演出：表・裏が変わったら、帯で「攻守交代」と次が攻撃か守備かを出す */
+  {const hk=S.inn+'-'+S.sd;if(g.half&&g.half!==hk&&!S.done)chgFx(`${half(S)}`,S.sd===iSide);g.half=hk}
   const lp=S.lp;
   if(!g.cpu&&!S.quit&&lp&&lp.res&&lp.pitch&&lp.bat!==iSide&&g.seenLp!==lp.k&&g.T[lp.bat]&&g.T[lp.bat].players[lp.i]){g.seenLp=lp.k;g.anim=true;
     const bt=clean(g.T[lp.bat].players[lp.i]),rs=JSON.parse(JSON.stringify(lp.res));if(!rs.play)delete rs.play;
@@ -2083,7 +2104,7 @@ function gameScreen(){const g=GM;if(!g||g.anim)return;musPlay('match');onTeam=tr
     <section class="panel"><div class="sect">${esc(S.names[iSide])}の打撃成績</div><table class="bx">${g.T[iSide].players.map((p,i)=>{const b=bx[i]||[0,0,0,0];return `<tr><td>${i+1}</td><td>${esc(p.name)}</td><td>${b[0]}打数${b[1]}安打</td><td>${b[2]?b[2]+'本塁打':''}</td><td>${b[3]?b[3]+'打点':''}</td></tr>`}).join('')}</table></section>`}
   else if(S.pend){const pd=S.pend,iBat=pd.bat===iSide,bt=clean(g.T[pd.bat].players[pd.i]),key=pd.id+'-'+pd.no;
     const runners=(S.b||[]).map((x,j)=>x>=0?['一','二','三'][j]:'').filter(Boolean);
-    const head=`<div class="sect">勝負の打席 ${countHTML(pd,S.outs)}<span>のこり <b id="cd">-</b>秒</span></div>
+    const head=`<div class="sect">${modeOf(S).all?'打席':'勝負の打席'} ${countHTML(pd,S.outs)}<span>のこり <b id="cd">-</b>秒</span></div>
       <p class="sit">${half(S)}　${S.outs}死　${runners.length?'ランナー'+runners.join('・')+'塁':'ランナーなし'}</p>
       <div class="btl"><span class="mini-av">${faceSVG(bt.look)}</span><div>${iBat?'あなたのチームの攻撃':'相手の攻撃'}：<b>${esc(bt.name)}</b><br><small style="color:var(--dim)">ミート${pRankV(bt.st.meet)} パワー${pRankV(bt.st.power)}${bt.skills.length?'　'+skShow(bt.skills).map(k=>SKILLS[k].n).join(' '):''}</small></div></div>
       ${iBat?(()=>{const a=(g.T[1-pd.bat].players||[]).find(x=>x.pst);return pitcherCard(a?{name:a.name,look:a.look,...a.pst}:{name:'助っ人投手',look:{face:1,hair:2,uni:2},vel:32,ctl:32,sta:32,brk:45},g.T[1-pd.bat].name||'')})():''}
@@ -2094,7 +2115,7 @@ function gameScreen(){const g=GM;if(!g||g.anim)return;musPlay('match');onTeam=tr
     else if(!iBat&&pd.ph==='pitch'&&g.sentPick!==key){
       mid=`<section class="panel">${head}<p class="tend">球種を選んで、投げたいところをタップ（ドラッグで動かせる）。打者の読みを外そう。</p><canvas id="ppc" class="abc pp"></canvas>
         ${ptypeBtns(pkOf(g.T[g.side].players.find(x=>x.pst)||{pk:BKEYS}))}<button class="btn gold swing" id="ppGo">投げる！</button></section>`;
-      setTimeout(()=>{const cv=$('#ppc');if(!cv)return;pitchPicker(cv,p=>{g.sentPick=key;const ace=g.T[g.side].players.find(x=>x.pst);if(ace)p=throwPitch(p,pitcherMods(ace.pst,ace.skills,0,favOf(ace)));if(g.host)hostPitch(p);else g.nr.emit('pick',{id:pd.id,no:pd.no,p}).catch(()=>{});gameScreen()},{types:[...document.querySelectorAll('.ptb')],go:$('#ppGo'),...(()=>{const a=g.T[g.side].players.find(x=>x.pst);return a?{fav:favOf(a),bk:.6+a.pst.brk/100*.8}:{fav:-1}})()})},0)}
+      setTimeout(()=>{const cv=$('#ppc');if(!cv)return;pitchPicker(cv,p=>{g.sentPick=key;const ace=g.T[g.side].players.find(x=>x.pst);if(ace)p=throwPitch(p,pitcherMods(ace.pst,ace.skills,0,favOf(ace)));if(g.host)hostPitch(p);else g.nr.emit('pick',{id:pd.id,no:pd.no,p}).catch(()=>{});if(!g.cpu)gameScreen()}   /* v9.75：CPU戦は hostPitch が投球の画面を出すので、ここで描き直すと投球が見えなくなっていた */,{types:[...document.querySelectorAll('.ptb')],go:$('#ppGo'),...(()=>{const a=g.T[g.side].players.find(x=>x.pst);return a?{fav:favOf(a),bk:.6+a.pst.brk/100*.8}:{fav:-1}})()})},0)}
     else if(g.cpu&&!iBat&&pd.ph==='swing'&&pd.pitch&&g.watched!==key){g.watched=key;
       mid=`<section class="panel">${head}<canvas id="abc" class="abc"></canvas><p class="res">打者が打っています……</p></section>`;
       setTimeout(()=>{const cv=$('#abc');if(cv)actionPitch(cv,bt,pd.pitch,()=>{},{watch:true,wait:1300,msg:'あなたの投球！',res:pd.cpuR})},30)}
@@ -2121,10 +2142,11 @@ function teamScreen(){musStop();G=null;onTeam=true;initNet();const book=getBook(
   const raw=NET.room?PEERS().filter(p=>!p.isMe&&p.kind!=='agent'):[],notReady=raw.filter(p=>!(p.presence&&p.presence.v===2));
   const diag=NET.st==='ok'?`<p class="note" style="text-align:left;font-size:11px;opacity:.85">接続状況：つながっている／このページを開いている人 あなた＋${raw.length}人${notReady.length?`（うち${notReady.length}人はまだ準備ができていない：${notReady.map(p=>esc(peerName(p))+(p.guest?'・ゲスト':'')).join('、')}）`:''}${NET.perr&&!NET.p2p?`<br><span style="color:var(--red)">あなたのチーム情報を送れませんでした（${esc(NET.perr)}）。このページを「見るだけ」の権限で開いている可能性があります。持ち主に、操作できる権限で招待してもらってください。</span>`:''}</p>`:'';
   $('#app').innerHTML=`<header class="top"><div><span class="yr">チーム対戦</span></div><button class="btn sub mini" id="back">タイトルへ</button></header>
+  <section class="panel"><div class="sect">試合形式 <span>オンラインもCPU戦もこの形式</span></div><div class="lkrow" style="grid-template-columns:repeat(3,minmax(0,1fr))" id="mdRow">${Object.entries(MODES).map(([k,m])=>`<button class="lk${TM.mode===k?' on':''}" data-md="${k}">${m.n}</button>`).join('')}</div><p class="note" style="margin-top:4px">${MODES[TM.mode]?MODES[TM.mode].d:''}</p></section>
   <section class="panel"><div class="sect">オンライン（いま開いている人） <span>通算 ${REC.w}勝${REC.l}敗${REC.d?REC.d+'分':''}</span></div>${pnRow}${lobby}${diag}</section>
   <section class="panel"><div class="sect">マイチーム <span>${ps.length}/9人${ps.length<9?'（足りない分は助っ人）':''}</span></div>
     <div class="form" style="max-width:none"><label for="tn">チーム名</label><input id="tn" maxlength="16" placeholder="例：潮見ヶ丘ドリームス" value="${esc(TM.name)}"></div>
-    <ol class="lu">${lu.map((p,i)=>`<li><b>${i+1}</b><span class="mini-av">${faceSVG(p.look)}</span><span class="rkc" style="color:${RANKCOL[pRank(p)]}">${pRank(p)}</span>${esc(p.name)}<small>${esc(p.pos)}${p.skills.length?'・'+skShow(p.skills).map(k=>SKILLS[k].n).join(' '):''}</small></li>`).join('')}</ol>
+    <ol class="lu">${lu.map((p,i)=>`<li><b>${i+1}</b><span class="mini-av">${faceSVG(p.look)}</span><span class="rkc" style="color:${RANKCOL[pRank(p)]}">${pRank(p)}</span>${esc(p.name)}<small>${esc(p.pos)}${p.skills.length?'・'+skShow(p.skills).map(k=>SKILLS[k].n).join(' '):''}</small>${i<ps.length?`<button class="btn mini sub" data-cd="${i}" style="margin-left:6px;flex:none;padding:3px 8px;min-height:0">詳細</button>`:''}</li>`).join('')}</ol>
     <p class="note">チーム力 <b style="color:${RANKCOL[teamRank(lu)]}">${teamRank(lu)}</b></p></section>
   <section class="panel"><div class="sect">名鑑から選ぶ <span>タップした順が打順</span></div>
     ${book.length?`<div class="pick">${book.map(c=>{const n=TM.ids.indexOf(c.id),rk=RANKCOL[c.rank]?c.rank:'G';return `<button class="pk${n>=0?' on':''}" data-id="${esc(c.id)}"><span class="no">${n>=0?n+1:''}</span><span class="rkc" style="color:${RANKCOL[rk]}">${esc(rk)}</span>${esc(c.name)}<small>総合${esc(c.score)}</small></button>`}).join('')}</div>`
@@ -2133,15 +2155,17 @@ function teamScreen(){musStop();G=null;onTeam=true;initNet();const book=getBook(
     ${CPU.map((c,i)=>{const t=cpuTeam(c);return `<div class="opp"><div><b>${esc(c.name)}</b><small>CPU</small></div><span class="rkc big" style="color:${RANKCOL[teamRank(t.players)]}">${teamRank(t.players)}</span><button class="btn mini" data-c="${i}">対戦</button></div>`}).join('')}</section>`;
   $('#back').onclick=()=>{onTeam=false;title()};
   $('#tn').onchange=e=>{TM.name=e.target.value.trim();saveTM();pushPresence()};
+  $('#app').querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{TM.mode=b.dataset.md;TM.name=$('#tn').value.trim();saveTM();sfx('click');teamScreen()});
   if($('#pn'))$('#pn').onchange=e=>{const v=e.target.value.trim().slice(0,12);try{localStorage.setItem(PNKEY,v||myPName())}catch(_){}pushPresence()};
   $('#app').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{const id=b.dataset.id,n=TM.ids.indexOf(id);if(n>=0)TM.ids.splice(n,1);else if(TM.ids.length<9)TM.ids.push(id);else{toast('9人まで');return}saveTM();pushPresence();sfx('click');teamScreen()});
+  $('#app').querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{sfx('click');showCard(ps[+b.dataset.cd])});
   $('#app').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{TM.name=$('#tn').value.trim();saveTM();startCPU(CPU[+b.dataset.c])});
   $('#app').querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>{TM.name=$('#tn').value.trim();saveTM();pushPresence();const p=PEERS().find(x=>x.peer===b.dataset.pe);if(p)sendInvite(p)})}
 
 // 打つ側：アクション画面を出して1球打つ
 function startSwingView(g,pd,bt0,key){g.anim=true;
   // v9.34：条件つきの能力はミートに上乗せ（育成中の大会と同じ）。相手のエースの能力は opt.pk で効かせる
-  const S=g.S,behind=tot(S,pd.bat)<tot(S,1-pd.bat),on=['chance','comeback'].filter(k=>bt0.skills.includes(k)&&(k==='chance'?S.inn>=6:behind));
+  const S=g.S,behind=tot(S,pd.bat)<tot(S,1-pd.bat),on=['chance','comeback'].filter(k=>bt0.skills.includes(k)&&(k==='chance'?S.inn>=(S.n||9)-3:behind));
   const bt={...bt0,st:{...bt0.st,meet:clamp(bt0.st.meet+on.reduce((a,k)=>a+6*skLv(bt0.skills,k),0),1,100)}};
   const ace=(g.T[1-pd.bat].players||[]).find(x=>x.pst),ak=ace?ace.skills:[];
   const pk={kplus:skLv(ak,'kplus'),nobi:skLv(ak,'nobi'),pinch:skLv(ak,'pinch'),heavy:skLv(ak,'heavy'),s:pd.s,runners:(S.b||[]).some(x=>x>=0)};
@@ -2177,7 +2201,7 @@ function teamEdit(){G=null;onTeam=false;closeModal();const book=getBook(),ps=myP
     <div class="tbars">${o.map(x=>{const r=rank(x.v);return `<div class="tb"><span class="tn">${x.n}</span><span class="tbr" style="color:${RANKCOL[r]}">${r}</span><div class="tg"><i style="width:${x.v}%;background:${RANKCOL[r]}"></i></div><span class="tv">${x.v}</span><small>${esc(x.d)}</small></div>`}).join('')}</div></div></section>
   <section class="panel"><div class="sect">オーダー <span>${ps.length}/9人${ps.length<9?'（足りない分は助っ人）':''}</span></div>
     <ol class="lu ed">${lu.map((p,i)=>{const sl=slotOf(p),mine=i<ps.length;return `<li><b>${i+1}</b><span class="pos">${SLOTSHORT[sl]||'-'}</span><span class="mini-av">${faceSVG(p.look)}</span><span class="rkc" style="color:${RANKCOL[pRank(p)]}">${pRank(p)}</span><span class="nm">${esc(p.name)}<small>${esc(p.pos)}${p.pst?`・${KMH(p.pst.vel)}km`:''}</small></span>
-      ${mine?`<span class="ord"><button class="btn mini sub" data-up="${i}" ${i?'':'disabled'}>▲</button><button class="btn mini sub" data-dn="${i}" ${i<ps.length-1?'':'disabled'}>▼</button><button class="btn mini sub" data-rm="${i}">外す</button></span>`:''}</li>`}).join('')}</ol>
+      ${mine?`<span class="ord"><button class="btn mini sub" data-cd="${i}">詳細</button><button class="btn mini sub" data-up="${i}" ${i?'':'disabled'}>▲</button><button class="btn mini sub" data-dn="${i}" ${i<ps.length-1?'':'disabled'}>▼</button><button class="btn mini sub" data-rm="${i}">外す</button></span>`:''}</li>`}).join('')}</ol>
     <p class="note">守備位置は、ポジションと能力から自動で決まる（投＝投手 捕＝捕手 一〜遊＝内野 左中右＝外野）。</p></section>
   <section class="panel"><div class="sect">名鑑から選ぶ <span>タップで入れる／外す</span></div>
     ${book.length?`<div class="pick">${book.map(c=>{const n=TM.ids.indexOf(c.id),rk=RANKCOL[c.rank]?c.rank:'G';return `<button class="pk${n>=0?' on':''}" data-id="${esc(c.id)}"><span class="no">${n>=0?n+1:''}</span><span class="rkc" style="color:${RANKCOL[rk]}">${esc(rk)}</span>${esc(c.name)}<small>${esc(c.pos)}・総合${esc(c.score)}</small></button>`}).join('')}</div>`
@@ -2189,6 +2213,7 @@ function teamEdit(){G=null;onTeam=false;closeModal();const book=getBook(),ps=myP
   $('#back').onclick=title;$('#toMatch').onclick=teamScreen;
   $('#tn').onchange=e=>{TM.name=e.target.value.trim();saveTM()};
   const ids=()=>TM.ids.filter(id=>book.some(c=>c.id===id));
+  $('#app').querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{sfx('click');showCard(ps[+b.dataset.cd])});
   $('#app').querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const a=ids(),i=+b.dataset.up;[a[i-1],a[i]]=[a[i],a[i-1]];TM.ids=a;sfx('click');re()});
   $('#app').querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>{const a=ids(),i=+b.dataset.dn;[a[i+1],a[i]]=[a[i],a[i+1]];TM.ids=a;sfx('click');re()});
   $('#app').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const a=ids();a.splice(+b.dataset.rm,1);TM.ids=a;sfx('click');re()});
