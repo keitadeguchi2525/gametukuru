@@ -328,7 +328,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.81';
+const VERSION='v9.82';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -374,6 +374,10 @@ const PN=Object.fromEntries(PTS.map(p=>[p.k,p.n]));
 const RANKS=[[90,'S'],[80,'A'],[70,'B'],[60,'C'],[50,'D'],[40,'E'],[20,'F'],[0,'G']];
 const rank=v=>RANKS.find(r=>v>=r[0])[1];
 const RANKCOL={S:'#ffd23f',A:'#ff9f43',B:'#ff7a59',C:'#f6e05e',D:'#7ee08a',E:'#6cc3ff',F:'#b7c4bd',G:'#7d8f86'};
+/* v9.82 選手の総合ランク：90〜99＝S、100からは10ごとに S1〜S10（190以上は S10）。能力1つずつのランクは今までどおり rank() */
+const SCOL=['#ffd23f','#ffc94a','#ffb347','#ff9f6b','#ff8fa3','#ff7ad0','#d17aff','#9b8cff','#6fb8ff','#5fe0e0','#ffffff'];
+for(let i=1;i<=10;i++)RANKCOL['S'+i]=SCOL[i];
+const prank=v=>v>=100?'S'+Math.min(10,Math.floor((v-90)/10)):rank(v);
 // 能力を1上げるのに使うポイントの種類（割合）
 const STATCOST={meet:{tec:1},power:{str:1},speed:{agi:1},arm:{str:.6,agi:.6},field:{tec:.6,agi:.6},vel:{str:1.1},ctl:{tec:1},sta:{agi:.7,men:.5},brk:{tec:.6,men:.7}};
 function statCost(k,v){const base=Math.ceil((v+1)/10)+1,o={};for(const[p,r]of Object.entries(STATCOST[k]))o[p]=Math.max(1,Math.ceil(base*r));return o}
@@ -1159,7 +1163,7 @@ function pInningEnd(){const i=M.cur-1;modal(`<h3>${M.cur}回表 ピンチ終了<
 const score=g=>{const st=isP(g)&&g.pst?g.pst:g.st;return ST(g).reduce((a,s)=>a+(+st[s.k]||0),0)/ST(g).length+g.skills.reduce((a,k)=>a+SKILLS[k].val*(SKILLS[k].gold?2.5:1),0)/5+(isP(g)?(pkOf(g).length-1)*.8:TRAJ_SC[trajOf(g)])};   /* v9.79 弾道の査定：弾道2で+1、3で+3、4で+5（上げるのに使う経験点ぶん） */   // v9.49：覚えた変化球1つにつき+0.8
 // 卒業：まず余ったポイントを振り分ける強化画面（G.final）→「名鑑に登録する」で登録（v8.4）
 function ending(){bgmStop();G.final=true;save();sfx('win');powerUp()}
-function graduate(){G.final=false;const sc=score(G),r=rank(Math.round(sc));
+function graduate(){G.final=false;const sc=score(G),r=prank(Math.round(sc));
   let end;
   if(sc>=75||(G.natWin&&sc>=60))end='秋のドラフト会議で、プロ球団から指名を受けた！ 新しい舞台が待っている。';
   else if(sc>=60||G.natApp)end='大学の強豪野球部から推薦が届いた。野球はまだまだ続く。';
@@ -1185,7 +1189,7 @@ function cardHTML(c,reveal){return `<div class="cardhead"><div class="av av2">${
   <div class="skl">${skShow(c.skills).length?skShow(c.skills).map(skChip).join(''):'<span class="none">特殊能力なし</span>'}</div>
   <div class="rec">${c.rec.length?c.rec.map(esc).join('<br>'):'大会記録なし'}</div>
   ${c.sett?`<div class="tal${reveal?'':' show'}" id="${reveal?'tal':''}">${reveal?'<span class="tl">隠された才能は……</span><b>？？？</b>':talHTML(c.sett)}</div>`:''}`}
-const shadeRank=r=>({S:'#c89400',A:'#d9621a',B:'#c0392b',C:'#a08a00',D:'#2f8a3a',E:'#2b6cb0',F:'#667',G:'#556'}[r]);
+const shadeRank=r=>({S:'#c89400',A:'#d9621a',B:'#c0392b',C:'#a08a00',D:'#2f8a3a',E:'#2b6cb0',F:'#667',G:'#556'}[r]||['','#c88a00','#c97a00','#c86a10','#c8503a','#c83a6a','#b02a90','#8a3ac8','#5a4ad8','#2a6ad8','#1a8a9a'][+String(r).slice(1)]||'#c89400');
 
 // ===================== 画面 =====================
 function nextT(){for(let j=G.turn;j<CAL.length;j++)if(CAL[j].ev){const n=TOURN[CAL[j].ev].n,last=j===CAL.length-1;
@@ -1996,7 +2000,7 @@ function pitchPicker(cv,choose,opt={}){fitCv(cv);const g=cv.getContext('2d'),dpr
 const TEAMKEY='hakkyuRoad_team',RECKEY='hakkyuRoad_rec';
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 function getBook(){const b=load(BOOK)||[];let ch=false;for(const c of b){if(!c.id){c.id=rid();ch=true}if(!c.sett){c.sett=rollSett();ch=true}
-    /* v9.51：登録ずみの選手も今の査定で総合評価とランクを計算し直す */try{if(c.st&&Array.isArray(c.skills)){const sc=Math.round(score({...c,skills:c.skills.filter(k=>SKILLS[k])})*10)/10,r=rank(Math.round(sc));if(sc!==c.score||r!==c.rank){c.score=sc;c.rank=r;ch=true}}}catch(e){}}/* 旧カードにも才能（設定）を付与 */if(ch)try{localStorage.setItem(BOOK,JSON.stringify(b))}catch(e){}return b}
+    /* v9.51：登録ずみの選手も今の査定で総合評価とランクを計算し直す */try{if(c.st&&Array.isArray(c.skills)){const sc=Math.round(score({...c,skills:c.skills.filter(k=>SKILLS[k])})*10)/10,r=prank(Math.round(sc));if(sc!==c.score||r!==c.rank){c.score=sc;c.rank=r;ch=true}}}catch(e){}}/* 旧カードにも才能（設定）を付与 */if(ch)try{localStorage.setItem(BOOK,JSON.stringify(b))}catch(e){}return b}
 const TM=Object.assign({name:'',ids:[],mode:'dg'},load(TEAMKEY)||{});
 // v9.75 試合形式：ダイジェスト戦（今まで。9回で各回の山場だけ自分でプレイ）、フルイニング戦（9回・全打席）、ハーフ戦（5回・全打席）
 const MODES={dg:{n:'ダイジェスト戦',d:'9回・各回の山場だけ自分でプレイ',inn:9,all:false},full:{n:'フルイニング戦',d:'9回・全打席を自分でプレイ',inn:9,all:true},half:{n:'ハーフ戦',d:'5回・全打席を自分でプレイ',inn:5,all:true}};
@@ -2013,7 +2017,7 @@ function clean(p){p=p&&typeof p==='object'?p:{};const st={},ps0=p.st&&typeof p.s
 function lineup(players){const a=(Array.isArray(players)?players:[]).slice(0,9).map(clean);while(a.length<9)a.push(clean(HELPER(a.length)));return a}
 function myPlayers(){const b=getBook();return TM.ids.map(id=>b.find(c=>c.id===id)).filter(Boolean)}
 const myTeam=()=>({name:(TM.name||'わたしのチーム').slice(0,16),players:lineup(myPlayers())});
-const pRank=p=>rank(Math.round(score(p)));
+const pRank=p=>prank(Math.round(score(p)));
 // v9.62：チーム編成の「チーム総合力」と同じ計算（teamPowers）にそろえた。前は選手の査定の平均で、特殊能力が多いと高く出ていた
 const teamRank=ps=>{try{return rank(teamPowers((ps||[]).map(p=>clean(p))).tot)}catch(e){return 'G'}};
 // CPUチーム（毎回同じ顔ぶれになるよう、idから作る乱数で生成）
