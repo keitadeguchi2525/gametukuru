@@ -329,7 +329,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.85';
+const VERSION='v9.86';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -704,13 +704,13 @@ const SCN=[
   {w:'練習のあと',t:'スランプ？',c:[['原因を考える','精神+7、やる気-1'],['気にしない！','何も起きない']]},
   {w:'練習のあと',t:'練習試合',c:[['初球から打つ','ヒット（ミートで決まる）：技術+8、監督評価+3、やる気+1／凡退：精神+4'],['じっくり見ていく','55%で四球：精神+6、監督評価+1／見逃し三振：精神+3、監督評価-1']]},
   {w:'練習のあと',t:'監督の目',c:[[null,'監督評価+3、精神+2']]}]}];
-function scnScreen(){const Q3='<span class="scq">？？？</span>';let all=0,seen=0;
+function scnScreen(back){const Q3='<span class="scq">？？？</span>';let all=0,seen=0;
   const sec=SCN.map(S=>{let n=0;const rows=S.r.map(r=>{all++;const ok=!!SEEN.e[r.t];if(ok){seen++;n++}
       if(!ok)return `<div class="scr no"><span class="scw">${esc(r.w)}</span><b>${Q3}</b></div>`;
       return `<div class="scr"><span class="scw">${esc(r.w)}</span><b>${esc(r.t)}</b>${r.c.map(([c,res])=>c===null?`<div class="scc"><span>${res}</span></div>`:`<div class="scc"><i>${esc(c)}</i><span>${SEEN.c[r.t+'|'+c]?res:Q3}</span></div>`).join('')}</div>`}).join('');
     return `<details class="scs"${n?'':' '}><summary>${S.img?`<span class="sci">${charSVG(S.img)}</span>`:'<span class="sci scio">♪</span>'}<span class="scn"><b>${esc(S.h)}</b><small>見た ${n} / ${S.r.length}</small></span></summary><p class="note" style="text-align:left">${n?esc(S.d):'まだ見ていない'}</p>${rows}</details>`}).join('');
   modal(`<h3>シナリオ表</h3><p class="note" style="text-align:left">今までのサクセスで見たイベントだけ中身が出る（${seen} / ${all}）。選んだことのない選択肢の結果は ？？？。</p>${sec}<div class="chs"><button class="btn" id="scOk">とじる</button></div>`);
-  $('#scOk').onclick=()=>{closeModal();if(G)render()}}
+  $('#scOk').onclick=()=>{closeModal();if(back)back();else if(G)render()}}
 function showEv(e){sfx('ev');if(e.bgm)musPlay(e.bgm);seeEv(e.t);
   const chs=e.ch||[{t:'OK',fx:e.fx}];
   // 選択肢が2つ以上なら吹き出しの中に並べる（v9.63）。1つ（OK）なら下のボタン
@@ -1434,8 +1434,8 @@ function successMenu(){musPlay('title');const sv=migrateSave(load(SAVE));
     ${sv?`<div class="tbtns"><button class="btn gold" id="cn">つづきから（${esc(sv.name)}・${sv.turn>=CAL.length?'卒業前の強化':`${CAL[sv.turn].y}年目 ${CAL[sv.turn].m}月${CAL[sv.turn].h}`}）</button></div><p class="note">新しく育てると、つづきのデータは上書きされる。</p>`:''}
     <div class="form"><label for="nm">選手の名前</label><input id="nm" maxlength="10" placeholder="例：日向 カケル">
       <label for="ps">ポジション</label><select id="ps"><option>内野手</option><option>外野手</option><option>捕手</option><option>投手</option></select><label for="bh">打席</label><select id="bh"><option value="R">右打ち</option><option value="L">左打ち</option></select><label>見た目</label>${lookPicker()}</div>
-    <div class="tbtns"><button class="btn ${sv?'':'gold'}" id="nw">${sv?'新しく育てる':'育成スタート'}</button></div></div>`;
-  bindLook();$('#back').onclick=title;
+    <div class="tbtns"><button class="btn ${sv?'':'gold'}" id="nw">${sv?'新しく育てる':'育成スタート'}</button><button class="btn sub" id="scnM">シナリオ表</button></div></div>`;
+  bindLook();$('#back').onclick=title;$('#scnM').onclick=()=>scnScreen(()=>{});   /* v9.86 メニューからもシナリオ表 */
   $('#nw').onclick=()=>{const n=$('#nm').value.trim()||'日向 カケル';G=newGame(n,$('#ps').value,LOOK);G.bats=$('#bh').value==='L'?'L':'R';startTurn()};
   if(sv)$('#cn').onclick=()=>{G=sv;if(G.turn>=CAL.length||G.final){ending();return}if(G.tour){render();resumeTour();return}if(!G.assign||G.assignT!==G.turn)assign();render()}}
 // v9.75：チーム編成・チーム対戦から選手1人の詳細（名鑑のカード）を見る
