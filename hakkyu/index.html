@@ -328,7 +328,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.79';
+const VERSION='v9.80';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -597,7 +597,9 @@ function apply(fx){if(!fx)return '';const o=[];
   if(fx.mood){const b=G.mood;G.mood=clamp(G.mood+fx.mood,0,4);if(G.mood!==b)o.push(fx.mood>0?'やる気アップ':'やる気ダウン')}
   if(fx.ev){G.eval=clamp(G.eval+fx.ev,0,100);o.push(`監督評価${sg(fx.ev)}`)}
   if(fx.hint)for(const[k0,v]of Object.entries(fx.hint)){let k=skFit(k0);if(G.skills.includes(k)&&GOLD[k]&&!G.skills.includes(GOLD[k]))k=GOLD[k];   /* v9.77：下位の能力を持っていたら、上位（虹）のコツにする */if(G.skills.includes(k))continue;const h0=G.hints[k]||0;G.hints[k]=Math.min(3,h0+v);if(G.hints[k]>h0)LAST_KOTSU.push({k,lv:G.hints[k],up:h0>0});o.push(`「${SKILLS[k].n}」のヒントLv${G.hints[k]}`)}
-  if(fx.skill){const k=skFit(fx.skill);if(!G.skills.includes(k)){G.skills.push(k);o.push(`「${SKILLS[k].n}」を習得！`)}else{G.pts.men+=20;o.push('精神+20')}}
+  if(fx.skill){const k=skFit(fx.skill),gk=GOLD[k];if(!G.skills.includes(k)){G.skills.push(k);o.push(`「${SKILLS[k].n}」を習得！`)}
+    else if(gk&&!G.skills.includes(gk)&&(G.hints[gk]||0)<3){const h0=G.hints[gk]||0;G.hints[gk]=Math.min(3,h0+3);LAST_KOTSU.push({k:gk,lv:G.hints[gk],up:h0>0});o.push(`「${SKILLS[gk].n}」のヒントLv${G.hints[gk]}`)}   /* v9.80：もう持っている能力をもらうときは、上位（虹）のコツLv3にする */
+    else{G.pts.men+=20;o.push('精神+20')}}
   if(fx.fr)for(const[k,v0]of Object.entries(fx.fr)){const v=v0>0?Math.round(v0*FR_MUL):v0;G.fr[k]=clamp(G.fr[k]+v,0,100);o.push(`${CH[k].s}との仲${sg(v)}`)}
   if(fx.inj){G.injured=fx.inj;o.push(`ケガ（${fx.inj}ターン休み）`)}
   return o.join('　')}
