@@ -327,7 +327,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.75';
+const VERSION='v9.76';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -601,7 +601,7 @@ function apply(fx){if(!fx)return '';const o=[];
 const Q=[];let qDone=null;
 function runQ(done){if(done)qDone=done;if(G){burstReady();if(bList().some(b=>b.pending)&&!Q.some(x=>x.run===burstStart))Q.unshift({run:burstStart})}const e=Q.shift();if(e&&e.run){e.run();return}if(!e){closeModal();const d=qDone;qDone=null;render();if(d)d();return}showEv(e)}
 // v9.63：イベントは立ち絵＋吹き出しで見せる。話す人は e.who（仲間）→ e.sp → 見出しと本文の名前から決める。だれも話さなければナレーション
-const EVSP={kantoku:{n:'大門監督',role:'野球部監督'},ob:{n:'OBの先輩',role:'卒業生'}};
+const EVSP={kantoku:{n:'大門監督',role:'野球部監督'},ob:{n:'OBの先輩',role:'卒業生'},jii:{n:'源さん',role:'河川敷の老人'},murai:{n:'村井先輩',role:'3年生・正捕手'},kurose:{n:'黒瀬 隼人',role:'鷹ノ森高校のエースで4番'}};
 function evSpeaker(e){if(e.who&&CH[e.who])return e.who;if(e.sp)return e.sp;const t=String(e.t||'')+'|'+String(e.txt||'');
   if(/大門|監督/.test(t))return 'kantoku';if(/鉄山|主将/.test(t))return 'taka';if(/風間/.test(t))return 'kiri';if(/工藤/.test(t))return 'maru';if(/春日|マネージャー/.test(t))return 'hiyo';
   if(/OB|先輩/.test(t)&&/「/.test(t))return 'ob';return null}
@@ -681,6 +681,77 @@ const OUT=[
   ()=>({t:'工藤とラーメン',txt:'「替え玉は、男の勲章や！」',fx:{mood:1,hp:10,fr:{maru:6}}}),
 ];
 const maybeRandom=p=>{if(Math.random()<p)Q.push(pick(REV)())};
+// ===================== 分岐ストーリー（v9.76） =====================
+// 決まったターンに1話目が始まり、選んだ答えを G.sf に覚える。続きは G.sq（{t:ターン,id}）の予定に入れ、そのターンの初めに出す。
+// 答えによって続きの話と最後のごほうびが変わる。大会のターンには出さない（次のターンにずらす）
+const STORY_START={2:'jii1',7:'sen1',12:'riv1',19:'kan1'};
+const sf=(k,v)=>{G.sf=G.sf||{};if(v!==undefined)G.sf[k]=v;return G.sf[k]};
+const sched=(id,n)=>{G.sq=G.sq||[];G.sq.push({t:G.turn+n,id})};
+function storyTick(){G.sq=G.sq||[];if(CAL[G.turn].ev){G.sq.forEach(x=>{if(x.t<=G.turn)x.t=G.turn+1});return}
+  const s=STORY_START[G.turn];if(s&&!sf('st_'+s)){sf('st_'+s,1);Q.push(STORY[s]())}
+  const due=G.sq.filter(x=>x.t<=G.turn);G.sq=G.sq.filter(x=>x.t>G.turn);for(const x of due)if(STORY[x.id])Q.push(STORY[x.id]())}
+const PW=()=>isP(G)?'投げ込み':'素振り',PBAT=()=>isP(G)?'ボール':'バット';
+// 黒瀬との一打席勝負：真っ向＝パワー（投手は球速）、裏をかく＝ミート（投手は変化球）で勝ちやすさが変わる
+function duel(kind){const v=isP(G)?(kind==='power'?G.st.vel:G.st.brk):(kind==='power'?G.st.power:G.st.meet),win=Math.random()<clamp(.3+(v-40)/90,.15,.8);
+  sf('riv2',win?'win':'lose');sched('riv3',6);
+  return win?{ev:5,mood:1,men:5,say:`勝った！ ${isP(G)?'空振り三振！':'打球はセンターの頭上をこえた！'}<br>黒瀬「……覚えたぞ、お前の名前」`}:{men:12,say:`負けた……。${isP(G)?'スタンドまで運ばれた。':'三球三振。'}<br>黒瀬「出直してこい」<br>このままじゃ終われない！`}}
+const STORY={
+  // 河川敷の老人・源さん（1年6月〜）
+  jii1:()=>({t:'河川敷の老人',sp:'jii',txt:`河川敷で${PW()}をしていると、杖をついた老人が声をかけてきた。<br>「ほう……筋は悪くない。わしの弟子にならんか？」`,ch:[
+    {t:'弟子にしてください！',fx:()=>{sf('jii','deshi');sched('jii2',3);return {men:5,say:'老人「よし。わしのことは源さんと呼べ。満月の夜、またここへ来い」'}}},
+    {t:'あやしいので断る',fx:()=>{sf('jii','no');sched('jiiRe',11);return {hp:5,say:'老人「ふぉっふぉっ。気が変わったら、いつでも来るがいい」'}}}]}),
+  jii2:()=>({t:'源さんの特訓',sp:'jii',txt:'満月の夜。源さんは古タイヤを指さした。<br>「これを100回たたけ。話はそれからじゃ」',ch:[
+    {t:'ひたすら力でたたく',fx:()=>{sf('jii2','power');sched('jii3',3);return {str:12,hp:-15,say:'手のひらはマメだらけ。でも、体の芯が強くなった気がする。'}}},
+    {t:'たたき方を工夫する',fx:()=>{sf('jii2','tech');sched('jii3',3);return {tec:12,hp:-8,say:'源さん「ほう、頭を使うか。それもまたよし」'}}}]}),
+  jii3:()=>({t:'源さんの試練',sp:'jii',txt:'源さん「次がいちばんきつい修行じゃ。逃げるなら今のうちじゃぞ」',ch:[
+    {t:'最後までやります！',fx:()=>{sf('jii3','go');sched('jii4',2);return {men:10,hp:-10,say:'源さんが、はじめて少し笑った。'}}},
+    {t:'今は部の練習に集中したい',fx:()=>{sf('jii3','stop');return {mood:1,hp:10,say:'源さん「それもひとつの答えじゃ。体を大事にせい」<br>源さんとの修行は、ここで終わった。'}}}]}),
+  jii4:()=>({t:'免許皆伝',sp:'jii',txt:`雪の河川敷。源さんは古い${PBAT()}を差し出した。<br>「わしが若いころに使っていたものじゃ。もう教えることはない」`,
+    fx:()=>sf('jii2')==='power'?{skill:'powerhit',str:10,say:'源さんの「力」の教えが体にしみこんだ！'}:{skill:'avg',tec:10,say:'源さんの「技」の教えが体にしみこんだ！'}}),
+  jiiRe:()=>({t:'源さんとの再会',sp:'jii',txt:'あの老人が、また河川敷にいた。<br>「どうじゃ、気は変わったか？」',ch:[
+    {t:'今度こそ弟子にしてください',fx:()=>({hint:{wide:2},tec:8,say:'短い間だったが、源さんはコツをひとつ教えてくれた。'})},
+    {t:'自分のやり方でいきます',fx:()=>({men:12,say:'源さん「ふぉっふぉっ、頑固者め。それでよい」'})}]}),
+  // 村井先輩のケガ（1年11月〜卒業式）
+  sen1:()=>({t:'先輩のケガ',sp:'murai',txt:'3年の村井先輩が、練習中に足をひねった。全治2か月……。<br>大門監督「村井のかわりは、だれがやる？」',ch:[
+    {t:'ぼくがやります！',fx:()=>{sf('sen','steal');sched('sen2',2);return {ev:5,men:3,say:'監督「いい目だ。やってみろ」<br>村井先輩は、だまってこちらを見ていた。'}}},
+    {t:'先輩のリハビリを手伝う',fx:()=>{sf('sen','help');sched('sen2',2);return {agi:5,men:6,hp:-5,say:'村井先輩「……悪いな。お前、いいやつだな」'}}}]}),
+  sen2:()=>sf('sen')==='steal'?({t:'先輩の視線',sp:'murai',txt:'村井先輩がグラウンドに戻ってきた。<br>でも、目を合わせてくれない……。',ch:[
+    {t:'先輩と話す',fx:()=>{sf('sen2','talk');sched('sen3',2);return {men:8,say:'村井先輩「……正直、悔しかった。でも、お前のプレーは見てたぜ」'}}},
+    {t:'プレーで認めさせる',fx:()=>{sf('sen2','play');sched('sen3',2);return {tec:6,str:6,ev:2,say:'だまって練習を続けた。先輩の視線が、少しずつ変わっていくのを感じる。'}}}]})
+    :({t:'先輩の復帰',sp:'murai',txt:'村井先輩がグラウンドに戻ってきた！<br>「お前のおかげだ。礼に、オレのとっておきを教えてやる」',fx:()=>{sf('sen2','thanks');sched('sen3',2);return {hint:{chance:2},tec:5}}}),
+  sen3:()=>{const a=sf('sen2');return {t:'卒業式',sp:'murai',txt:'村井先輩たち3年生の卒業式。<br>'+(a==='thanks'?'村井先輩「甲子園、オレのぶんまで頼んだぞ。……ありがとな」':a==='talk'?'村井先輩「お前に負けたなら本望だ。レギュラー、ぜったい守れよ」':'村井先輩「……お前みたいなやつが、いちばん怖いんだよ」<br>先輩は笑って、手を差し出した。'),
+    fx:a==='thanks'?{mood:2,men:12,ev:3}:a==='talk'?{men:12,ev:3,hint:{comeback:2}}:{str:8,tec:8,ev:5}}},
+  // ライバル・黒瀬（2年4月〜3年5月）
+  riv1:()=>({t:'他校のエース',sp:'kurose',txt:'練習試合の相手、鷹ノ森高校の黒瀬がこちらを見て笑った。<br>「潮見ヶ丘？ 聞いたことねえな。せいぜい楽しませてくれよ」',ch:[
+    {t:'「夏に後悔させてやる」',fx:()=>{sf('riv','fight');sched('riv2',2);return {men:6,mood:1,say:'黒瀬「へえ……言うじゃねえか」'}}},
+    {t:'相手にしない',fx:()=>{sf('riv','calm');sched('riv2',2);return {men:10,say:'黒瀬は、つまらなそうに背を向けた。'}}}]}),
+  riv2:()=>sf('riv')==='fight'?({t:'黒瀬との勝負',sp:'kurose',txt:`練習試合の最終回。黒瀬との一対一の勝負が回ってきた！<br>黒瀬「さあ、口だけじゃねえところを見せてみろ」`,ch:[
+    {t:'真っ向勝負！',fx:()=>duel('power')},{t:'裏をかく',fx:()=>duel('tech')}]})
+    :({t:'夜のバッティングセンター',sp:'kurose',txt:'夜のバッティングセンターで、黒瀬とばったり会った。<br>黒瀬「……お前、あのときの」',ch:[
+    {t:'いっしょに練習しよう',fx:()=>{sf('riv2','friend');sched('riv3',6);return {tec:8,agi:6,say:'黒瀬「……ふん、悪くねえ」<br>ライバルとの、ちょっと不思議な時間だった。'}}},
+    {t:'あいさつだけして帰る',fx:()=>{sf('riv2','cold');sched('riv4',11);return {hp:8,say:'黒瀬「……おう」'}}}]}),
+  riv3:()=>{const a=sf('riv2');sched('riv4',5);
+    if(a==='win')return {t:'黒瀬の宣戦布告',sp:'kurose',txt:'冬休み、黒瀬がわざわざグラウンドまで来た。<br>「夏の大会、決勝で待ってる。今度は負けねえ」',fx:{men:10,mood:1}};
+    if(a==='lose')return {t:'リベンジを誓う',sp:'kurose',txt:'黒瀬に負けてから半年。あの日の悔しさを思い出すと、練習に熱が入る。',ch:[
+      {t:'黒瀬の映像を研究する',fx:()=>{sf('riv3','study');return {tec:12,hint:{taiace:2}}}},{t:`とにかく${PW()}！`,fx:()=>{sf('riv3','swing');return {str:12,hp:-10}}}]};
+    return {t:'黒瀬からの電話',sp:'kurose',txt:'黒瀬から電話がかかってきた。<br>「……オレ、肩をやっちまったかもしれねえ」',ch:[
+      {t:'病院についていく',fx:()=>{sf('riv3','care');return {men:8,hp:-5,say:'黒瀬「……お前、ほんとにお人好しだな」<br>ケガは軽くてすみそうだ。'}}},{t:'「お前ならやれる」とはげます',fx:()=>{sf('riv3','cheer');return {men:6,say:'黒瀬「……ああ。夏までに治してみせる」'}}}]}},
+  riv4:()=>{const a=sf('riv2'),b=sf('riv3');
+    if(a==='win')return {t:'最後の夏へ',sp:'kurose',txt:'黒瀬「最後の夏だ。お前とやれるのを、ずっと楽しみにしてた」<br>ライバルの存在が、自分を強くしてくれた。',fx:{skill:'taiace',men:10}};
+    if(a==='lose')return {t:'雪辱の誓い',sp:'kurose',txt:'黒瀬「……少しは変わったみたいだな。夏、待ってるぜ」<br>あの日の負けが、いちばんの力になった。',fx:b==='study'?{skill:'taiace',tec:8}:{skill:'comeback',str:8}};
+    if(a==='friend')return {t:'ライバルで、友だち',sp:'kurose',txt:b==='care'?'黒瀬「肩、もうなんともねえ。……借りは、夏の試合で返すからな」':'黒瀬「治ったぜ。お前の言葉、けっこう効いた」',fx:b==='care'?{skill:'chance',men:10}:{men:15,mood:2,hint:{chance:2}}};
+    return {t:'黒瀬のうわさ',txt:'鷹ノ森の黒瀬が、県で一番の選手と呼ばれているらしい。<br>……負けていられない。',fx:{men:8}}},
+  // 大門監督とのぶつかり合い（2年11月〜3年6月）
+  kan1:()=>({t:'監督の方針',sp:'kantoku',txt:'大門監督「今日から全員、走り込みを倍にする」<br>……自分の課題は、別のところにある気がする。',ch:[
+    {t:'自主練をつらぬく',fx:()=>{sf('kan','self');sched('kan2',3);return {tec:8,ev:-3,say:'監督の視線が、少し冷たい……。'}}},
+    {t:'監督を信じて走る',fx:()=>{sf('kan','follow');sched('kan2',3);return {agi:10,hp:-10,ev:3,say:'大門監督「……ふん」'}}}]}),
+  kan2:()=>sf('kan')==='self'?({t:'監督に呼ばれた',sp:'kantoku',txt:'大門監督「夜中にひとりで練習しているのは、お前か」',ch:[
+    {t:'自分の考えを話す',fx:()=>{sf('kan2','talk');sched('kan3',4);return {ev:4,tec:6,say:'大門監督「……いいだろう。自分で考えられるやつは伸びる」'}}},
+    {t:'すみません、とあやまる',fx:()=>{sf('kan2','sorry');sched('kan3',4);return {ev:2,men:4,say:'大門監督「あやまることじゃない。だが、体は大事にしろ」'}}}]})
+    :({t:'監督の本音',sp:'kantoku',txt:'大門監督「走り込みの意味、わかったか？ 最後の夏は、体力が勝負を決める」',fx:()=>{sf('kan2','trust');sched('kan3',4);return {agi:6,ev:4,hint:{tough:2}}}}),
+  kan3:()=>{const a=sf('kan2');return {t:'大門監督の言葉',sp:'kantoku',txt:a==='talk'?'大門監督「最後の夏、ここ一番はお前にまかせる。自分で考えて、勝ってこい」':a==='trust'?'大門監督「お前は、この3年でいちばん化けた。胸を張れ」':'大門監督「お前の努力は、ちゃんと見ている」',
+    fx:a==='talk'?{ev:8,skill:'chance'}:a==='trust'?{ev:8,skill:'tough'}:{ev:5,men:10}}}};
+
 // v9.64：ヒントは「まだ覚えていない・コツLvがまだ上がる」特殊能力から選ぶ（投手なら skFit で投手用に置きかえてから）。候補がなければ alt をかわりにもらう
 const hintOf=(ks,alt)=>{const c=[...new Set(ks.map(skFit))].filter(k=>SKILLS[k]&&!G.skills.includes(k)&&(G.hints[k]||0)<3);return c.length?{hint:{[pick(c)]:1}}:alt};
 
@@ -782,6 +853,7 @@ function startTurn(){assign();const c=CAL[G.turn];
   if(c.m===1)Q.push({t:'初詣',txt:'部員みんなで初詣。おみくじを引いた。',fx:()=>{const x=Math.random();return x<.3?{msg:'大吉！ 何もかもうまくいきそうだ',mood:2,str:10,agi:10,tec:10,men:10}:x<.8?{msg:'吉',mood:1}:{msg:'凶……でも気合いが入った',men:8}}});
   if(c.m===4&&c.y===2)Q.push({t:'2年生になった',txt:'後輩が入ってきた。先輩らしくしないと。',fx:{men:10}});
   if(c.m===4&&c.y===3)Q.push({t:'最後の一年',txt:'3年生になった。最後の夏まで、あと少し。',fx:{men:10,ev:5,mood:1}});
+  storyTick();   /* v9.76 分岐ストーリー */
   save();render();runQ()}
 
 // ===================== 強化（ポイント → 能力・特殊能力） =====================
@@ -1325,7 +1397,8 @@ const CSVG={
   maru:{hair:'short',hc:'#6a3a18',eye:'smile',uc:'#f4f4f4',tc:'#1b2a5a',cheek:1},
   hiyo:{hair:'long',hc:'#4a2c1c',eye:'girl',uc:'#ffb0cc',tc:'#d53f8c',ribbon:1,cheek:1,apron:1},
   kantoku:{hair:'buzz',hc:'#9a9aa0',eye:'stern',uc:'#24305e',tc:'#0e1630',glass:1,must:1,old:1},
-  ob:{hair:'short',hc:'#1a1a1a',eye:'grin',uc:'#c8ccd8',tc:'#3a4050'}};
+  ob:{hair:'short',hc:'#1a1a1a',eye:'grin',uc:'#c8ccd8',tc:'#3a4050'},
+  jii:{hair:'buzz',hc:'#e4e4e4',eye:'grin',uc:'#7a5a3a',tc:'#3a2a1a',must:1,old:1},murai:{hair:'short',hc:'#222',eye:'stern',uc:'#f4f4f4',tc:'#1b2a5a',brow:1},kurose:{hair:'spiky',hc:'#151515',eye:'cool',uc:'#2a2a2a',tc:'#c8a020'}};
 function charSVG(id,stand){const o=CSVG[id]||CSVG.ob,skin='#f2c9a0',ink='#2a1a10',hc=o.hc;
   const hair={buzz:`<path d="M17 24 Q16 10 32 10 Q48 10 47 24 Q42 16 32 16 Q22 16 17 24Z" fill="${hc}"/>`,
     spiky:`<path d="M16 26 L13 12 L21 15 L20 5 L28 11 L32 2 L37 11 L44 5 L43 15 L51 12 L48 26 Q44 15 32 15 Q20 15 16 26Z" fill="${hc}"/><path d="M26 9 L29 13M36 9 L34 13" stroke="#6a9ae0" stroke-width="1.4"/>`,
