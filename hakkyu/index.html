@@ -328,7 +328,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.83';
+const VERSION='v9.84';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -879,6 +879,7 @@ function doTrain(k){const t={...TR[k],n:tn(TR[k])};
   else trainOK(t,k,Math.random()<BIGP[(G.sett||3)-1])
   if((G.sett||3)>=4&&!G.hinted&&Math.random()<.1){G.hinted=1;Q.push({run:talentHint})}   // 才能示唆は1回の育成で1度だけ（v9.26）   // 設定4〜6：練習のたびに10%で才能示唆（v9.3）
   const nb=bAct().length;for(const b of bAct())Q.push({run:()=>burstJudge(b.id,nb)});
+  if((G.assign[k]||[]).includes('hiyo')&&G.fr.hiyo>=30&&Math.random()<.25)Q.push({...CEV.hiyo[0],who:'hiyo'});   /* v9.84 春日さん（仲良し度30以上）と練習すると25%ではちみつレモン */
   if(G.skills.includes('hiza')&&Math.random()<.3)Q.push(hizaBoom());   /* v9.77 膝に爆弾：練習のたびに30%で爆発 */
   if(Math.random()<AMIBA_P)Q.push(amibaEv());else maybeRandom(0.22);runQ(advance)}
 // 才能示唆の演出。設定の数字は出さず「才能がありそう」とだけ伝える
