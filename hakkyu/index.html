@@ -329,7 +329,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.88';
+const VERSION='v9.89';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -710,7 +710,7 @@ function scnScreen(back){const Q3='<span class="scq">？？？</span>';let all=0
   const sec=SCN.map(S=>{let n=0;const rows=S.r.map(r=>{all++;const ok=!!SEEN.e[r.t];if(ok){seen++;n++}
       if(!ok)return `<div class="scr no"><span class="scw">${esc(r.w)}</span><b>${Q3}</b></div>`;
       return `<div class="scr"><span class="scw">${esc(r.w)}</span><b>${esc(r.t)}</b>${r.c.map(([c,res])=>c===null?`<div class="scc"><span>${res}</span></div>`:`<div class="scc"><i>${esc(c)}</i><span>${SEEN.c[r.t+'|'+c]?res:Q3}</span></div>`).join('')}</div>`}).join('');
-    return `<details class="scs"${n?'':' '}><summary>${S.img&&(n||MET0.includes(S.img))?`<span class="sci">${charSVG(S.img)}</span>`:S.img?'<span class="sci scio scun">？</span>':'<span class="sci scio">♪</span>'}<span class="scn"><b>${esc(S.h)}</b><small>見た ${n} / ${S.r.length}</small></span></summary><p class="note" style="text-align:left">${n?esc(S.d):'まだ見ていない'}</p>${rows}</details>`}).join('');
+    return `<details class="scs"${n?'':' '}><summary>${S.img&&(n||MET0.includes(S.img))?`<span class="sci">${charSVG(S.img)}</span>`:S.img?'<span class="sci scio scun">？</span>':'<span class="sci scio">♪</span>'}<span class="scn"><b>${n||!S.img||S.h==='ランダムイベント'?esc(S.h):'？？？'}</b><small>見た ${n} / ${S.r.length}</small></span></summary><p class="note" style="text-align:left">${n?esc(S.d):'まだ見ていない'}</p>${rows}</details>`}).join('');
   modal(`<h3>シナリオ表</h3><p class="note" style="text-align:left">今までのサクセスで見たイベントだけ中身が出る（${seen} / ${all}）。選んだことのない選択肢の結果は ？？？。</p>${sec}<div class="chs"><button class="btn" id="scOk">とじる</button></div>`);
   $('#scOk').onclick=()=>{closeModal();if(back)back();else if(G)render()}}
 function showEv(e){sfx('ev');if(e.bgm)musPlay(e.bgm);seeEv(e.t);
