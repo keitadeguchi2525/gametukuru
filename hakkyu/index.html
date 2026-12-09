@@ -329,7 +329,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.87';
+const VERSION='v9.88';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -704,8 +704,8 @@ const SCN=[
   {w:'練習のあと',t:'スランプ？',c:[['原因を考える','精神+7、やる気-1'],['気にしない！','何も起きない']]},
   {w:'練習のあと',t:'練習試合',c:[['初球から打つ','ヒット（ミートで決まる）：技術+8、監督評価+3、やる気+1／凡退：精神+4'],['じっくり見ていく','55%で四球：精神+6、監督評価+1／見逃し三振：精神+3、監督評価-1']]},
   {w:'練習のあと',t:'監督の目',c:[[null,'監督評価+3、精神+2']]}]}];
-/* v9.87 まだ出会っていない人（そのグループのイベントを1つも見ていない）は顔を出さない。仲間4人と大門監督は入部の日から知っているので出す */
-const MET0=['taka','kiri','maru','hiyo','kantoku'];
+/* v9.87 まだ出会っていない人（そのグループのイベントを1つも見ていない）は顔を出さず「？」。v9.88：仲間・監督も同じ（最初からは出さない） */
+const MET0=[];
 function scnScreen(back){const Q3='<span class="scq">？？？</span>';let all=0,seen=0;
   const sec=SCN.map(S=>{let n=0;const rows=S.r.map(r=>{all++;const ok=!!SEEN.e[r.t];if(ok){seen++;n++}
       if(!ok)return `<div class="scr no"><span class="scw">${esc(r.w)}</span><b>${Q3}</b></div>`;
