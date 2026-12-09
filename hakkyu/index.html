@@ -247,6 +247,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 @keyframes trFl{0%{opacity:0}25%{opacity:1}100%{opacity:0}}@keyframes trLn{from{transform:translateX(100%)}to{transform:translateX(-100%)}}@keyframes trBn{from{transform:translateX(-110%)}}
 @keyframes kIn{from{transform:scale(.2) rotate(-12deg);opacity:0}}@keyframes kTw{to{opacity:.3;transform:scale(.7)}}
 .chs{display:grid;gap:8px;margin-top:14px}
+/* v9.85 シナリオ表 */.scs{background:#0b2f22;border:1px solid #2f6e52;border-radius:12px;margin:8px 0;padding:6px 10px}.scs summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}.scs summary::-webkit-details-marker{display:none}.sci{width:44px;height:44px;flex:none;border-radius:50%;overflow:hidden;background:#e8f2ec;display:flex;align-items:center;justify-content:center}.sci svg{width:100%;height:100%}.scio{font-size:22px;color:#2b6cb0}.scn{display:flex;flex-direction:column}.scn small{color:var(--dim)}.scr{border-top:1px dashed #2f6e52;padding:7px 2px}.scr b{font-size:15px}.scw{display:inline-block;min-width:5.5em;font-size:11px;color:#9fd8b8;margin-right:6px}.scc{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:6px;font-size:12px;margin:4px 0 0 6px}.scc i{font-style:normal;color:#ffd23f}.scc span{color:#e6f2ec}.scc:has(>span:only-child){grid-template-columns:1fr}.scq{color:#7d8f86;letter-spacing:.1em}.scr.no b{color:#7d8f86}
 .res{background:#04170f;border-radius:10px;padding:10px 12px;color:var(--gold);font-weight:700}
 .pu{display:grid;grid-template-columns:4em 1.6em 2.2em 1fr auto auto auto;gap:6px;align-items:center;padding:7px 0;border-top:1px solid #1b4433}
 .pdiff{font-size:11px;color:#7dff6a;margin-left:2px}.puact{display:flex;gap:6px}.puact .btn{flex:1;padding-left:6px;padding-right:6px}
@@ -328,7 +329,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.84';
+const VERSION='v9.85';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -629,12 +630,93 @@ function sceneHTML(e,txt,ko=[],chq=''){const sp=evSpeaker(e),info=sp?(CH[sp]?{n:
   return `<div class="scene ${evBg(e)}${chq?' tall':''}"><div class="stn pl">${meStand(me)}</div>${sp?`<div class="stn sp">${charSVG(sp,1)}</div>`:''}
     <div class="bub${sp?'':' narr'}">${sp?`<span class="nm">${esc(info.n)}<small>${esc(info.role||'')}</small></span>`:''}${txt}${chq}</div>
     ${ko.map((x,i)=>`<div class="kotsu k${i}${x.up?' up':''}"><b>${x.up?'コツLvUP!':'コツGET!'}</b><span>${esc(SKILLS[x.k].n)} Lv${x.lv}</span></div>`).join('')}</div>`}
-function showEv(e){sfx('ev');if(e.bgm)musPlay(e.bgm);
+
+/* ===================== シナリオ表（v9.85） =====================
+   見たイベントの名前（SEEN.e）と、選んだ選択肢（SEEN.c＝「イベント名|選択肢」）を、育成をまたいで localStorage に残す。
+   シナリオ表は、見たイベントだけ中身を出し、まだのものは ??? にする。選択肢の結果は、その選択肢を選んだことがあるときだけ出す。
+   SCN の行：w＝時期、t＝イベント名（showEv の見出しと同じ）、c＝[[選択肢, 結果], …]（選択肢が null なら選ぶものなし） */
+const SEENKEY='hakkyuRoad_seen',SEEN=Object.assign({e:{},c:{}},load(SEENKEY)||{});
+const saveSeen=()=>{try{localStorage.setItem(SEENKEY,JSON.stringify(SEEN))}catch(e){}};
+function seeEv(t){if(t&&!SEEN.e[t]){SEEN.e[t]=1;saveSeen()}}
+function seeCh(t,c){const k=t+'|'+String(c).replace('投げ込み','素振り');if(!SEEN.c[k]){SEEN.c[k]=1;saveSeen()}}
+const SCN=[
+ {h:'源さん（河川敷の老人）',img:'jii',d:'1年6月から。弟子入りして最後まで続けると、野手は特殊能力、投手はオリジナル変化球がもらえる。',r:[
+  {w:'1年6月',t:'河川敷の老人',c:[['弟子にしてください！','精神+5 → 1年9月「源さんの特訓」'],['あやしいので断る','体力+5 → 2年5月「源さんとの再会」']]},
+  {w:'1年9月',t:'源さんの特訓',c:[['ひたすら力でたたく','筋力+12、体力-15（力ルート）'],['たたき方を工夫する','技術+12、体力-8（技ルート）']]},
+  {w:'1年12月',t:'源さんの試練',c:[['最後までやります！','精神+10、体力-10 → 1年2月「免許皆伝」'],['今は部の練習に集中したい','やる気+1、体力+10（ここで終わり）']]},
+  {w:'1年2月',t:'免許皆伝',c:[[null,'野手・力：パワーヒッター習得、筋力+10<br>野手・技：アベレージヒッター習得、技術+10<br>投手・力：オリジナル変化球「天翔ストレート」、ノビ◯コツLv2、筋力+10<br>投手・技：オリジナル変化球「水切りスライダー」、奪三振コツLv2、技術+10']]},
+  {w:'2年5月',t:'源さんとの再会',c:[['今度こそ弟子にしてください','広角打法コツLv2（投手はノビ◯）、技術+8'],['自分のやり方でいきます','精神+12']]}]},
+ {h:'村井先輩のケガ',img:'murai',d:'1年11月から卒業式まで。最初の答えで2話目が変わり、卒業式のごほうびは3通り。',r:[
+  {w:'1年11月',t:'先輩のケガ',c:[['ぼくがやります！','監督評価+5、精神+3 → 「先輩の視線」'],['先輩のリハビリを手伝う','敏捷+5、精神+6、体力-5 → 「先輩の復帰」']]},
+  {w:'1年1月',t:'先輩の視線',c:[['先輩と話す','精神+8'],['プレーで認めさせる','技術+6、筋力+6、監督評価+2']]},
+  {w:'1年1月',t:'先輩の復帰',c:[[null,'チャンス◯コツLv2（投手はピンチ◯）、技術+5']]},
+  {w:'1年3月',t:'卒業式',c:[[null,'話した：精神+12、監督評価+3、逆境◯コツLv2（投手は重い球）<br>プレーで：筋力+8、技術+8、監督評価+5<br>リハビリ：やる気+2、精神+12、監督評価+3']]}]},
+ {h:'ライバル黒瀬（鷹ノ森高校）',img:'kurose',d:'2年4月から3年5月まで。一打席勝負の勝ちやすさは、真っ向＝パワー（投手は球速）、裏をかく＝ミート（投手は変化球）で決まる（15〜80%）。',r:[
+  {w:'2年4月',t:'他校のエース',c:[['「夏に後悔させてやる」','精神+6、やる気+1 → 一打席勝負'],['相手にしない','精神+10 → 夜のバッティングセンター']]},
+  {w:'2年6月',t:'黒瀬との勝負',c:[['真っ向勝負！','勝ち：監督評価+5、やる気+1、精神+5／負け：精神+12'],['裏をかく','勝ち：監督評価+5、やる気+1、精神+5／負け：精神+12']]},
+  {w:'2年6月',t:'夜のバッティングセンター',c:[['いっしょに練習しよう','技術+8、敏捷+6'],['あいさつだけして帰る','体力+8 → 3年5月「黒瀬のうわさ」']]},
+  {w:'2年12月',t:'黒瀬の宣戦布告',c:[[null,'精神+10、やる気+1']]},
+  {w:'2年12月',t:'リベンジを誓う',c:[['黒瀬の映像を研究する','技術+12、対エース◯コツLv2（投手は奪三振）'],['とにかく素振り！','筋力+12、体力-10']]},
+  {w:'2年12月',t:'黒瀬からの電話',c:[['病院についていく','精神+8、体力-5'],['「お前ならやれる」とはげます','精神+6']]},
+  {w:'3年5月',t:'最後の夏へ',c:[[null,'対エース◯習得（投手は奪三振）、精神+10']]},
+  {w:'3年5月',t:'雪辱の誓い',c:[[null,'研究した：対エース◯習得（投手は奪三振）、技術+8<br>素振り：逆境◯習得（投手は重い球）、筋力+8']]},
+  {w:'3年5月',t:'ライバルで、友だち',c:[[null,'病院：チャンス◯習得（投手はピンチ◯）、精神+10<br>はげました：精神+15、やる気+2、チャンス◯コツLv2']]},
+  {w:'3年5月',t:'黒瀬のうわさ',c:[[null,'精神+8']]}]},
+ {h:'大門監督',img:'kantoku',d:'2年11月から3年6月まで。終わり方は3通り。',r:[
+  {w:'2年11月',t:'監督の方針',c:[['自主練をつらぬく','技術+8、監督評価-3'],['監督を信じて走る','敏捷+10、体力-10、監督評価+3']]},
+  {w:'2年2月',t:'監督に呼ばれた',c:[['自分の考えを話す','監督評価+4、技術+6'],['すみません、とあやまる','監督評価+2、精神+4']]},
+  {w:'2年2月',t:'監督の本音',c:[[null,'敏捷+6、監督評価+4、ケガしにくさ◯コツLv2']]},
+  {w:'3年6月',t:'大門監督の言葉',c:[[null,'話した：監督評価+8、チャンス◯習得（投手はピンチ◯）<br>信じた：監督評価+8、ケガしにくさ◯習得<br>あやまった：監督評価+5、精神+10']]}]},
+ {h:'鉄山 剛（主将・筋力）',img:'taka',d:'仲良し度30・60・90で1話ずつ。60の答えで90の話が変わる。',r:[
+  {w:'仲良し度30',t:'主将の背中',c:[['一緒に引きます！','筋力+14、体力-8、仲良し度+5'],['さすがです、主将','精神+8']]},
+  {w:'仲良し度60',t:'打球が上がらない',c:[['下半身を使いましょう！','パワーヒッターコツLv1（投手はノビ◯）、筋力+10 → 「託されたバット」'],['気分転換に行きましょう','やる気+1、精神+10 → 「主将の本音」']]},
+  {w:'仲良し度90',t:'託されたバット',c:[[null,'パワーヒッター習得（投手はノビ◯）、筋力+15、監督評価+5']]},
+  {w:'仲良し度90',t:'主将の本音',c:[[null,'逆境◯習得（投手はピンチ◯）、精神+12、やる気+2']]}]},
+ {h:'風間 駿（敏捷）',img:'kiri',d:'仲良し度30・60・90で1話ずつ。60の答えで90の話が変わる。',r:[
+  {w:'仲良し度30',t:'50m勝負',c:[['受けて立つ！','勝ち（走力で決まる）：敏捷+14、やる気+1、仲良し度+5／負け：敏捷+10、体力-10'],['今日はやめとく','体力+5、仲良し度-5']]},
+  {w:'仲良し度60',t:'スタートを盗め',c:[['くわしく教えてくれ！','盗塁◯コツLv1（投手はノビ◯）、敏捷+8、技術+4 → 「ライバルの笑顔」'],['自分でぬすんでみせる','敏捷+12、精神+4 → 「最後の50m」']]},
+  {w:'仲良し度90',t:'ライバルの笑顔',c:[[null,'盗塁◯習得（投手はノビ◯）、敏捷+15、やる気+1']]},
+  {w:'仲良し度90',t:'最後の50m',c:[[null,'盗塁◯習得（投手はノビ◯）、敏捷+22、精神+6']]}]},
+ {h:'工藤 匠（技術）',img:'maru',d:'仲良し度30・60・90で1話ずつ。60の答えで90の話が変わる。',r:[
+  {w:'仲良し度30',t:'泥だらけのノック',c:[['打ってやる','技術+8、敏捷+4、仲良し度+5'],['交代で受けよう','守備+2、体力-6']]},
+  {w:'仲良し度60',t:'守りで勝つ',c:[['守備を教えてくれ','守備職人コツLv1（投手は重い球）、ケガしにくさ◯コツLv1、技術+6、敏捷+6 → 「背中はまかせろ」'],['いや、打って勝つ！','筋力+8、技術+4 → 「守りはまかせとけ」']]},
+  {w:'仲良し度90',t:'背中はまかせろ',c:[[null,'守備職人習得（投手は重い球）、ケガしにくさ◯コツLv1、技術+10']]},
+  {w:'仲良し度90',t:'守りはまかせとけ',c:[[null,'アベレージヒッター習得（投手は奪三振）、技術+10、やる気+1']]}]},
+ {h:'春日 ひより（マネージャー・全体）',img:'hiyo',d:'仲良し度30・60・90で1話ずつ。60の答えで90の話が変わる。仲良し度30以上で春日さんと練習すると、25%ではちみつレモンがまた起きる。',r:[
+  {w:'仲良し度30',t:'はちみつレモン',c:[[null,'体力+20、やる気+1']]},
+  {w:'仲良し度60',t:'ぎっしりのスコアブック',c:[['見せてもらう','チャンス◯コツLv1（投手はピンチ◯）、広角打法コツLv1（投手は奪三振）、精神+10 → 「いちばん近くで」'],['いっしょに研究する','精神+6、技術+6、仲良し度+5 → 「ふたりのスコアブック」']]},
+  {w:'仲良し度90',t:'いちばん近くで',c:[[null,'チャンス◯習得（投手はピンチ◯）、やる気+2、精神+10']]},
+  {w:'仲良し度90',t:'ふたりのスコアブック',c:[[null,'広角打法習得（投手は奪三振）、技術+10、やる気+2']]}]},
+ {h:'お出かけ',img:null,d:'「出かける」でだれと行くかを選ぶ。仲良し度+30、体力+8、精神+5、やる気+1。同じ仲間と2回目でコツLv2。',r:[
+  {w:'お出かけ',t:'鉄山とお出かけ',c:[[null,'焼肉の食べ放題。2回目のコツ：パワーヒッター・プルヒッター・逆境◯のどれか']]},
+  {w:'お出かけ',t:'風間とお出かけ',c:[[null,'海沿いのサイクリング。2回目のコツ：盗塁◯・流し打ち◯・ケガしにくさ◯のどれか']]},
+  {w:'お出かけ',t:'工藤とお出かけ',c:[[null,'ラーメン屋めぐり。2回目のコツ：守備職人・アベレージヒッター・インコース◯・アウトコース◯のどれか']]},
+  {w:'お出かけ',t:'春日さんとお出かけ',c:[[null,'駅前のカフェ。2回目のコツ：チャンス◯・広角打法・対エース◯・ハイボール・ローボールのどれか']]}]},
+ {h:'アミーバ博士',img:'amiba',d:'練習のあと2.1%で、何度でも出る（1回の育成でだいたい30%）。',r:[
+  {w:'練習のあと',t:'アミーバ博士',c:[['ツボを押してもらう','50%で成功：全能力+15、ランダムな特殊能力3つ<br>50%で失敗：全能力-15、赤特能「ケガしやすさ×」「膝に爆弾」がそれぞれ50%でつく'],['やめておく','何も起きない']]},
+  {w:'膝に爆弾',t:'膝の爆弾が爆発！',c:[[null,'練習のたびに30%。全能力-20、膝に爆弾は消える']]}]},
+ {h:'ランダムイベント',img:'kantoku',d:'練習のあとに22%で1つ。',r:[
+  {w:'練習のあと',t:'雨のグラウンド',c:[['室内で素振り','技術+6、体力-5'],['しっかり休む','体力+12']]},
+  {w:'練習のあと',t:'OBの先輩',c:[['教えてください！','技術+5、筋力+5、監督評価+1'],['コツを聞く','打撃の特殊能力のコツLv1（全部持っていれば技術+6、精神+4）']]},
+  {w:'練習のあと',t:'定期テスト',c:[['まじめに勉強','精神+8、体力-5'],['一夜漬けで乗り切る','50%で精神+3／50%で赤点：やる気-1、監督評価-2']]},
+  {w:'練習のあと',t:'夜の素振り',c:[['あと100本！','技術+7、体力-10'],['今日はもう寝る','体力+6']]},
+  {w:'練習のあと',t:'少年野球の手伝い',c:[[null,'精神+6、監督評価+2、やる気+1']]},
+  {w:'練習のあと',t:'スランプ？',c:[['原因を考える','精神+7、やる気-1'],['気にしない！','何も起きない']]},
+  {w:'練習のあと',t:'練習試合',c:[['初球から打つ','ヒット（ミートで決まる）：技術+8、監督評価+3、やる気+1／凡退：精神+4'],['じっくり見ていく','55%で四球：精神+6、監督評価+1／見逃し三振：精神+3、監督評価-1']]},
+  {w:'練習のあと',t:'監督の目',c:[[null,'監督評価+3、精神+2']]}]}];
+function scnScreen(){const Q3='<span class="scq">？？？</span>';let all=0,seen=0;
+  const sec=SCN.map(S=>{let n=0;const rows=S.r.map(r=>{all++;const ok=!!SEEN.e[r.t];if(ok){seen++;n++}
+      if(!ok)return `<div class="scr no"><span class="scw">${esc(r.w)}</span><b>${Q3}</b></div>`;
+      return `<div class="scr"><span class="scw">${esc(r.w)}</span><b>${esc(r.t)}</b>${r.c.map(([c,res])=>c===null?`<div class="scc"><span>${res}</span></div>`:`<div class="scc"><i>${esc(c)}</i><span>${SEEN.c[r.t+'|'+c]?res:Q3}</span></div>`).join('')}</div>`}).join('');
+    return `<details class="scs"${n?'':' '}><summary>${S.img?`<span class="sci">${charSVG(S.img)}</span>`:'<span class="sci scio">♪</span>'}<span class="scn"><b>${esc(S.h)}</b><small>見た ${n} / ${S.r.length}</small></span></summary><p class="note" style="text-align:left">${n?esc(S.d):'まだ見ていない'}</p>${rows}</details>`}).join('');
+  modal(`<h3>シナリオ表</h3><p class="note" style="text-align:left">今までのサクセスで見たイベントだけ中身が出る（${seen} / ${all}）。選んだことのない選択肢の結果は ？？？。</p>${sec}<div class="chs"><button class="btn" id="scOk">とじる</button></div>`);
+  $('#scOk').onclick=()=>{closeModal();if(G)render()}}
+function showEv(e){sfx('ev');if(e.bgm)musPlay(e.bgm);seeEv(e.t);
   const chs=e.ch||[{t:'OK',fx:e.fx}];
   // 選択肢が2つ以上なら吹き出しの中に並べる（v9.63）。1つ（OK）なら下のボタン
   const many=chs.length>1,chq=many?`<div class="chq">${chs.map((c,i)=>`<button data-i="${i}">${c.t}</button>`).join('')}</div>`:'';
   modal(`<div class="ev"><h3 class="evt">${e.t}</h3>${sceneHTML(e,e.txt,[],chq)}${many?'':`<div class="chs"><button class="btn" data-i="0">${chs[0].t}</button></div>`}</div>`);
-  $('#mbox').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{LAST_KOTSU=[];const c=chs[+b.dataset.i],fx=typeof c.fx==='function'?c.fx():c.fx,r=apply(fx),ko=LAST_KOTSU.slice(0,3);LAST_KOTSU=[];if(ko.length)setTimeout(()=>sfx('ok'),300);
+  $('#mbox').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{LAST_KOTSU=[];const c=chs[+b.dataset.i];seeCh(e.t,c.t);const fx=typeof c.fx==='function'?c.fx():c.fx,r=apply(fx),ko=LAST_KOTSU.slice(0,3);LAST_KOTSU=[];if(ko.length)setTimeout(()=>sfx('ok'),300);
     if(r)log(`${e.t}：${r}`);
     if(!r&&!(e.ch&&fx&&Object.keys(fx).length)){runQ();return}   // v9.64：選択肢で何か起きるはずだったのに空振りしたときは、黙って飛ばさず結果を出す
     modal(`<div class="ev"><h3 class="evt">${e.t}</h3>${sceneHTML(e,ko.length?(fx&&fx.say?fx.say+'<br>':'')+ko.map(x=>`<b style="color:#d2691e">${SKILLS[x.k].n}</b>${x.up?`のコツLvが ${x.lv} に上がった！`:` Lv${x.lv} のコツをつかんだ！`}`).join('<br>'):fx&&fx.say?fx.say:e.txt,ko)}<p class="res">${r||'特に変化はなかった'}</p><div class="chs"><button class="btn" id="evOk">次へ</button></div></div>`);$('#evOk').onclick=()=>runQ()})}
@@ -1228,11 +1310,11 @@ function render(){if(!G)return;musPlay('train');const c=CAL[G.turn];if(bAct().le
   <section class="panel log"><h4>練習ノート</h4>${G.log.slice(-6).reverse().map(l=>`<p>${l}</p>`).join('')||'<p>まだ何も書かれていない。</p>'}</section>
   <section class="panel"><div class="sect">仲間 <span>仲良し度</span></div>${CHARS.map(ch=>`<div style="display:flex;gap:10px;align-items:center;margin:8px 0">${badge(ch.id,G.fr[ch.id]>=80,1)}<div style="flex:1;margin-left:6px">${bar(ch.s,G.fr[ch.id],ch.col)}</div></div>`).join('')}
     <p class="note" style="text-align:left">仲良し度80以上の仲間と練習すると、さらに効果アップ（金色の枠）。</p></section>
-  <div class="tbtns"><button class="btn sub mini" id="toTitle">タイトルにもどる（自動セーブ済み）</button></div>`;
+  <div class="tbtns"><button class="btn sub mini" id="aScn">シナリオ表</button><button class="btn sub mini" id="toTitle">タイトルにもどる（自動セーブ済み）</button></div>`;
   $('#app').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>doTrain(b.dataset.t));
   if(isT)$('#goT').onclick=()=>startTourney(c.ev==='autumn'?'autumn':'summer');   /* v9.71：秋の大会も夏と同じように試合する */
   else{$('#aRest').onclick=rest;$('#aOut').onclick=goOut}
-  $('#aUp').onclick=powerUp;$('#toTitle').onclick=title}
+  $('#aUp').onclick=powerUp;$('#toTitle').onclick=title;$('#aScn').onclick=scnScreen}
 
 const STADIUM=`<svg viewBox="0 0 360 200" role="img" aria-label="夕暮れの球場">
 <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2a5a"/><stop offset=".55" stop-color="#c8553d"/><stop offset="1" stop-color="#f2a65a"/></linearGradient>
