@@ -321,7 +321,7 @@ h1,h2,h3,.disp{font-family:'Dela Gothic One','M PLUS 1p',sans-serif;font-weight:
 {
 // ===================== 基本 =====================
 // バージョン表記（画面左下）。仕様メモ（仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v9.73';
+const VERSION='v9.74';
 document.getElementById('ver').textContent='白球ロード '+VERSION;
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -1743,8 +1743,10 @@ function actionPitch(cv,bt,p,done,opt={}){fitCv(cv);const g=cv.getContext('2d'),
       g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=1.5;g.beginPath();g.arc(tx,ty,12,0,7);g.stroke()}
     // 打者（v9.53）。自分が投げる側で見るときも、CPU打者のスイングを見せる
     {const dir=batsOf(bt)==='L'?-1:1,lk=bt.look?cleanLook(bt.look):null,[uc,tc]=lk?UNI[lk.uni]:['#b8bcc4','#2b2f3a'];
-      const sw=swingAt??(opt.watch&&opt.res&&opt.res.swing?t0+dur*1000-110:null),k=sw!==null&&now>=sw?clamp((now-sw)/240,0,1):null;
-      const tg=opt.watch?[px(p.x),py(p.y)]:[px(CUR.x),py(CUR.y)],S=hh*2.05/100;
+      /* v9.74：見る側（自分が投げる）で相手が空振りしたときは、タイミングを外して球のない所を振る。ブンッと音も鳴らす */
+      const wm=opt.watch&&opt.res&&opt.res.swing&&opt.res.miss,sw=swingAt??(opt.watch&&opt.res&&opt.res.swing?t0+dur*1000-(wm?(p.t==='st'?170:300):110):null),k=sw!==null&&now>=sw?clamp((now-sw)/(wm?300:240),0,1):null;
+      if(wm&&k!==null&&!opt.res.whiff){opt.res.whiff=1;play(t=>{noise(t,.22,.09,900);noise(t+.05,.16,.05,2200)})}
+      const tg=opt.watch?(wm?[px(p.x+(p.x>0?-.7:.7)),py(p.y+(p.y>0?-.95:.95))]:[px(p.x),py(p.y)]):[px(CUR.x),py(CUR.y)],S=hh*2.05/100;
       drawBatter(g,cx-dir*(hw+24*S),H*.985,S,dir,k,tg,uc,tc,now)}
     // ボール
     /* v9.72 球の影：今の位置からまっすぐ来たらゾーンのどこに来るか（変化の途中までの曲がりを足した位置）を、ゾーンの上に半透明の丸で出す */
