@@ -1519,13 +1519,13 @@ function enterBroken(extra=0){
     else{sfx('crack');float(`岩鎧にヒビ！ あと${g.armor}回の崩しで砕ける`,W/2,H*0.24,'#d8c8b0',22,1.4);burst(t.x,t.y,'#b0a090',30,420)}}
 }
 function afterResolve(){ // 1回の攻撃が終わったあとの共通処理
-  const a=B.atk;
-  if(a.fl){if(B.flurry.idx>=B.flurry.total){finishFlurry();return}B.state='recover';B.timer=0.05;return}
+  const a=B.atk;if(!a)return;
+  if(a.fl&&B.flurry){if(B.flurry.idx>=B.flurry.total){finishFlurry();return}B.state='recover';B.timer=0.05;return}
   if(canBreak()){enterBroken();return}
   B.state='recover';B.timer=a.res?0.22:0.3;
 }
 function finishFlurry(){
-  const f=B.flurry;B.flurry=null;if(TUT)tutEvent('flurry',f.ok===f.total);
+  const f=B.flurry;if(!f)return;B.flurry=null;if(TUT)tutEvent('flurry',f.ok===f.total);
   if(f.ok===f.total&&!f.dodged){B.posture+=PT;sfx('bonus');float(`${f.total}連撃 見切り！ 体勢+${PT}`,W/2,H*0.26,'#9fe0ff',24,1.3)}
   if(canBreak())enterBroken();else{B.state='recover';B.timer=0.3}
 }
@@ -1547,7 +1547,7 @@ function tryParry(ang){
   fx.slashes.push({ang:DIRS[a.dir],life:0.18,max:0.18,c:'#ffffff',parried:true});
   B.recoil=0.3;B.shake=perfect?10:a.kind==='heavy'?9:5;
   if(a.warped){B.posture+=PT;float(`雷光転移を見切った！ 体勢+${PT}`,c.x,c.y+14,'#bff4ff',20,1.1)}
-  if(a.fl)B.flurry.ok++;
+  if(a.fl&&B.flurry)B.flurry.ok++;
   if(TUT)tutEvent(a.fl?(tutCur().id==='parry'?'parry':''):a.kind==='heavy'?'parryHeavy':a.kind==='delay'?'parryDelay':'parry');
   afterResolve();
 }
@@ -3352,24 +3352,29 @@ function update(dt){
       for(let i=0;i<3;i++){const ang=Math.atan2(p.y-h.y,p.x-h.x)+rand(-0.25,0.25),sp=rand(700,1000);fx.parts.push({x:h.x,y:h.y,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,life:rand(0.35,0.55),max:0.55,c:Math.random()<0.5?B.E.breath.c:shade(B.E.breath.c,0.4),r:rand(8,18),add:true,round:true,drag:0.97,grav:0})}}
     if(a.kind==='breath'&&B.E.breath.type==='bolt'&&a.t<a.w&&Math.random()<0.5){const h=headScreen();burst(h.x,h.y,'#e8fbff',1,120,true)}
     if(!a.lunged&&a.t>=a.w){a.lunged=true;if(!a.res)impact()}
-    if(!a.res&&a.t>=a.w+LATE){resolveHit();if(!B.over)afterResolve()}}
+    if(!a.res&&a.t>=a.w+LATE){resolveHit();if(!B.over&&!B.down&&B.atk===a)afterResolve()}}   // マルチで倒れたときは、ここで攻撃が消えている
   else if(B.state==='recover'){B.timer-=dt;if(B.timer<=0)nextAttack()}
   else if(B.state==='broken'){B.brokenT-=dt;if(B.brokenT<=0){if(TUT)setTimeout(()=>tutEvent('breakEnd'),0);B.frozenBreak=false;if(CO)CO.zero();B.posture=0;B.state='idle';B.timer=1.0;B.combo=0;float('体勢を立て直した',W/2,H*0.25,'#cdb89a',20,1)}}
 }
 
-let last=performance.now();
+let last=performance.now(),loopErr=0;
+// 次のコマを先に予約しておく。途中でエラーが出ても、画面が固まらずに続く（同じエラーが続くときは、いまの攻撃をやめて仕切り直す）
 function loop(now){
+  requestAnimationFrame(loop);
+  try{frame(now);loopErr=0}catch(e){console.error(e);self.GAME_ERR=(self.GAME_ERR||[]).concat(String(e&&e.stack||e)).slice(-20);for(let i=0;i<8;i++)ctx.restore();
+    if(++loopErr>=3&&B&&!B.over){loopErr=0;B.atk=null;B.flurry=null;B.orbs=[];B.hz=[];if(B.state!=='broken'){B.state='idle';B.timer=1}}}
+}
+function frame(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   if(CO)CO.tick(dt);
   if(B){if(!PAUSED||CO)update(dt);
     ctx.save();if(B.shake>0)ctx.translate((Math.random()-0.5)*B.shake,(Math.random()-0.5)*B.shake);
-    if(B.walk>0){drawWalk();ctx.restore();if(B.warn>0)drawWarning();requestAnimationFrame(loop);return}
+    if(B.walk>0){drawWalk();ctx.restore();if(B.warn>0)drawWarning();return}
     drawBG();drawEnemy();drawBreath();drawTelegraph();drawPlayer();if(B.flRow&&B.atk&&B.atk.fl)drawFlurryRow(W/2,B.flRow.y,B.flRow.col);drawHazards();drawFX(dt);drawSpecialFX(dt);ctx.restore();drawOrbs();drawCold();drawLowHP();drawHUD();if(!TUT)drawGimmickHUD();drawTut();if(B.warn>0)drawWarning();
     if(B.g.curse>0){const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.7);g.addColorStop(0,'rgba(120,0,200,0)');g.addColorStop(1,'rgba(120,0,200,0.22)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
     if(fx.flash){ctx.fillStyle=rgba(fx.flash.c,0.45*fx.flash.life/fx.flash.max);ctx.fillRect(0,0,W,H)}
     if(B.hurt>0){const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.7);g.addColorStop(0,'rgba(255,0,0,0)');g.addColorStop(1,`rgba(220,20,10,${B.hurt})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
   }
-  requestAnimationFrame(loop);
 }
 // ===================== タイトル画面 =====================
 const Title=(()=>{
@@ -3895,7 +3900,7 @@ function tick(d){T+=d;shake*=Math.pow(.004,d);flash=Math.max(0,flash-d*2.6);eyeF
   // 生存確認：1秒ごとに合図を送り、とだえた人はCPUに交代。部屋主がとだえたらロビーへ
   if(RM&&!RM.solo&&(hbT-=d)<=0){hbT=1;if(!RM.host){send('hb',1);if(T-(RM.seen||T)>10)leave('部屋をひらいた人とつながらなくなりました')}
    else for(const q of G.ps)if(!q.ai&&q.id!==RM.me){const h=RM.hb=RM.hb||{};h[q.id]=h[q.id]||T;if(T-h[q.id]>7){q.ai=true;q.n+='(CPU)';RM.l=RM.l.filter(z=>z.id!==q.id);fl(q.n+' に交代',W/2,H*.5,S*.05,'#fff',1.5)}}}}draw()}
-function loop(n){tick(Math.min(.05,(n-last)/1000));last=n;if(on)requestAnimationFrame(loop)}
+function loop(n){if(on)requestAnimationFrame(loop);const d=Math.min(.05,(n-last)/1000);last=n;try{tick(d)}catch(e){console.error(e);self.GAME_ERR=(self.GAME_ERR||[]).concat(String(e&&e.stack||e)).slice(-20);for(let i=0;i<8;i++)x.restore()}}
 // ===== 画面のボタン =====
 function el(t,p={},...c){const e=Object.assign(document.createElement(t),p);e.append(...c);return e}
 function ui(){const u=$('ui'),f=root.activeElement&&root.activeElement.id==='nm';if(SC==='lobby'&&f&&u.dataset.s==='lobby'){const o=$('rms');if(o)o.replaceWith(rooms());return}u.dataset.s=SC;u.replaceChildren();u.hidden=false;
@@ -3987,7 +3992,7 @@ function session(){
       for(const z of B.parts){if(z.body||z.broken)continue;const v=num((d.q||{})[z.id],0,1e6);if(v)z.hp-=v;if(z.hp<=0||(Array.isArray(d.x)&&d.x.includes(z.id)))breakPart(z,true)}},
     // 仲間：まとめ役の数字に合わせる
     recv(d){c.seen=T;if(!Array.isArray(d.ps))return;if(!d.ps.some(q=>q.id===c.me))return solo('つながりが切れたので、ここからはソロです');
-      if(d.f>c.f){if(d.f===c.f+1&&B&&wonF===c.f){pend='n';c.nx=d.n;if(boxed)go()}else if(d.f===c.f+1&&B){wonF=c.f;victory()}return}
+      if(d.f>c.f){if(B&&wonF===c.f){pend='n';c.nx=d.n;if(boxed)go()}else if(B&&!B.over){wonF=c.f;victory()}return}
       if(d.f<c.f||!B)return;
       let ch=false;c.ps=c.ps.filter(q=>{const z=d.ps.find(v=>v.id===q.id);if(!z){ch=true;return false}if(q.id!==c.me){const dn=!!z.dn;if(dn&&!q.dn)float(q.n+'が倒れた…',W/2,H*.44,'#ff8f7a',24,2);if(q.h!==z.h||q.dn!==dn)ch=true;q.h=num(z.h,0,100);q.dn=dn}return true});if(ch)party();
       if(d.a==='wipe')return wipe();if(d.a==='h'){pend='h';if(boxed)go();return}
