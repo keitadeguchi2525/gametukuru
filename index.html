@@ -91,7 +91,7 @@ h1{font-weight:900;font-size:30px;letter-spacing:.06em;text-align:center;color:#
 #dodgeL{left:16px}#dodgeR{right:16px}
 #party{position:absolute;left:8px;top:204px;display:grid;gap:4px;pointer-events:none;z-index:2;font:700 11px 'M PLUS 1p';color:#f0e0c4}
 #party:empty{display:none}#party div{width:92px;background:rgba(20,13,8,.72);border-radius:7px;padding:3px 7px 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#party i{display:block;height:5px;border-radius:3px;margin-top:2px;background:linear-gradient(90deg,#5ad06a calc(var(--h)*1%),#3a2a1c calc(var(--h)*1%))}#party .dn{color:#ff8f7a}
+#party i{display:block;height:5px;border-radius:3px;margin-top:2px;background:linear-gradient(90deg,#5ad06a calc(var(--h)*1%),#3a2a1c calc(var(--h)*1%))}#party .dn{color:#ff8f7a}#party b{display:block;font-size:9px;line-height:1.3;color:#ffd98a}
 #coop{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(8,5,3,.86)}#coop.hidden{display:none}
 #coop .box{background:linear-gradient(#2e2116,#1d140d);border:2px solid #c98a3a;border-radius:16px;padding:20px;width:min(360px,92vw);max-height:88vh;overflow:auto;display:grid;gap:10px;text-align:center}
 #coop h2{font-size:21px;color:#ffe2ad}#coop p{font-size:13px;color:#d8c6aa;line-height:1.6}#coop .btn{font-size:16px;padding:12px;width:100%}
@@ -3678,7 +3678,7 @@ let myName='';try{myName=localStorage.getItem('parryRaid_name')||''}catch(e){}if
 async function initNet(){if(NET.room){lobbyPres();return}try{NET.room=window.claude&&window.claude.use?await window.claude.use('room'):(await loadPeerJS(),await pjRoom('lobby'))}catch(e){}
  if(!NET.room){NET.st='オンラインにつながりませんでした。CPUの仲間とは戦えます。';ui();return}
  NET.st='';NET.room.onPeers(()=>{if(SC==='lobby')ui()});lobbyPres()}
-const lobbyPres=()=>{if(NET.room)NET.room.presence({n:myName,open:RM&&RM.host&&SC==='wait'?RM.id:'',c:RM?RM.l.length:0}).catch(()=>{NET.st='この権限では部屋をひらけないようです。CPUの仲間とは戦えます。';if(SC==='lobby')ui()})};
+const lobbyPres=()=>{if(NET.room)NET.room.presence({n:myName,t:myTitle(),open:RM&&RM.host&&SC==='wait'?RM.id:'',c:RM?RM.l.length:0}).catch(()=>{NET.st='この権限では部屋をひらけないようです。CPUの仲間とは戦えます。';if(SC==='lobby')ui()})};
 // RM：部屋 {id,host,nr,me,hid,l:[{id,n}]}
 let RM=null,SC='lobby',G=null,msg='';
 // 装備の強さ（raidGear）と称号。まとめ役が受けるダメージ・体勢ゲージに使う分だけ送る
@@ -3833,6 +3833,7 @@ function hunter(p,q){const z=S*.00155*p.s,c=COL[p.i],dn=q.hp<=0,pk=G.pk[q.id],me
  const w=Math.sin(T*2.1+p.k)*8;x.fillStyle='#15242a';x.strokeStyle='#ffd9a0cc';x.lineWidth=3;x.beginPath();x.moveTo(-28,-112);x.quadraticCurveTo(-58,-60,-74-w,48);x.lineTo(-36,38);x.lineTo(-8,52);x.lineTo(24,38);x.lineTo(56+w,50);x.quadraticCurveTo(52,-60,28,-112);x.closePath();x.fill();x.stroke();
  x.fillStyle=c;x.beginPath();x.moveTo(-10,-118);x.bezierCurveTo(-60,-130,-90,-88-w,-140,-98+w*1.6);x.lineTo(-130,-78+w*1.6);x.bezierCurveTo(-92,-70-w,-60,-98,-14,-96);x.fill();x.beginPath();x.ellipse(0,-108,32,14,0,0,TAU);x.fill();x.fillStyle='#15242a';x.beginPath();x.arc(0,-136,24,0,TAU);x.fill();x.beginPath();x.arc(0,-136,24,Math.PI*1.08,Math.PI*1.92);x.stroke();x.fillStyle='#24363c';x.beginPath();x.ellipse(36,-80,13,12,0,0,TAU);x.fill();x.restore();
  const y=me?p.y+S*.115:p.k===3?p.y-S*.2:p.y+S*.075,bw=S*(me?.36:.19);x.fillStyle='#04090ccc';x.fillRect(p.x-bw/2-2,y-2,bw+4,S*.018+4);x.fillStyle=q.hp>35?c:'#ff5a3a';x.fillRect(p.x-bw/2,y,bw*cl(q.hp/PHP),S*.018);txt(q.n,p.x,y+S*.062,S*(me?.042:.034),'#fff',1,'center',`800 ${Math.max(12,S*(me?.042:.034))}px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif`);
+ if(q.tl){const z2=Math.max(10,S*(me?.034:.028));txt(q.tl,p.x,me||p.k===3?y-S*.016:y+S*.062+z2*1.25,z2,'#ffd98a',1,'center',`800 ${z2}px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif`)}   // 選んでいる称号
  if(dn){const b=Math.abs(Math.sin(T*5));txt(me?(q.rv?'仲間が助けてくれている！':'倒れた……仲間を待て'):pMe().hp>0?'タップで助ける！':'',cl(p.x,S*.17,W-S*.17),p.y-S*(me?.17:.13),S*(me?.055:.042),me?'#ff9a7a':al('#8fffb0',.55+.45*b));x.fillStyle='#04090c';x.fillRect(p.x-S*.08,p.y-S*.11,S*.16,S*.016);x.fillStyle='#8fffb0';x.fillRect(p.x-S*.08,p.y-S*.11,S*.16*q.rv/REVIVE,S*.016)}}
 function rocksDraw(){for(const a of G.at){if(!RK(a.k))continue;for(const id in a.dirs){const p=pos(id);if(!p||DIR[a.dirs[id]]===undefined)continue;const an=DIR[a.dirs[id]]*Math.PI/180,me=p.k===0,q=[p.x,p.y-S*(me?.3:.19)],h=a.hit[id],k=a.t/a.w;let d,z=S*.062*(me?1.6:.42),far=me?.95:.4;
   if(h&&h.ok)d=(a.t-Math.min(a.w,a.t-h.t))*S*2.6;else if(k<1)d=S*far*(1-Math.pow(k,1.7));else continue;if(d>S*1.6)continue;const px=q[0]+Math.cos(an)*d,py=q[1]+Math.sin(an)*d;x.save();x.globalAlpha=me?1:.4;if(me&&k<1){x.save();x.globalCompositeOperation='lighter';x.lineCap='round';const c=Math.cos(an),n=Math.sin(an);for(let m=0;m<3;m++){x.strokeStyle=al('#ffb060',.22);x.lineWidth=z*(1.9-m*.6);x.beginPath();x.moveTo(px,py);x.lineTo(px+c*S*.7,py+n*S*.7);x.stroke()}x.restore()}
@@ -3886,7 +3887,7 @@ function ui(){const u=$('ui'),f=root.activeElement&&root.activeElement.id==='nm'
  else u.hidden=true}
 function rooms(){const d=el('div',{id:'rms'});d.style.cssText='display:grid;gap:8px';const l=NET.room?NET.room.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.open&&!p.presence.dg):[];
  if(!NET.room)d.append(el('p',{textContent:NET.st}));else if(!l.length)d.append(el('p',{textContent:NET.st||'いまひらいている部屋はありません'}));
- for(const p of l){const id=String(p.presence.open).replace(/[^a-z0-9]/g,'').slice(0,12),c=+p.presence.c||1;d.append(el('button',{className:'rm',disabled:c>=MAXP,onclick:()=>joinRoom(id,p.peer)},el('span',{textContent:clean(p.presence.n)+'の部屋'}),el('span',{textContent:`${c} / ${MAXP}人　${c>=MAXP?'満員':'入る'}`})))}return d}
+ for(const p of l){const id=String(p.presence.open).replace(/[^a-z0-9]/g,'').slice(0,12),c=+p.presence.c||1;d.append(el('button',{className:'rm',disabled:c>=MAXP,onclick:()=>joinRoom(id,p.peer)},el('span',{textContent:(okT(p.presence.t)?`【${p.presence.t}】`:'')+clean(p.presence.n)+'の部屋'}),el('span',{textContent:`${c} / ${MAXP}人　${c>=MAXP?'満員':'入る'}`})))}return d}
 function close(){if(NET.room&&NET.room.leave&&!(window.claude&&window.claude.use)){try{NET.room.leave()}catch(e){}NET.room=null}on=false;host.classList.add('hidden');bgm('hub');renderHub()}
 const open=()=>{au();msg='';NET.st=NET.room?'':'つないでいます……';SC='lobby';size();host.classList.remove('hidden');ui();initNet();last=performance.now();if(!on){on=true;requestAnimationFrame(loop)}};
 return{open,net:{NET,loadPeerJS,pjRoom,meOf,waitMe,clean,okT,get name(){return myName},set name(v){myName=v||'ハンター';try{localStorage.setItem('parryRaid_name',myName)}catch(e){}}},_t:{tick,get G(){return G},get RM(){return RM},cur,swipe,rub,core,DIR,root}};
@@ -3901,7 +3902,7 @@ const N=Raid.net,el=(t,p={},...c)=>{const e=Object.assign(document.createElement
 let lobby=null,key='',SC='',msg='',RM=null,opened=0;
 const shown=()=>!$('#coop').classList.contains('hidden');
 const inClaude=()=>!!(window.claude&&window.claude.use);
-const pres=()=>{if(lobby)lobby.presence({n:N.name,dg:key||'-',open:RM&&RM.host&&SC==='wait'?RM.id:'',c:RM?RM.l.length:0}).catch(()=>{})};
+const pres=()=>{if(lobby)lobby.presence({n:N.name,t:myTitle(),dg:key||'-',open:RM&&RM.host&&SC==='wait'?RM.id:'',c:RM?RM.l.length:0}).catch(()=>{})};
 async function net(){if(lobby)return pres();const o=++opened;try{lobby=inClaude()?(N.NET.room||(N.NET.room=await window.claude.use('room'))):(await N.loadPeerJS(),await N.pjRoom('lobbyd'))}catch(e){lobby=null}
   if(o!==opened){return}if(!lobby)msg='オンラインにつながりませんでした。ソロでは遊べます。';else{msg='';if(!lobby.coopWired){try{lobby.coopWired=true}catch(e){}lobby.onPeers(()=>{if(shown()&&SC==='lobby')ui()})}pres()}ui()}
 function open(k){if(!keyOpen(k))return;key=k;SC='lobby';msg=lobby?'':'つないでいます……';$('#coop').classList.remove('hidden');ui();net()}
@@ -3936,7 +3937,7 @@ function session(){
     q:B?Object.fromEntries(B.parts.filter(p=>!p.body&&!p.broken).map(p=>[p.id,Math.round(p.hp*10)/10])):{},w:wonF===c.f?1:0,a:act,ak:ack,ps:c.ps.map(q=>({id:q.id,h:Math.round(q.h),dn:q.dn?1:0}))});
   const push=()=>{tS=.2;if(c.host)send('st',snap());else{const x={f:c.f,m:++seq,...un};out.push(x);un=blank();send('dmg',x);send('hb',{f:c.f,h:B?Math.round(100*B.php/B.pmax):0,dn:B&&B.down?1:0})}};
   const goBroken=t=>{if(!B||B.over||B.walk>0||B.warn>0||B.state==='broken')return;B.flurry=null;B.atk=null;B.orbs=[];enterBroken();if(t)B.brokenT=B.brokenMax=t;lp=B.posture;lastB=B.bonus};
-  const party=()=>{$('#party').innerHTML='';for(const q of c.ps){if(q.id===c.me)continue;const d=el('div',{className:q.dn?'dn':'',textContent:q.dn?q.n+' 倒れた':q.n}),i=el('i');i.style.setProperty('--h',q.dn?0:q.h);d.append(i);$('#party').append(d)}};
+  const party=()=>{$('#party').innerHTML='';for(const q of c.ps){if(q.id===c.me)continue;const d=el('div',{className:q.dn?'dn':'',textContent:q.dn?q.n+' 倒れた':q.n}),i=el('i');if(q.t)d.prepend(el('b',{textContent:q.t}));i.style.setProperty('--h',q.dn?0:q.h);d.append(i);$('#party').append(d)}};
   // ソロに切りかえる（まとめ役や仲間がいなくなったとき）。敵の体力は1人ぶんに戻す
   let fin=false;   // 帰還・踏破したあと（この先は仲間が抜けても何もしない）
   const solo=m=>{if(fin)return end();collect();const dn=B&&B.down;rescale(1);end();toast(m||'仲間がいなくなったので、ここからはソロです');
@@ -3998,7 +3999,7 @@ function ui(){const u=$('#coopBox');if(!shown()||SC==='run')return;const foc=doc
     if(RM.host)u.append(btn('出発する',depart,'',RM.l.length<2));u.append(btn('部屋を出る',()=>dropRoom(),'sub2'))}}
 function rooms(){const d=el('div',{id:'coRooms'});d.style.cssText='display:grid;gap:8px';const l=lobby?lobby.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.open&&p.presence.dg===key):[];
   if(msg)d.append(el('p',{textContent:msg}));else if(!l.length)d.append(el('p',{textContent:'いま、このダンジョンの部屋はありません。'}));
-  for(const p of l){const id=String(p.presence.open).replace(/[^a-z0-9]/g,'').slice(0,12),n=num(p.presence.c,1,CO_MAX),b=el('button',{className:'btn rm',disabled:n>=CO_MAX},el('span',{textContent:N.clean(p.presence.n)+'の部屋'}),el('span',{textContent:`${n} / ${CO_MAX}人`}));b.onclick=()=>join(id,p.peer);d.append(b)}return d}
+  for(const p of l){const id=String(p.presence.open).replace(/[^a-z0-9]/g,'').slice(0,12),n=num(p.presence.c,1,CO_MAX),b=el('button',{className:'btn rm',disabled:n>=CO_MAX},el('span',{textContent:(N.okT(p.presence.t)?`【${p.presence.t}】`:'')+N.clean(p.presence.n)+'の部屋'}),el('span',{textContent:`${n} / ${CO_MAX}人`}));b.onclick=()=>join(id,p.peer);d.append(b)}return d}
 return{open,_t:{get RM(){return RM},get SC(){return SC}}};
 })();
 renderHub();requestAnimationFrame(loop);Title.open();
