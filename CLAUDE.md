@@ -9,7 +9,7 @@
 
 ## コードの構成
 - ゲームは `index.html` の1ファイル（HTML/CSS/JavaScript）。ビルド不要、ブラウザで直接開いて動く。
-- 外部ライブラリは使わない（Google Fonts のみ）。Canvas 2D で描画している。
+- 外部ライブラリは使わない（Google Fonts のみ。例外は共闘レイドの通信で読む `hakkyu/peerjs.min.js`）。Canvas 2D で描画している。
 - 数値・データは `<script>` の前半にまとまっている。バランス調整はまずここを直す。
   - `MATS`（素材）、`ENEMIES`（ボス。`makeBoss()` で既存ボスの体を借りた新ボスも作れる）、`MINIONS`（雑魚。`variant()` でボスの色違いを作る）
   - `ENEMY_HP` / `ENEMY_DMG` / `PART_RATIO`（敵の体力・攻撃力・部位体力の割合）
@@ -19,6 +19,7 @@
   - `SPD` / `IDLE` / `LATE` / `PERFECT` / `DODGEWIN` / `BREATH_WINDUP` など（攻撃スピード・受付時間）
 - パリィ判定：`needDir()` が「はじくべき方向」を返す。攻撃が来た方向（`OPP[a.dir]`）へスワイプで成功。呪い中は逆。
 - 戦闘の流れ：`beginAttack()` → `update()` の windup → `tryParry()` / `resolveHit()` → `afterResolve()`。
+- タイトル画面は `Title`、ガチャの演出は `Gfx`、共闘レイドは `Raid`（`index.html` の後ろのほう。それぞれ別の全画面で動く。レイドの数値は `Raid` の中の「数値」にまとまっている）。
 - ガチャ：`rollGacha()`、排出率は `GACHA_ODDS`、討伐の証の出る確率は `PROOF_RATE`（証は `MATS` の `proof_ボスid`）。ボス武器は `WEAPONS` の `gacha:` つき、追加効果は `G_POISON_*` / `G_BOLT_*` / `G_BEAM_*` / `G_FREEZE_SEC` / `cutMul()` と `specialHit()`。
 - ボスのギミックは `gimmicks()`、`enterBroken()`、`guardPhase()` あたり。鱗粉の玉は `spawnOrbs()`/`updateOrbs()`（毒は `POISON_*`）、ダンジョンごとの落下物は `HAZARDS` と `spawnHazard()`/`updateHazards()`、★4の寒さ（3秒ごとの自分へのダメージ）は `COLD_*`/`BLIZZARD_DMG` と `gimmicks()` の中。回避は左右（`doDodge('L'|'R')`、ブレスは `safeSide()` の側へ）。
 - 音は `sfx('名前')`（効果音）と `bgm('曲名')`（BGM）。音の中身は `SFX` と `SONGS` にまとまっている。新しい場面を足したら、合う効果音も鳴らす。
