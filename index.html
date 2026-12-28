@@ -3482,7 +3482,7 @@ const al=(h,a)=>h+Math.round(cl(a)*255).toString(16).padStart(2,'0');
 const BOSS='巨神ガルドラ',MAXP=4,HP_PER=7800,PHP=100;
 const EARLY=.24,LATE=.12,PERFECT=.07;           // パリィの受付（着弾の前・後）
 const NEED0=110,NEED_UP=20,NEED_MAX=190,GAIN=25,GAIN_P=38,ALLBONUS=24;  // 体勢ゲージ（1回ぶんは人数で割る）
-const BREAK=5.2,REVIVE=12;                    // 崩し時間・仲間を起こすタップ数
+const BREAK=5.2,REVIVE=25;                    // 崩し時間・仲間を起こすタップ数
 const HIT={rock:26,combo:17,feint:34,aim:52,smash:44},WAVE=14;   // 失敗したときのダメージ。WAVE＝叩きつけを1人でも失敗したときの全員への衝撃波
 const LOSE=6;                                  // 失敗1回で減る体勢ゲージ
 const RK=k=>k==='rock'||k==='combo'||k==='feint';   // 岩が飛んでくる攻撃
@@ -3581,7 +3581,7 @@ function wire(nr){const h=f=>m=>{if(m.isMe||!RM||RM.nr!==nr)return;f(m.data||{},
  nr.on('res',h((d,p)=>{showRes(p,d);if(RM.host&&G)hostRes(p,d)}));
  nr.on('dmg',h((d,p)=>{if(RM.host&&G)hostDmg(p,cl(+d.v||0,0,500));allyHit(p)}));
  nr.on('hb',h((d,p)=>{if(RM.host)(RM.hb=RM.hb||{})[p]=T}));
- nr.on('rev',h((d,p)=>{if(RM.host&&G)hostRev(d.id)}));
+ nr.on('rev',h((d,p)=>{const f=RM.host&&G&&G.ps.find(q=>q.id===p);if(f&&f.hp>0&&d.id!==p)hostRev(d.id)}));   // 倒れている人のタップと、自分へのタップは数えない
  nr.onPeers(ch=>{if(!RM||RM.nr!==nr)return;for(const p of ch.left||[]){if(!RM.host&&p.peer===RM.hid){leave('部屋をひらいた人が抜けました');return}
   if(RM.host){RM.l=RM.l.filter(q=>q.id!==p.peer);if(G){const q=G.ps.find(q=>q.id===p.peer);if(q){q.ai=true;q.n=q.n+'(CPU)';hostSend()}}else{nr.emit('mem',{l:RM.l}).catch(()=>{});lobbyPres();ui()}}}})}
 const send=(t,d)=>{if(RM&&RM.nr)RM.nr.emit(t,d).catch(()=>{})};
@@ -3706,7 +3706,7 @@ function hunter(p,q){const z=S*.00155*p.s,c=COL[p.i],dn=q.hp<=0,pk=G.pk[q.id],me
  const w=Math.sin(T*2.1+p.k)*8;x.fillStyle='#15242a';x.strokeStyle='#ffd9a0cc';x.lineWidth=3;x.beginPath();x.moveTo(-28,-112);x.quadraticCurveTo(-58,-60,-74-w,48);x.lineTo(-36,38);x.lineTo(-8,52);x.lineTo(24,38);x.lineTo(56+w,50);x.quadraticCurveTo(52,-60,28,-112);x.closePath();x.fill();x.stroke();
  x.fillStyle=c;x.beginPath();x.moveTo(-10,-118);x.bezierCurveTo(-60,-130,-90,-88-w,-140,-98+w*1.6);x.lineTo(-130,-78+w*1.6);x.bezierCurveTo(-92,-70-w,-60,-98,-14,-96);x.fill();x.beginPath();x.ellipse(0,-108,32,14,0,0,TAU);x.fill();x.fillStyle='#15242a';x.beginPath();x.arc(0,-136,24,0,TAU);x.fill();x.beginPath();x.arc(0,-136,24,Math.PI*1.08,Math.PI*1.92);x.stroke();x.fillStyle='#24363c';x.beginPath();x.ellipse(36,-80,13,12,0,0,TAU);x.fill();x.restore();
  const y=me?p.y+S*.115:p.k===3?p.y-S*.2:p.y+S*.075,bw=S*(me?.36:.19);x.fillStyle='#04090ccc';x.fillRect(p.x-bw/2-2,y-2,bw+4,S*.018+4);x.fillStyle=q.hp>35?c:'#ff5a3a';x.fillRect(p.x-bw/2,y,bw*cl(q.hp/PHP),S*.018);txt(q.n,p.x,y+S*.062,S*(me?.042:.034),'#fff',1,'center',`800 ${Math.max(12,S*(me?.042:.034))}px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif`);
- if(dn){const b=Math.abs(Math.sin(T*5));txt(me?'倒れた……仲間を待て':'タップで助ける！',cl(p.x,S*.17,W-S*.17),p.y-S*(me?.17:.13),S*(me?.055:.042),me?'#ff9a7a':al('#8fffb0',.55+.45*b));x.fillStyle='#04090c';x.fillRect(p.x-S*.08,p.y-S*.11,S*.16,S*.016);x.fillStyle='#8fffb0';x.fillRect(p.x-S*.08,p.y-S*.11,S*.16*q.rv/REVIVE,S*.016)}}
+ if(dn){const b=Math.abs(Math.sin(T*5));txt(me?(q.rv?'仲間が助けてくれている！':'倒れた……仲間を待て'):pMe().hp>0?'タップで助ける！':'',cl(p.x,S*.17,W-S*.17),p.y-S*(me?.17:.13),S*(me?.055:.042),me?'#ff9a7a':al('#8fffb0',.55+.45*b));x.fillStyle='#04090c';x.fillRect(p.x-S*.08,p.y-S*.11,S*.16,S*.016);x.fillStyle='#8fffb0';x.fillRect(p.x-S*.08,p.y-S*.11,S*.16*q.rv/REVIVE,S*.016)}}
 function rocksDraw(){for(const a of G.at){if(!RK(a.k))continue;for(const id in a.dirs){const p=pos(id);if(!p||DIR[a.dirs[id]]===undefined)continue;const an=DIR[a.dirs[id]]*Math.PI/180,me=p.k===0,q=[p.x,p.y-S*(me?.3:.19)],h=a.hit[id],k=a.t/a.w;let d,z=S*.062*(me?1.25:.62);
   if(h&&h.ok)d=(a.t-Math.min(a.w,a.t-h.t))*S*2.6;else if(k<1)d=S*.95*(1-Math.pow(k,1.7));else continue;if(d>S*1.6)continue;const px=q[0]+Math.cos(an)*d,py=q[1]+Math.sin(an)*d;
   x.save();x.globalCompositeOperation='lighter';x.fillStyle=rg(px,py,z*2.4,'#ff8a3a88','#ff8a3a00');x.beginPath();x.arc(px,py,z*2.4,0,TAU);x.fill();for(let i=1;i<6;i++){x.fillStyle=al('#ff8a3a',.18*(1-i/6));x.beginPath();x.arc(px+Math.cos(an)*i*z*.6,py+Math.sin(an)*i*z*.6,z*(1-i*.12),0,TAU);x.fill()}x.restore();
@@ -3724,14 +3724,18 @@ function draw(){x.setTransform(D,0,0,D,0,0);x.save();if(!calm)x.translate((R()-.
  else{const y=H*.11;txt('共闘レイド',W/2,y,S*.15,'#fff0d0');txt('ひとりでは、弾ききれない。',W/2,y+S*.085,S*.05,'#ffd9a0')}
  x.save();x.globalCompositeOperation='lighter';x.lineCap='round';for(const s of slashes){const k=s.l/.22,L=S*.17*s.z;x.strokeStyle=al(s.c,k);x.lineWidth=S*.02*k*s.z;x.beginPath();x.moveTo(s.x-Math.cos(s.a)*L,s.y-Math.sin(s.a)*L);x.lineTo(s.x+Math.cos(s.a)*L,s.y+Math.sin(s.a)*L);x.stroke()}for(const q of parts){x.fillStyle=al(q.c,q.l*1.5);x.beginPath();x.arc(q.x,q.y,q.r,0,TAU);x.fill()}x.restore();
  for(const f of floats){const k=1-f.l/f.m,z=f.z*(1+.5*Math.pow(1-cl(k/.12),2));txt(f.s,cl(f.x,S*.1,W-S*.1),f.y-k*S*.06,Math.min(z,(W-20)/Math.max(1,f.s.length)),f.c,f.l/f.m*2.2)}
- if(G){if(G.ph==='in'){const a=cl((3.4-G.tm)/.5)*cl(G.tm/.5);txt(BOSS,W/2,H*.62,S*.13,'#ffb060',a);txt('来るぞ、構えろ！',W/2,H*.62+S*.08,S*.05,'#fff',a)}else if(G.ph!=='win')hud();
+ if(G){if(G.ph==='in'){const a=cl((3.4-G.tm)/.5)*cl(G.tm/.5);txt(BOSS,W/2,H*.62,S*.13,'#ffb060',a);txt('来るぞ、構えろ！',W/2,H*.62+S*.08,S*.05,'#fff',a)}else if(G.ph!=='win'){hud();if(G.ph!=='lose')drawDown()}
   if(G.ph==='win'&&G.end>1.4){const a=sm((G.end-1.4)*2);txt('討伐！',W/2,H*.2,S*.21*(1.5-.5*a),'#ffd84a',a);const l=[...G.ps].sort((p,q)=>q.dmg-p.dmg);l.forEach((p,i)=>{const y=H*.29+i*S*.1,b=cl((G.end-1.7-i*.15)*3),i0=G.ps.indexOf(p);x.globalAlpha=b;x.fillStyle='#04090ccc';x.fillRect(W/2-S*.45,y-S*.055,S*.9,S*.08);x.fillStyle=al(COL[i0],.55);x.fillRect(W/2-S*.45,y-S*.055,S*.9*p.dmg/(l[0].dmg||1),S*.08);x.globalAlpha=1;const f=`800 ${S*.044}px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif`;txt(p.n,W/2-S*.42,y,S*.044,'#fff',b,'left',f);txt(`${p.dmg}　PERFECT ${p.pf}`,W/2+S*.42,y,S*.044,'#ffe9b0',b,'right',f)})}
   if(G.ph==='lose')txt('全滅……',W/2,H*.3,S*.17,'#ff7a5a',G.end*1.5)
   if(G.hurt>0){x.fillStyle=rg(W/2,H/2,Math.max(W,H)*.7,'#ff200000',al('#ff2000',G.hurt));x.fillRect(-40,-40,W+80,H+80)}}
  x.restore();if(flash>0){x.fillStyle=al(flashC,flash*(calm?.3:.8));x.fillRect(0,0,W,H)}}
 let hbT=1;
+// だれかが倒れたら「○○が倒れた…」を出す（まとめ役から届いた体力を見て、どの端末でも同じように出る）
+function downCheck(d){const a=G.al=G.al||{},l=G.dn=G.dn||[];for(const q of G.ps){const up=q.hp>0;if(a[q.id]===true&&!up){l.push({s:q.id===RM.me?'あなたが倒れた…':q.n+'が倒れた…',c:COL[G.ps.indexOf(q)],t:0});tone(320,70,.7,.22,'sawtooth');shake=Math.max(shake,10)}a[q.id]=up}
+ for(let i=l.length;i--;)if((l[i].t+=d)>2.4)l.splice(i,1)}
+function drawDown(){(G.dn||[]).forEach((q,i)=>{const a=cl(q.t/.15)*cl((2.4-q.t)/.4),y=H*.485+i*S*.125,z=Math.min(S*.075,(W-40)/q.s.length);x.save();x.globalAlpha=a;const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#1a040400');g.addColorStop(.5,'#1a0404e6');g.addColorStop(1,'#1a040400');x.fillStyle=g;x.fillRect(0,y-S*.075,W,S*.108);x.restore();txt(q.s,W/2,y,z,q.c,a)})}
 function tick(d){T+=d;shake*=Math.pow(.004,d);flash=Math.max(0,flash-d*2.6);eyeF*=Math.pow(.15,d);for(const q of parts){q.x+=q.u*d;q.y+=q.v*d;q.v+=600*d;q.u*=.985;q.l-=d}parts=parts.filter(q=>q.l>0);for(const l of[floats,slashes])for(let i=l.length;i--;)if((l[i].l-=d)<=0)l.splice(i,1);
- if(G){G.t+=d;G.sw+=d;G.end+=d;G.hurt=Math.max(0,G.hurt-d);G.slump+=((G.ph==='brk'?1:0)-G.slump)*Math.min(1,d*7);for(const k in G.pk)G.pk[k].t+=d;
+ if(G){G.t+=d;G.sw+=d;G.end+=d;G.hurt=Math.max(0,G.hurt-d);downCheck(d);G.slump+=((G.ph==='brk'?1:0)-G.slump)*Math.min(1,d*7);for(const k in G.pk)G.pk[k].t+=d;
   for(const a of G.at){if(a.hh>0&&a.t>=a.w*.55)a.hh-=d;else a.t+=d;for(const k in a.hit)a.hit[k].t+=d;if(a.my&&!a.done&&a.t>a.w+LATE)result(a,0);if(!a.bm&&!RK(a.k)&&a.t>a.w){a.bm=1;boom(.6);shake=Math.max(shake,12)}}G.at=G.at.filter(a=>a.t<a.w+1);
   G.dt-=d;if(G.ds&&G.dt<=0){G.dt=.2;const v=G.ds;G.ds=0;if(RM.host)hostDmg(RM.me,v);else send('dmg',{v})}
   if(RM&&RM.host)hostTick(d);else G.tm-=d;
