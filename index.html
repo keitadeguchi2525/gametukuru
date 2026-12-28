@@ -883,30 +883,50 @@ const SONGS={
   g1b:{bpm:126,root:54,prog:[[0,3,7],[-2,2,5],[-4,0,3],[-5,-2,2]],bass:'x.xx.x.xx.xx.x.x',bassType:'sawtooth',arpOn:'x.x.xx.xx.x.xx.x',arpType:'sine',arpOct:36,arpVol:0.06,kick:'x..x..x...x..x..',snare:'....x.......x...',hat:'xxxxxxxxxxxxxxxx',hatVol:0.08,pad:1,padCut:1400},
   d3:{bpm:84,root:49,prog:[[0,3,6],[1,4,7],[0,3,7],[-1,2,6]],bass:'x.......x...x...',bassLen:6,arpOn:'x...x...x...x...',arpType:'sine',arpOct:36,arpVol:0.06,kick:'x.......x.......',hat:'....x.......x...',pad:1,padCut:500},
   d3b:{bpm:100,root:49,prog:[[0,3,6],[1,4,7],[0,3,7],[-1,2,6]],bass:'x..x....x..x..x.',bassType:'sawtooth',arpOn:'x.x.x.x.x.x.x.x.',arpType:'sine',arpOct:36,arpVol:0.06,kick:'x..x....x..x....',snare:'....x.......x...',hat:'x.x.x.x.x.x.x.x.',pad:1,padCut:700},
+  // 共闘レイド専用（嬰ハ短調・16小節で1周。前半はゲーム機ふうの歯切れのいいフレーズ、後半は主旋律）。raid＝ふつう／raid2＝怒り／raid3＝最後の力（だんだん速く、高く、激しく）
+  raid:{bpm:158,root:49,fade:0.25,prog:[[0,3,7],[0,3,7],[-4,0,3],[-2,2,5],[0,3,7],[0,3,7],[1,5,8],[-5,-1,2],[-4,0,3],[-2,2,5],[0,3,7],[0,3,7],[-7,-4,0],[-4,0,3],[-5,-1,2],[-5,-1,2]],
+    bass:'x.xxx.xxx.xxx.xx',bassType:'sawtooth',bassOct:-12,bassLen:1.6,bassCut:1500,bassVol:0.4,kickVol:0.55,snareVol:1.6,arpOn:'x.x.x.x.x.x.x.x.',arpType:'square',arpOct:24,arpVol:0.022,
+    kick:'x..x..x.x..x..x.',snare:'....x.......x..x',hat:'x.xxx.xxx.xxx.xx',hatVol:0.09,tom:['................','................','................','..........x.xxxx'],crash:8,brass:'x.....x.....x...',brassVol:0.08,choir:0.075,
+    lead:[[],[],[],[],[[0,0,6],[6,3,2],[8,2,8]],[[0,7,6],[6,5,2],[8,3,8]],[[0,8,8],[8,5,4],[12,1,4]],[[0,7,8],[8,11,8]],
+      [[0,12,6],[6,10,2],[8,8,8]],[[0,10,6],[6,12,2],[8,14,8]],[[0,15,8],[8,14,4],[12,12,4]],[[0,12,12],[12,7,4]],[[0,8,6],[6,7,2],[8,5,8]],[[0,12,6],[6,10,2],[8,8,8]],[[0,7,4],[4,11,4],[8,14,8]],[[0,19,8],[8,17,2],[10,14,2],[12,11,4]]],leadVol:0.115,
+    riff:(()=>{const a=[[0,0],[3,3],[6,5],[8,7],[10,5],[11,3],[14,-2]],b=[[0,0],[3,3],[6,7],[8,10],[10,8],[11,7],[14,5]],n=[[0,1],[3,5],[6,8],[8,10],[10,8],[11,5],[14,1]],v=[[0,2],[3,-1],[6,2],[8,7],[10,5],[11,2],[13,-1],[14,2]];return[a,b,a,b,a,b,n,v,a,a,a,b,a,a,v,v]})(),riffVol:0.17},
 };
+SONGS.raid2={...SONGS.raid,bpm:170,arpOn:'xxxxxxxxxxxxxxxx',arpVol:0.026,kick:'x.xxx.x.x.xxx.x.',brass:'x..x..x...x.x...',brassVol:0.085,tom:['............x.xx','................','............x.xx','........x.x.xxxx'],crash:4};
+SONGS.raid3={...SONGS.raid2,bpm:182,root:51,kick:'x.x.x.x.x.x.x.x.',snare:'....x..x....x.xx',crash:2,choir:0.09,leadVol:0.125};
 function bgm(name,force){
   SND.want=name;const c=SND.ctx;if(!c)return;if(!force&&SND.song&&SND.song.name===name)return;
   SND.song=name?{name,...SONGS[name]}:null;SND.step=0;SND.next=c.currentTime+0.15;
-  const g=SND.bgmBus.gain;g.cancelScheduledValues(c.currentTime);g.setValueAtTime(0.0001,c.currentTime);g.linearRampToValueAtTime(SND.opt.bgm?BGM_VOL:0,c.currentTime+1.0);
+  const g=SND.bgmBus.gain;g.cancelScheduledValues(c.currentTime);g.setValueAtTime(0.0001,c.currentTime);g.linearRampToValueAtTime(SND.opt.bgm?BGM_VOL:0,c.currentTime+(SND.song&&SND.song.fade||1.0));
 }
 function bgmTick(){const c=SND.ctx,s=SND.song;if(!c||!s||c.state!=='running')return;const sd=60/s.bpm/4;
   if(SND.next<c.currentTime)SND.next=c.currentTime+0.05;
   while(SND.next<c.currentTime+0.15){playStep(s,SND.step,SND.next,sd);SND.step++;SND.next+=sd}}
-function voice(f,t,dur,type,vol,{cut=2000,attack=0.005,det=0,echo=false}={}){
+function voice(f,t,dur,type,vol,{cut=2000,attack=0.005,det=0,echo=false,sus=false}={}){
   const c=SND.ctx,o=c.createOscillator(),g=c.createGain(),fl=c.createBiquadFilter();o.type=type;o.frequency.value=f;o.detune.value=det;fl.type='lowpass';fl.frequency.value=cut;
-  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+attack);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+attack);if(sus)g.gain.setValueAtTime(vol,t+Math.max(attack,dur*0.75));g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   o.connect(fl);fl.connect(g);g.connect(SND.bgmBus);if(echo)g.connect(SND.delay);o.start(t);o.stop(t+dur+0.05);
 }
 function drum(kind,t,vol=1){const c=SND.ctx;
   if(kind==='k'){const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(40,t+0.15);g.gain.setValueAtTime(0.8*vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.25);o.connect(g);g.connect(SND.bgmBus);o.start(t);o.stop(t+0.3);return}
+  if(kind==='t'){const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(170,t);o.frequency.exponentialRampToValueAtTime(62,t+0.22);g.gain.setValueAtTime(0.6*vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.34);o.connect(g);g.connect(SND.bgmBus);o.start(t);o.stop(t+0.36);return}
+  if(kind==='c'){const n=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();n.buffer=SND.noise;f.type='highpass';f.frequency.value=4200;g.gain.setValueAtTime(0.32*vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+1.5);n.connect(f);f.connect(g);g.connect(SND.bgmBus);n.start(t);n.stop(t+1.55);return}
   const s=c.createBufferSource();s.buffer=SND.noise;const f=c.createBiquadFilter(),h=kind==='h';f.type=h?'highpass':'bandpass';f.frequency.value=h?7000:1800;
   const g=c.createGain(),d=h?0.05:0.18;g.gain.setValueAtTime((h?0.25:0.45)*vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);s.connect(f);f.connect(g);g.connect(SND.bgmBus);s.start(t,Math.random());s.stop(t+d+0.02)}
 function playStep(s,i,t,sd){
   const st=i%16,ch=s.prog[Math.floor(i/16)%s.prog.length];
   if(st===0&&s.pad)for(const n of ch)voice(mf(s.root+12+n),t,sd*16*1.05,'sawtooth',0.045,{cut:s.padCut||900,attack:sd*4,det:(Math.random()-0.5)*14});
-  if(s.bass&&s.bass[st]==='x')voice(mf(s.root+ch[0]),t,sd*(s.bassLen||3),s.bassType||'triangle',0.3,{cut:600});
+  if(s.bass&&s.bass[st]==='x')voice(mf(s.root+ch[0]+(s.bassOct||0)),t,sd*(s.bassLen||3),s.bassType||'triangle',s.bassVol||0.3,{cut:s.bassCut||600});
   if(s.arpOn&&s.arpOn[st]==='x')voice(mf(s.root+ch[st%ch.length]+(s.arpOct||24)),t,sd*2.5,s.arpType||'triangle',s.arpVol||0.07,{cut:4000,echo:true});
-  if(s.kick&&s.kick[st]==='x')drum('k',t);if(s.snare&&s.snare[st]==='x')drum('s',t);if(s.hat&&s.hat[st]==='x')drum('h',t,s.hatVol?s.hatVol/0.25:1);
+  if(s.kick&&s.kick[st]==='x')drum('k',t,s.kickVol||1);if(s.snare&&s.snare[st]==='x')drum('s',t,s.snareVol||1);if(s.hat&&s.hat[st]==='x')drum('h',t,s.hatVol?s.hatVol/0.25:1);
+  // レイドの曲だけの楽器：金管の刻み・合唱のような厚い和音・主旋律・太鼓の連打・シンバル
+  const bar=Math.floor(i/16);
+  if(s.brass&&s.brass[st]==='x')for(const n of ch)for(const d of[-9,9])voice(mf(s.root+n+12),t,sd*2.2,'sawtooth',s.brassVol,{cut:1900,attack:0.012,det:d});
+  if(s.choir&&st===0)for(const n of ch)for(const d of[-12,12])voice(mf(s.root+n+24),t,sd*16.5,'sawtooth',s.choir*0.5,{cut:1150,attack:sd*1.5,det:d,sus:true});
+  if(s.lead)for(const[p,n,l]of s.lead[bar%s.lead.length])if(p===st){for(const d of[-7,7])voice(mf(s.root+n+12),t,sd*l*0.96,'sawtooth',s.leadVol,{cut:3000,attack:0.02,det:d,echo:true,sus:true});voice(mf(s.root+n),t,sd*l*0.96,'square',s.leadVol*0.6,{cut:1300,attack:0.02,sus:true})}
+  if(s.riff){const r=s.riff[bar%s.riff.length].find(q=>q[0]===st),v=s.riffVol*(s.lead[bar%s.lead.length].length?0.6:1);   // 短く切った矩形波を1オクターブ重ねる
+    if(r){voice(mf(s.root+r[1]+24),t,sd*1.5,'square',v,{cut:5200,attack:0.003,echo:true});voice(mf(s.root+r[1]+12),t,sd*1.5,'square',v*0.8,{cut:3200,attack:0.003})}}
+  if(s.tom&&s.tom[bar%s.tom.length][st]==='x')drum('t',t,0.7);
+  if(s.crash&&i%(16*s.crash)===0)drum('c',t);
 }
 // ボタンを押したときのクリック音（作成・強化などは専用の音も重ねる）
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||b.id==='dodge')return;sfx(b.closest('.tabs')?'tab':'click')},true);
@@ -3590,15 +3610,16 @@ const send=(t,d)=>{if(RM&&RM.nr)RM.nr.emit(t,d).catch(()=>{})};
 // 攻撃は「これから何が来るか」を先に配り、パリィの判定は各自の画面でする → 通信の遅れで判定がずれない
 function depart(){au();const l=RM?RM.l:[{id:'me',n:myName}],ps=l.map(q=>({id:q.id,n:q.n,hp:PHP,dmg:0,pf:0,rv:0,ct:0}));if(!RM)RM={host:true,solo:true,me:'me',hid:'me',l};
  for(let i=0;ps.length<MAXP;i++)ps.push({id:'ai'+i,n:AIN[i],ai:true,hp:PHP,dmg:0,pf:0,rv:0,ct:0});
- newG(ps);G.max=G.hp=HP_PER*ps.length;SC='fight';bgm('d3b');lobbyPres();ui();hostSend()}
+ newG(ps);G.max=G.hp=HP_PER*ps.length;SC='fight';bgm('raid');lobbyPres();ui();hostSend()}
 function newG(ps){G={ps,hp:1,max:1,pos:0,need:NEED0,ch:0,ph:'in',tm:3.4,n:0,at:[],res:{},brk:0,t:0,sw:9,ang:-60,hurt:0,ds:0,dt:0,co:0,end:0,slump:0,fist:{L:null,R:null},pk:{}};boom(1);shake=20}
 const snap=()=>({ps:G.ps,hp:Math.max(0,Math.round(G.hp)),max:G.max,pos:G.pos,need:G.need,ph:G.ph,tm:G.tm});
 let snapT=0;const hostSend=()=>{snapT=.4;if(RM&&!RM.solo)send('st',snap())};
 function onState(d){if(!Array.isArray(d.ps))return;const ps=d.ps.slice(0,MAXP).map(q=>({id:String(q.id),n:clean(q.n)+(q.ai&&!/CPU/.test(q.n)?'':''),ai:!!q.ai,hp:+q.hp||0,dmg:+q.dmg||0,pf:+q.pf||0,rv:+q.rv||0,ct:+q.ct||0}));
- RM.seen=T;if(!G||d.ph==='in'&&(G.ph==='win'||G.ph==='lose')){newG(ps);SC='fight';bgm('d3b');ui()}const old=G.ph;G.ps=ps;G.hp=+d.hp||0;G.max=+d.max||1;G.pos=+d.pos||0;G.need=+d.need||NEED0;G.tm=+d.tm||0;if(d.ph!==old){G.ph=String(d.ph);phaseFx(old)}}
+ RM.seen=T;if(!G||d.ph==='in'&&(G.ph==='win'||G.ph==='lose')){newG(ps);SC='fight';bgm('raid');ui()}const old=G.ph;G.ps=ps;G.hp=+d.hp||0;G.max=+d.max||1;G.pos=+d.pos||0;G.need=+d.need||NEED0;G.tm=+d.tm||0;if(d.ph!==old){G.ph=String(d.ph);phaseFx(old)}}
 const alive=()=>G.ps.filter(p=>p.hp>0),rage=()=>G.hp<G.max*.6,fury=()=>G.hp<G.max*.25;
 function phaseFx(old){if(G.ph==='brk'){G.at=[];G.brk=0;G.co=0;flash=.5;flashC='#ffd080';shake=24;fl('体勢崩し！',W/2,H*.3,S*.13,'#ffd04a',1.6);fl('核をこすって斬れ！',W/2,H*.62,S*.062,'#fff',1.8);boom(1);tone(300,1200,.5,.12,'sawtooth')}
  if(old==='brk'&&G.ph==='idle'){boom(.8);shake=14;eyeF=1;fl(fury()?'巨神、最後の力！':rage()?'巨神が怒り狂った！':'巨神が立ち上がった',W/2,H*.3,S*.06,'#ff8a5a',1.2)}
+ if(G.ph==='win'||G.ph==='lose')bgm(null);
  if(G.ph==='win'){G.end=0;flash=1.2;flashC='#ffffff';shake=30;boom(1.2);clang(1.4,1);for(let i=0;i<5;i++)burst(W/2+(R()-.5)*S,H*.3+(R()-.5)*S*.5,i%2?'#ffb050':'#fff0c0',50,700);[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,f,.9,.1,'triangle',.8+i*.11));setTimeout(ui,3000)}
  if(G.ph==='lose'){G.end=0;tone(200,50,1.6,.3,'sawtooth');setTimeout(ui,1800)}}
 const setPh=(p,tm)=>{const o=G.ph;G.ph=p;G.tm=tm;phaseFx(o);hostSend()};
@@ -3735,7 +3756,7 @@ function downCheck(d){const a=G.al=G.al||{},l=G.dn=G.dn||[];for(const q of G.ps)
  for(let i=l.length;i--;)if((l[i].t+=d)>2.4)l.splice(i,1)}
 function drawDown(){(G.dn||[]).forEach((q,i)=>{const a=cl(q.t/.15)*cl((2.4-q.t)/.4),y=H*.485+i*S*.125,z=Math.min(S*.075,(W-40)/q.s.length);x.save();x.globalAlpha=a;const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#1a040400');g.addColorStop(.5,'#1a0404e6');g.addColorStop(1,'#1a040400');x.fillStyle=g;x.fillRect(0,y-S*.075,W,S*.108);x.restore();txt(q.s,W/2,y,z,q.c,a)})}
 function tick(d){T+=d;shake*=Math.pow(.004,d);flash=Math.max(0,flash-d*2.6);eyeF*=Math.pow(.15,d);for(const q of parts){q.x+=q.u*d;q.y+=q.v*d;q.v+=600*d;q.u*=.985;q.l-=d}parts=parts.filter(q=>q.l>0);for(const l of[floats,slashes])for(let i=l.length;i--;)if((l[i].l-=d)<=0)l.splice(i,1);
- if(G){G.t+=d;G.sw+=d;G.end+=d;G.hurt=Math.max(0,G.hurt-d);downCheck(d);G.slump+=((G.ph==='brk'?1:0)-G.slump)*Math.min(1,d*7);for(const k in G.pk)G.pk[k].t+=d;
+ if(G){G.t+=d;G.sw+=d;G.end+=d;G.hurt=Math.max(0,G.hurt-d);downCheck(d);if(G.ph!=='win'&&G.ph!=='lose')bgm(fury()?'raid3':rage()?'raid2':'raid');G.slump+=((G.ph==='brk'?1:0)-G.slump)*Math.min(1,d*7);for(const k in G.pk)G.pk[k].t+=d;
   for(const a of G.at){if(a.hh>0&&a.t>=a.w*.55)a.hh-=d;else a.t+=d;for(const k in a.hit)a.hit[k].t+=d;if(a.my&&!a.done&&a.t>a.w+LATE)result(a,0);if(!a.bm&&!RK(a.k)&&a.t>a.w){a.bm=1;boom(.6);shake=Math.max(shake,12)}}G.at=G.at.filter(a=>a.t<a.w+1);
   G.dt-=d;if(G.ds&&G.dt<=0){G.dt=.2;const v=G.ds;G.ds=0;if(RM.host)hostDmg(RM.me,v);else send('dmg',{v})}
   if(RM&&RM.host)hostTick(d);else G.tm-=d;
