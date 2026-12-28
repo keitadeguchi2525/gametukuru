@@ -22,8 +22,8 @@ h1{font-weight:900;font-size:30px;letter-spacing:.06em;text-align:center;color:#
 .tabs button{flex:1;min-width:0;padding:11px 0;white-space:nowrap;font:700 15px 'M PLUS 1p';color:#c9b597;background:#24190f;border:1px solid #47331f;border-radius:10px;cursor:pointer}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}.grid2>.card{margin:0}.grid2 .btn{white-space:normal}.grid2 .item{gap:10px}.grid2 .item .ico{width:56px;height:56px}.grid2 .item .ico img{width:50px;height:50px}.grid2 .card{padding:12px}.grid2 h3{font-size:15px}.grid2 .tag{white-space:nowrap}.grid2 .tag.perk{white-space:normal;display:inline-block;margin-top:3px}
 .inv2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.inv2 .card.prow{margin:0;border-top:1px solid #4a3522;padding:10px;gap:8px}.inv2 .prow .ico{width:44px;height:44px}.inv2 .prow .ico img{width:40px;height:40px}.inv2 .pst{display:block;margin:2px 0 0}.inv2 .tag{white-space:nowrap;display:inline-block}.inv2 .tag.perk{white-space:normal;margin-top:3px}.inv2 .row,.grid2 .row{flex-wrap:wrap}.inv2 .card.prow,.grid2>.card{min-width:0;overflow-wrap:anywhere}
-@media(max-width:560px){.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}}
-@media(max-width:440px){.tabs{gap:4px}.tabs button{font-size:13px;letter-spacing:-.04em}.subtabs button{font-size:13px}}
+@media(max-width:560px){.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}}
+@media(max-width:440px){.tabs{gap:4px}.tabs button{font-size:12px;letter-spacing:-.06em}.subtabs button{font-size:13px}}
 @media(max-width:480px){.grid2 .item,.inv2 .prow{flex-direction:column;gap:6px}.grid2 .item .ico,.inv2 .prow .ico{width:44px;height:44px}.grid2 .item .ico img,.inv2 .prow .ico img{width:40px;height:40px}.grid2 .card,.inv2 .card.prow{padding:10px}}
 .eqsets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}.eqsets .btn{display:inline-flex;align-items:center;gap:6px}.eqsets .btn img{width:22px;height:22px}.eqsets .btn .tag{margin-left:2px}.eqsets .btn.sub2{border:2px solid transparent}.eqsets .bb-parry.sub2{border-color:#3a7ab0}.eqsets .bb-crit.sub2{border-color:#c07a30}.eqsets .bb-dodge.sub2{border-color:#3aa06a}.eqsets .bb-balance.sub2{border-color:#a08a50}
 .eqsets .btn.on{background:linear-gradient(#7fe07a,#3fa33a);color:#0d2a0b;box-shadow:0 2px 0 #1f5a1a}
@@ -33,6 +33,9 @@ h1{font-weight:900;font-size:30px;letter-spacing:.06em;text-align:center;color:#
 .subtabs{display:flex;gap:6px;margin:0 0 10px}.subtabs button{flex:1;padding:8px 0;font:700 14px 'M PLUS 1p';color:#c9b597;background:#1c140d;border:1px solid #47331f;border-radius:20px;cursor:pointer}
 .subtabs.small{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:-4px 0 10px}.subtabs.small button{min-width:0;padding:5px 4px;font-size:12px;border-radius:999px}
 .subtabs button.on{background:#5a3a18;color:#fff0d0;border-color:#c98a3a}.hint{font-size:13px;color:#bba78a;text-align:center;margin:6px 0 14px}
+.tabs button{position:relative}#frBadge{position:absolute;right:3px;top:-5px;min-width:18px;height:18px;border-radius:9px;background:#e0482f;color:#fff;font:700 11px/18px 'M PLUS 1p';font-style:normal;text-align:center}#frBadge:empty{display:none}
+.frcode{font:700 26px/1.3 'M PLUS 1p';letter-spacing:.12em;color:#ffe2ad;text-align:center;user-select:all}.frin{font:700 16px 'M PLUS 1p';padding:9px 12px;border-radius:10px;border:1px solid #6b4a2a;background:#1a120b;color:#ffe2ad;flex:1;min-width:0;width:100%}
+.frrow{display:flex;align-items:center;gap:10px;border-top:1px solid #3a2a1c;padding:10px 0}.frrow:first-child{border-top:0}.frrow .fb{flex:1;min-width:0}.frrow .fb b{color:#ffe2ad;font-size:15px}.frrow .fb small{display:block;font-size:12px;color:#bba78a}.frrow .on{color:#8fe08a}.frrow .tt{display:block;font-size:11px;color:#ffd98a}
 .tabs button.on{background:linear-gradient(#b9772a,#8a4f15);color:#fff6e0;border-color:#e0a050}
 .card{background:linear-gradient(#2b1f15,#211710);border:1px solid #4a3522;border-radius:14px;padding:14px 16px;margin-bottom:12px}
 .card h3{font-size:18px;font-weight:900;color:#ffe2ad;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -147,6 +150,7 @@ h1{font-size:clamp(34px,10vw,50px);letter-spacing:.02em;line-height:1.25;color:#
     <button data-tab="inv">持ち物</button>
     <button data-tab="stat">ステータス</button>
     <button data-tab="gacha">ガチャ</button>
+    <button data-tab="friend">フレンド<i id="frBadge"></i></button>
     <button data-tab="how">遊び方</button>
   </div>
   <div id="panel"></div>
@@ -172,7 +176,7 @@ h1{font-size:clamp(34px,10vw,50px);letter-spacing:.02em;line-height:1.25;color:#
 
 <script>
 // バージョン表記（画面左下）。仕様メモ（docs/仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v21';
+const VERSION='v22';
 // 更新番号は自動：GitHub の main に入った更新（コミット）の数を聞いて「v16.123」のように出す。最後の更新日も出す
 //   つながらないとき（オフラインなど）は前回わかった番号、それもなければ「v16」だけ
 const REPO='keitadeguchi2525/gametukuru',VERKEY='parryHunter_ver';
@@ -1172,6 +1176,7 @@ function renderHub(){
     h+=e.length?`<div class="mats">${e.map(([k,q])=>`<div class="mat ${MATS[k].rare?'r'+MATS[k].rare:''}"><img src="${ICON[k]}"><div>${MATS[k].n}${MATS[k].rare?`<div style="font-size:10px;color:#e0c0ff">${RARE_NAME[MATS[k].rare]}</div>`:''}</div><b>×${q}</b></div>`).join('')}</div>`:'<div class="card"><p>まだ素材がありません。狩りに出て部位破壊・討伐で集めよう！</p></div>';
     h+=`<div class="row" style="margin-top:24px"><button class="btn sub2" data-act="reset">データをリセット</button></div>`;
     }
+  }else if(tab==='friend'){h+=Friend.html();
   }else{
     h+=`<div class="card" style="text-align:center;border-color:#c98a3a"><p style="margin:0 0 10px">はじめての人は、まずここから！ 実際の戦闘で操作を練習できます${S.tutDone?'（クリア済み ✔）':''}</p><button class="btn" data-act="tutorial">▶ チュートリアルをはじめる</button></div>`;
     h+=`<div class="card how"><h3>遊び方</h3>
@@ -1195,7 +1200,8 @@ function renderHub(){
     <li>決まった階をクリアしたときだけ「<b>帰還</b>」できる。帰れば手に入れた素材は自分のものになる。</li>
     <li><b>倒れると</b>その探索の素材をすべて失い、装備もいくつか失う。引き際が大事！</li>
     <li>いちばん奥のボスを倒すと、次のダンジョンへ進める。</li>
-    <li>「潜入する」で<b>マルチ</b>を選ぶと、最大4人で通信して攻略できる。もらえる素材はソロと同じ。</li></ul>
+    <li>「潜入する」で<b>マルチ</b>を選ぶと、最大4人で通信して攻略できる。もらえる素材はソロと同じ。</li>
+    <li><b>フレンドコード</b>を交換すると、フレンドがオンラインか見えて、フレンドの部屋にそのまま入れる。</li></ul>
     <div class="sect">🎮 操作</div><ul>
     <li>スマホ：スワイプではじく／左右の<b>回避ボタン</b>でよける／左上の<b>❚❚</b>でポーズ。</li>
     <li>PC：マウスでドラッグしてはじく／<b>A＝左・D＝右</b>に回避／<b>Esc</b>でポーズ。</li></ul></div>`;
@@ -1203,7 +1209,7 @@ function renderHub(){
     if(S.debug)h+=`<div class="card" style="border-color:#7a4a9a"><h3>🔧 ボスに直接挑む（テスト用）</h3><p style="font-size:12px;color:#a89478">ダンジョンの最奥の階から始まる。HPは満タン。</p>
       <div class="row">${DUNGEONS.map((D,i)=>{const b=EN(D.floors.slice(-1)[0]);return `<button class="btn mini" data-act="bossrush" data-i="${i}">${'★'.repeat(D.stars)} ${b.name}</button>`}).join('')}</div></div>`;
   }
-  $('#panel').innerHTML=h;
+  $('#panel').innerHTML=h;if(tab==='friend')Friend.shown();
 }
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;renderHub()}});
 $('#panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const act=b.dataset.act;
@@ -1212,6 +1218,7 @@ $('#panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   else if(act==='go'){goSel=goSel===b.dataset.k?'':b.dataset.k;sfx('click');renderHub()}
   else if(act==='solo')startKey(b.dataset.k);
   else if(act==='multi')Coop.open(b.dataset.k);
+  else if(act.startsWith('fr'))Friend.act(act,b.dataset.c,b);
   else if(act==='utab'){uraTier=+b.dataset.v;sfx('click');renderHub()}
   else if(act==='tutorial'){startTutorial()}
   else if(act==='bossrush'){const i=+b.dataset.i;sfx('start');const D=DUNGEONS[i],pmax=100+armStat().hp;RUN={i,D,floor:D.floors.length-1,loot:{},php:pmax,pmax,test:true};startFloor()}
@@ -1226,7 +1233,7 @@ $('#panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!
     if(b.dataset.k==='w')S.eqW=it.id;else S.eq[it.slot]=it.id;save();toast(`${it.name} を作成して装備した！`);renderHub()}
   else if(act==='upg'){const own=b.dataset.k==='w'?S.weapons:S.armors;const it=(b.dataset.k==='w'?W_:A_)(b.dataset.id);const c=upgCost(it,own[it.id]);if(!has(c))return;pay(c);sfx('upgrade');own[it.id]++;save();toast(`${it.name} を +${own[it.id]} に強化！`);renderHub()}
   else if(act==='equip'){sfx('equip');if(b.dataset.k==='w')S.eqW=b.dataset.id;else{const it=A_(b.dataset.id);S.eq[it.slot]=it.id}save();renderHub()}
-  else if(act==='reset'){if(b.dataset.sure){S=newSave();migrate();save();toast('リセットしました');renderHub()}else{b.dataset.sure=1;b.textContent='本当にリセット？（もう一度押す）'}}
+  else if(act==='reset'){if(b.dataset.sure){S=newSave();migrate();save();Friend._t.stop();toast('リセットしました');renderHub()}else{b.dataset.sure=1;b.textContent='本当にリセット？（もう一度押す）'}}
 });
 
 $('#sndSfx').onclick=()=>setAudio('sfx',!SND.opt.sfx);$('#sndBgm').onclick=()=>setAudio('bgm',!SND.opt.bgm);
@@ -3905,7 +3912,9 @@ function rooms(){const d=el('div',{id:'rms'});d.style.cssText='display:grid;gap:
  for(const p of l){const id=String(p.presence.open).replace(/[^a-z0-9]/g,'').slice(0,12),c=+p.presence.c||1;d.append(el('button',{className:'rm',disabled:c>=MAXP,onclick:()=>joinRoom(id,p.peer)},el('span',{textContent:(okT(p.presence.t)?`【${p.presence.t}】`:'')+clean(p.presence.n)+'の部屋'}),el('span',{textContent:`${c} / ${MAXP}人　${c>=MAXP?'満員':'入る'}`})))}return d}
 function close(){if(NET.room&&NET.room.leave&&!(window.claude&&window.claude.use)){try{NET.room.leave()}catch(e){}NET.room=null}on=false;host.classList.add('hidden');bgm('hub');renderHub()}
 const open=()=>{au();msg='';NET.st=NET.room?'':'つないでいます……';SC='lobby';size();host.classList.remove('hidden');ui();initNet();last=performance.now();if(!on){on=true;requestAnimationFrame(loop)}};
-return{open,net:{NET,loadPeerJS,pjRoom,meOf,waitMe,clean,okT,get name(){return myName},set name(v){myName=v||'ハンター';try{localStorage.setItem('parryRaid_name',myName)}catch(e){}}},_t:{tick,get G(){return G},get RM(){return RM},cur,swipe,rub,core,DIR,root}};
+// フレンドの部屋に直接入る
+async function openJoin(id,hid){open();for(let i=0;i<60&&on&&SC==='lobby'&&(!NET.room||NET.room.connected&&!NET.room.connected());i++)await new Promise(r=>setTimeout(r,250));if(on&&SC==='lobby'&&NET.room)joinRoom(id,hid)}
+return{open,openJoin,net:{NET,PJ_OPT,loadPeerJS,pjRoom,meOf,waitMe,clean,okT,get name(){return myName},set name(v){myName=v||'ハンター';try{localStorage.setItem('parryRaid_name',myName)}catch(e){}}},_t:{tick,get on(){return on},get SC(){return SC},get G(){return G},get RM(){return RM},cur,swipe,rub,core,DIR,root}};
 })();
 // ===================== マルチ（通信でダンジョンを攻略。最大4人） =====================
 // しくみ：敵の動きとパリィ・回避の判定は、それぞれの端末で別々に進む（通信の遅れで判定がずれない）。
@@ -4015,7 +4024,89 @@ function ui(){const u=$('#coopBox');if(!shown()||SC==='run')return;const foc=doc
 function rooms(){const d=el('div',{id:'coRooms'});d.style.cssText='display:grid;gap:8px';const l=lobby?lobby.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.open&&p.presence.dg===key):[];
   if(msg)d.append(el('p',{textContent:msg}));else if(!l.length)d.append(el('p',{textContent:'いま、このダンジョンの部屋はありません。'}));
   for(const p of l){const id=String(p.presence.open).replace(/[^a-z0-9]/g,'').slice(0,12),n=num(p.presence.c,1,CO_MAX),b=el('button',{className:'btn rm',disabled:n>=CO_MAX},el('span',{textContent:(N.okT(p.presence.t)?`【${p.presence.t}】`:'')+N.clean(p.presence.n)+'の部屋'}),el('span',{textContent:`${n} / ${CO_MAX}人`}));b.onclick=()=>join(id,p.peer);d.append(b)}return d}
-return{open,_t:{get RM(){return RM},get SC(){return SC}}};
+async function openJoin(k,id,hid){if(!keyOpen(k))return;open(k);for(let i=0;i<60&&shown()&&SC==='lobby'&&!lobby;i++)await new Promise(r=>setTimeout(r,250));if(shown()&&SC==='lobby'&&lobby&&key===k)join(id,hid)}
+return{open,openJoin,_t:{get RM(){return RM},get SC(){return SC}}};
+})();
+
+// ===================== フレンド（フレンドコードで登録） =====================
+// サーバーは持たない。フレンドの一覧は自分のセーブ（S.fid＝自分のコード、S.friends＝コード→{n:名前,s:状態}）に入れ、
+//   2人ともゲームを開いているときに、端末どうしで直接やりとりする。
+//   s：out＝申請中／in＝申請が来ている／ok＝フレンド。片方が消すと、次につながったときに相手からも消える
+const Friend=(()=>{
+const N=Raid.net,CH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',MAX=30,OFF=45,PRE='parryfr-v1-';
+const norm=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,''),okC=c=>c.length===8&&[...c].every(v=>CH.includes(v)),show=c=>c.slice(0,4)+'-'+c.slice(4);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const inClaude=()=>!!(window.claude&&window.claude.use),now=()=>performance.now()/1000;
+const list=()=>S.friends=S.friends||{},myCode=()=>{if(!okC(norm(S.fid))){const a=crypto.getRandomValues(new Uint8Array(8));S.fid=[...a].map(v=>CH[v%CH.length]).join('');N.name=N.name;save()}return S.fid};
+let tr=null,starting=false,err='',live={},lastS='',nextT=0;   // live：コード→{t:最後に聞こえた時刻,n,tt,st,rm}
+// いまの様子（フレンドにだけ見せる）。rm＝入れる部屋
+function myState(){const w=Coop._t,q=Raid._t;let st='拠点にいる',rm=null;
+  if(w.SC==='wait'&&w.RM&&w.RM.l.length){st=`「${keyName(w.RM.key)}」で仲間を待っている`;rm={g:'d',k:w.RM.key,id:w.RM.id,hid:w.RM.hid,c:w.RM.l.length}}
+  else if(q.on&&q.SC==='wait'&&q.RM&&q.RM.l.length){st='共闘レイドで仲間を待っている';rm={g:'r',id:q.RM.id,hid:q.RM.hid,c:q.RM.l.length}}
+  else if(q.on)st=q.SC==='fight'?'共闘レイドで戦っている':'共闘レイドの部屋をさがしている';
+  else if(RUN&&!RUN.test)st=`${runName()}を攻略中${CO?'（マルチ）':''}`;
+  return{n:N.name,tt:myTitle(),st,rm}}
+const msgFor=c=>{const f=list()[c];return !f?null:f.s==='out'?{t:'req',n:N.name,tt:myTitle()}:f.s==='ok'?{t:'hi',...myState()}:null};
+function got(c,m){if(!okC(c)||c===S.fid||!m||typeof m!=='object')return;const L=list(),f=L[c],nm=N.clean(m.n);let ch=false;
+  if(m.t==='no'){if(f&&f.s!=='in'){delete L[c];delete live[c];if(f.s==='ok')toast(`${f.n}とのフレンドが解除された`);else toast('フレンド申請は承認されなかった');ch=true}else if(f){delete L[c];ch=true}}
+  else if(m.t==='req'){if(!f){if(Object.values(L).filter(v=>v.s==='in').length<20){L[c]={n:nm,s:'in'};toast(`${nm}からフレンド申請が来た`);sfx('bonus');ch=true}}
+    else if(f.s==='in'){if(f.n!==nm){f.n=nm;ch=true}}
+    else{if(f.s==='out'){f.s='ok';toast(`${nm}とフレンドになった！`);sfx('rare')}f.n=nm;ch=true;tr.send(c,{t:'ok',...myState()})}}
+  else if(m.t==='ok'||m.t==='hi'){if(!f){if(m.t==='hi')tr.send(c,{t:'no'});return}if(f.s==='in')return;if(f.s==='out'){f.s='ok';toast(`${nm}とフレンドになった！`);sfx('rare');ch=true;setTimeout(()=>push(c),50)}
+    if(f.n!==nm){f.n=nm;ch=true}const r=m.rm&&typeof m.rm==='object'?m.rm:null,cid=v=>String(v||'').replace(/[^A-Za-z0-9_:.-]/g,'').slice(0,80);
+    live[c]={t:now(),tt:N.okT(m.tt),st:String(m.st||'').slice(0,40),rm:r&&(r.g==='r'||parseKey(r.k))?{g:r.g==='r'?'r':'d',k:String(r.k||''),id:cid(r.id).slice(0,12),hid:cid(r.hid),c:Math.max(1,Math.min(4,+r.c||1))}:null}}
+  if(ch)save();draw()}
+const push=c=>{const m=msgFor(c);if(m&&tr)tr.send(c,m)};
+const all=()=>{for(const c in list())push(c)};
+const need=()=>tab==='friend'||Object.keys(list()).length>0;
+// 端末どうしの直接通信（公開ページ）：自分のコードを名札にして待ち、相手のコードの名札につなぐ
+function pjTr(){return new Promise((ok,ng)=>{const p=new Peer(PRE+myCode().toLowerCase(),N.PJ_OPT),cs={},wait={},q={};let done=false;
+  const code=id=>norm(String(id).slice(PRE.length)),isF=id=>String(id).startsWith(PRE);
+  const add=c=>{const k=code(c.peer);c.on('open',()=>{(cs[k]=cs[k]||new Set).add(c);delete wait[k];const m=q[k]||msgFor(k);delete q[k];if(m)c.send(m)});c.on('data',m=>got(k,m));
+    const end=()=>{if(cs[k]){cs[k].delete(c);if(!cs[k].size){delete cs[k];if(live[k]){delete live[k];draw()}}}};c.on('close',end);c.on('error',end)};
+  p.on('open',()=>{if(done)return;done=true;ok({send(k,m){const s=cs[k]&&[...cs[k]].find(c=>c.open);if(s){try{s.send(m)}catch(e){}return}q[k]=m;if(wait[k]&&now()-wait[k]<14)return;wait[k]=now();try{const c=p.connect(PRE+k.toLowerCase(),{reliable:true});if(c)add(c)}catch(e){}},
+    stop(){try{p.destroy()}catch(e){}}})});
+  p.on('connection',c=>{if(!isF(c.peer)||!okC(code(c.peer)))return c.close();add(c)});
+  p.on('disconnected',()=>{setTimeout(()=>{try{if(!p.destroyed)p.reconnect()}catch(e){}},2000)});
+  p.on('error',e=>{if(done){if(e&&e.type!=='peer-unavailable'&&p.destroyed)tr=null;return}done=true;try{p.destroy()}catch(_){}ng(e)});
+  setTimeout(()=>{if(!done){done=true;try{p.destroy()}catch(e){}ng(new Error('timeout'))}},12000)})}
+// Claude の中：みんなで1つの部屋に入り、あて先つきで送る
+async function clTr(){const b=N.NET.room||(N.NET.room=await window.claude.use('room')),nr=await b.join('friends');nr.on('hi',m=>{const d=m.data||{};if(!m.isMe&&d.to===S.fid)got(norm(d.from),d.m)});
+  return{send(k,m){nr.emit('hi',{to:k,from:S.fid,m}).catch(()=>{})},stop(){try{nr.leave()}catch(e){}}}}
+async function start(){if(tr||starting||!need())return;starting=true;myCode();try{if(inClaude())tr=await clTr();else{await N.loadPeerJS();tr=await pjTr()}err='';all()}catch(e){tr=null;err=e&&e.type==='unavailable-id'?'同じセーブのゲームが、別の画面で開いているようです':'いまはつながりませんでした。少しすると自動でつなぎ直します'}starting=false;draw()}
+let tick=0;setInterval(()=>{tick++;if(!tr){if(tick%15===3)start();return}
+  let ch=false;for(const c in live)if(now()-live[c].t>OFF){delete live[c];ch=true}if(ch)draw();
+  const s=JSON.stringify(myState());if(s!==lastS||tick>=nextT){lastS=s;nextT=tick+15;all()}},1000);
+// ---- 画面 ----
+const badge=()=>{const n=Object.values(list()).filter(f=>f.s==='in').length;$('#frBadge').textContent=n||''};
+const btn=(a,c,t,cls='')=>`<button class="btn mini ${cls}" data-act="${a}" data-c="${c}">${t}</button>`;
+function rows(){const L=list(),k=Object.keys(L),by=s=>k.filter(c=>L[c].s===s);let h='';
+  const inn=by('in'),out=by('out'),ok=by('ok').sort((a,b)=>!!live[b]-!!live[a]||L[a].n.localeCompare(L[b].n));
+  if(inn.length)h+=`<div class="card" style="border-color:#c98a3a"><h3>フレンド申請が来ている</h3>${inn.map(c=>`<div class="frrow"><div class="fb"><b>${esc(L[c].n)}</b><small>${show(c)}</small></div>${btn('frok',c,'承認')}${btn('frno',c,'断る','sub2')}</div>`).join('')}</div>`;
+  h+=`<div class="card"><h3>フレンド ${ok.length}人</h3>${ok.length?ok.map(c=>{const v=live[c],rm=v&&v.rm,full=rm&&rm.c>=4,lock=rm&&(rm.g==='r'?!raidUnlocked():!keyOpen(rm.k));
+    return `<div class="frrow"><div class="fb">${v&&v.tt?`<span class="tt">${esc(v.tt)}</span>`:''}<b>${esc(L[c].n)}</b><small>${v?`<span class="on">● オンライン</span>　${esc(v.st)}${rm?`（${rm.c} / 4人）`:''}`:'オフライン'}${lock?'<br>まだ解放していない場所なので入れない':''}</small></div>${rm&&!lock?`<button class="btn mini" data-act="frjoin" data-c="${c}" ${full?'disabled':''}>${full?'満員':'部屋に入る'}</button>`:''}${btn('frdel',c,'解除','sub2')}</div>`}).join(''):'<p>まだいない。コードを教え合って登録しよう。</p>'}</div>`;
+  if(out.length)h+=`<div class="card"><h3>申請中</h3><p style="font-size:12px;color:#a89478">相手がゲームを開いているときに届く。このまま待っていてOK。</p>${out.map(c=>`<div class="frrow"><div class="fb"><b>${show(c)}</b><small>返事待ち</small></div>${btn('frdel',c,'取り消す','sub2')}</div>`).join('')}</div>`;
+  return h}
+const net=()=>tr?'':`<p class="hint">${esc(err||'つないでいます……')}</p>`;
+const html=()=>`<div class="card" style="text-align:center"><h3>あなたのフレンドコード</h3><div class="frcode">${show(myCode())}</div>
+    <div class="row" style="justify-content:center"><button class="btn mini" data-act="frcopy">コピーする</button></div>
+    <div class="row"><input class="frin" id="frName" maxlength="10" autocomplete="off" aria-label="名前" value="${esc(N.name)}"></div><p style="font-size:12px;color:#a89478">この名前がフレンドに見える（マルチや共闘レイドの名前と同じ）</p></div>
+  <div class="card"><h3>コードで登録する</h3><div class="row" style="flex-wrap:nowrap"><input class="frin" id="frCode" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="ABCD-2345" aria-label="相手のフレンドコード"><button class="btn" data-act="fradd">申請</button></div>
+    <p style="font-size:12px;color:#a89478">相手が承認するとフレンドになる。お互いに相手のコードを入れてもいい。</p></div><div id="frNet">${net()}</div><div id="frList">${rows()}</div>`;
+function draw(){badge();if(tab!=='friend'||!$('#frList'))return;$('#frList').innerHTML=rows();$('#frNet').innerHTML=net()}
+function shown(){const i=$('#frName');i.oninput=()=>{N.name=i.value.trim()};start()}
+function act(a,c,b){const L=list();
+  if(a==='frcopy'){const t=show(myCode()),done=()=>toast('コピーした');navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).then(done,()=>toast('コピーできなかった。長押しで選んでください')):toast('コピーできなかった。長押しで選んでください');return}
+  if(a==='fradd'){const k=norm($('#frCode').value);if(!okC(k))return toast('コードは8文字です。もう一度たしかめてください');if(k===myCode())return toast('自分のコードは登録できません');
+    if(L[k]&&L[k].s==='ok')return toast('もうフレンドです');if(L[k]&&L[k].s==='out')return toast('もう申請しています');if(L[k]&&L[k].s==='in')return act('frok',k);if(Object.keys(L).length>=MAX)return toast(`登録できるのは${MAX}人までです`);
+    L[k]={n:show(k),s:'out'};save();$('#frCode').value='';toast('申請した。相手が承認するとフレンドになる');push(k);draw();return}
+  if(!L[c])return;
+  if(a==='frok'){L[c].s='ok';save();toast(`${L[c].n}とフレンドになった！`);if(tr)tr.send(c,{t:'ok',...myState()});draw()}
+  else if(a==='frno'){delete L[c];save();if(tr)tr.send(c,{t:'no'});draw()}
+  else if(a==='frdel'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='本当に？';return}delete L[c];delete live[c];save();if(tr)tr.send(c,{t:'no'});draw()}
+  else if(a==='frjoin'){const v=live[c],rm=v&&v.rm;if(!rm)return;if(rm.g==='r'){if(raidUnlocked())Raid.openJoin(rm.id,rm.hid)}else Coop.openJoin(rm.k,rm.id,rm.hid)}}
+setTimeout(()=>{badge();start()},2500);
+return{html,shown,act,_t:{get live(){return live},get tr(){return tr},stop(){if(tr)tr.stop();tr=null}}};
 })();
 renderHub();requestAnimationFrame(loop);Title.open();
 // 前回ダンジョンの途中でゲームを閉じていたら：倒れたときと同じく装備（装備中の5つから1〜3つ）を失う（ボスラッシュ・テスト挑戦は印を付けないので対象外）
