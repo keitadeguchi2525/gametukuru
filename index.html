@@ -3279,7 +3279,7 @@ function loop(now){
 const Title=(()=>{
 const host=document.getElementById('title'),root=host.attachShadow({mode:'open'});
 root.innerHTML=`<style>*{box-sizing:border-box;margin:0}[hidden]{display:none!important}canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}button{cursor:pointer}canvas{cursor:pointer}</style><canvas id="c" role="button" tabindex="0" aria-label="タップでスタート"></canvas>`;
-let on=false,wait=true;
+let on=false;
 const $=i=>root.getElementById(i),cv=$('c'),x=cv.getContext('2d'),R=Math.random,TAU=Math.PI*2,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let W,H,D,S,logo,T=0,t=0,out=-1,shake=0,flash=0,bolt=0,parts=[],st=null,nextS=6.2,nextB=9,swing=9,eye=0,last=performance.now(),done={};
 const im=new Image,rim=document.createElement('canvas');
@@ -3296,8 +3296,8 @@ function makeLogo(){logo=document.createElement('canvas');const w=S*1.04,h=S*.6;
  for(const[s,z,y,dx]of[['パリィ',S*.3,S*.29,-S*.05],['ハンター',S*.215,S*.5,S*.05]]){q.font=F(z);q.lineWidth=z*.2;q.strokeStyle='#12040a';q.strokeText(s,dx,y+z*.04);q.lineWidth=z*.075;q.strokeStyle='#c8342a';q.strokeText(s,dx,y);const g=q.createLinearGradient(0,y-z*.85,0,y+z*.1);g.addColorStop(0,'#fffdf4');g.addColorStop(.48,'#ffe2a6');g.addColorStop(.52,'#e89a3c');g.addColorStop(1,'#fff0c8');q.fillStyle=g;q.fillText(s,dx,y)}}
 // --- 音（タップのあとだけ鳴る） ---
 let A=null;const au=()=>{try{audioInit()}catch(e){}A=SND.ctx};
-function tone(f,f2,d,v=.15,ty='sine',at=0){if(!A)return;const c=A.currentTime+at,o=A.createOscillator(),n=A.createGain();o.type=ty;o.frequency.setValueAtTime(f,c);o.frequency.exponentialRampToValueAtTime(f2,c+d);n.gain.setValueAtTime(v,c);n.gain.exponentialRampToValueAtTime(.0008,c+d);o.connect(n).connect(SND.sfxBus);o.start(c);o.stop(c+d)}
-function noise(d,v,f){if(!A)return;const c=A.currentTime,b=A.createBuffer(1,A.sampleRate*d,A.sampleRate),q=b.getChannelData(0);for(let i=0;i<q.length;i++)q[i]=(R()*2-1)*Math.pow(1-i/q.length,2);const s=A.createBufferSource(),l=A.createBiquadFilter(),n=A.createGain();s.buffer=b;l.type='lowpass';l.frequency.value=f;n.gain.value=v;s.connect(l).connect(n).connect(SND.sfxBus);s.start(c)}
+function tone(f,f2,d,v=.15,ty='sine',at=0){if(!A||A.state!=='running')return;const c=A.currentTime+at,o=A.createOscillator(),n=A.createGain();o.type=ty;o.frequency.setValueAtTime(f,c);o.frequency.exponentialRampToValueAtTime(f2,c+d);n.gain.setValueAtTime(v,c);n.gain.exponentialRampToValueAtTime(.0008,c+d);o.connect(n).connect(SND.sfxBus);o.start(c);o.stop(c+d)}
+function noise(d,v,f){if(!A||A.state!=='running')return;const c=A.currentTime,b=A.createBuffer(1,A.sampleRate*d,A.sampleRate),q=b.getChannelData(0);for(let i=0;i<q.length;i++)q[i]=(R()*2-1)*Math.pow(1-i/q.length,2);const s=A.createBufferSource(),l=A.createBiquadFilter(),n=A.createGain();s.buffer=b;l.type='lowpass';l.frequency.value=f;n.gain.value=v;s.connect(l).connect(n).connect(SND.sfxBus);s.start(c)}
 const clang=v=>{tone(2100,1700,.7,.13*v,'triangle');tone(3170,2900,.5,.08*v);noise(.09,.35*v,5000);tone(150,45,.4,.35*v)},thunder=v=>{noise(2.4,.8*v,260);noise(.3,.4*v,1800);tone(60,34,2,.35*v)};
 function burst(px,py,c,n,v){if(calm)n/=4;for(let i=0;i<n;i++){const a=R()*TAU,s=v*(.2+R()*.8);parts.push({x:px,y:py,u:Math.cos(a)*s,v:Math.sin(a)*s,l:.3+R()*.8,c,r:1+R()*2.6})}}
 // --- 背景 ---
@@ -3332,7 +3332,7 @@ function hunter(k){const s=S*.00125,c='#ff9a6a',b=Math.sin(T*2);x.save();x.globa
  x.fillStyle='#160a0c';x.beginPath();x.arc(0,-136,24,0,TAU);x.fill();x.beginPath();x.arc(0,-136,24,Math.PI*1.08,Math.PI*1.92);x.stroke();x.fillStyle='#2a1512';x.beginPath();x.ellipse(36,-80,13,12,0,0,TAU);x.fill();x.restore()}
 const TL={eye:.7,bolt:1.9,cut:3,logo:3.22,sub:4,tap:4.6};
 const once=(k,f)=>{if(!done[k]&&t>=TL[k]){done[k]=1;f()}};
-function step(d){if(wait)return;t+=d;pebbles(d);swing+=d;eye*=Math.pow(.12,d);bolt=Math.max(0,bolt-d*2.2);
+function step(d){t+=d;pebbles(d);swing+=d;eye*=Math.pow(.12,d);bolt=Math.max(0,bolt-d*2.2);
  once('eye',()=>tone(70,38,2,.3,'sawtooth'));once('bolt',()=>{bolt=1;flash=.8;shake=10;thunder(1)});once('cut',()=>{tone(5200,900,.3,.09);noise(.22,.25,6000);swing=0});
  once('logo',()=>{shake=24;flash=.7;eye=1;clang(1.2);for(let i=-4;i<=4;i++)burst(W/2+i*S*.11,LY()+S*.3-i*S*.045,i%2?'#ffd98a':'#ff7a4a',14,420)});
  if(out<0&&t>nextB){nextB=t+7+R()*4;bolt=.8;flash=.2;thunder(.5)}
@@ -3355,7 +3355,6 @@ function draw(){x.setTransform(D,0,0,D,0,0);x.fillStyle='#050208';x.fillRect(0,0
  if(t>TL.cut&&t<TL.logo+.25){const q=cl((t-TL.cut)/.13),a=1-cl((t-TL.logo)/.25),y=LY()+S*.3;x.save();x.globalCompositeOperation='lighter';x.strokeStyle=al('#ffffff',a);x.lineWidth=7*a;x.shadowColor='#ff8a4a';x.shadowBlur=26;x.beginPath();x.moveTo(W/2+S*.8,y-S*.3);x.lineTo(W/2+S*.8-S*1.6*q,y-S*.3+S*.6*q);x.stroke();x.restore()}
  drawLogo();
  x.save();x.globalCompositeOperation='lighter';for(const q of parts){x.fillStyle=al(q.c,q.l*1.4);x.beginPath();x.arc(q.x,q.y,q.r,0,TAU);x.fill()}x.restore();
- if(wait)txt('タップしてはじめる',H*.52,S*.062,'#ffd9b8',cl(T/.8)*(.35+.65*Math.abs(Math.sin(T*2.1))));
  if(out<0){txt('弾いて、崩して、斬り刻め。',H*.893,S*.05,'#ffe6c4',(t-TL.sub)*2.5);if(t>TL.tap)txt('タップでスタート',H*.955,S*.062,'#fff',.35+.65*Math.abs(Math.sin((t-TL.tap)*2.1)))}
  x.restore();
  const v=x.createRadialGradient(W/2,H*.45,S*.5,W/2,H*.45,Math.max(W,H)*.75);v.addColorStop(0,'#0000');v.addColorStop(1,'#050208cc');x.fillStyle=v;x.fillRect(0,0,W,H);
@@ -3363,14 +3362,15 @@ function draw(){x.setTransform(D,0,0,D,0,0);x.fillStyle='#050208';x.fillRect(0,0
  if(flash>0){x.fillStyle=al('#fff4e8',flash*(calm?.3:.9));x.fillRect(0,0,W,H)}}
 function tick(d){T+=d;shake*=Math.pow(.004,d);flash=Math.max(0,flash-d*2.8);for(const q of parts){q.x+=q.u*d;q.y+=q.v*d;q.v+=520*d;q.u*=.985;q.l-=d}parts=parts.filter(q=>q.l>0);step(d);draw()}
 function loop(n){tick(Math.min(.05,(n-last)/1000));last=n;if(on)requestAnimationFrame(loop)}
-function tap(){if(out>=0||!on)return;au();if(wait){wait=false;t=0;return}if(t<TL.tap){t=TL.tap;for(const k in TL)done[k]=1;return}   // 演出中のタップは早送り
+function tap(){if(out>=0||!on)return;au();if(t<TL.tap){t=TL.tap;for(const k in TL)done[k]=1;return}   // 演出中のタップは早送り
  out=0;st=null;swing=0;eye=2;shake=26;flash=1;clang(1.3);thunder(.7);burst(...PX(),'#ffe6a0',70,700)}
 host.addEventListener('click',tap);cv.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap()}});
 size();addEventListener('resize',size);
 document.fonts.load('40px PHTitle','パリィ').then(makeLogo,()=>{});
 // 消えるときは、ふわっと拠点につなぐ
 function close(){if(!on)return;on=false;bgm('hub');host.style.transition='opacity .45s';host.style.opacity=0;setTimeout(()=>host.classList.add('hidden'),470)}
-const open=()=>{on=true;bgm('title');host.classList.remove('hidden');last=performance.now();requestAnimationFrame(loop)};
+// 開いたらすぐ曲と演出を始める（アプリ版の仕様）。ブラウザでは最初のタップまで音が止められるので、そのあいだは音なしで進む
+const open=()=>{on=true;bgm('title');au();host.classList.remove('hidden');last=performance.now();requestAnimationFrame(loop)};
 return{open,close,isOpen:()=>on};
 })();
 // ===================== ガチャの演出 =====================
