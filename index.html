@@ -89,6 +89,14 @@ h1{font-weight:900;font-size:30px;letter-spacing:.06em;text-align:center;color:#
 .sbtn{font:700 12px 'M PLUS 1p';padding:5px 12px;border-radius:16px;border:1px solid #6b4a2a;background:#2a1e15;color:#ffd58a;cursor:pointer}
 .sbtn.off{color:#8a7a66;border-color:#3d2b1b}
 #dodgeL{left:16px}#dodgeR{right:16px}
+#party{position:absolute;left:8px;top:204px;display:grid;gap:4px;pointer-events:none;z-index:2;font:700 11px 'M PLUS 1p';color:#f0e0c4}
+#party:empty{display:none}#party div{width:92px;background:rgba(20,13,8,.72);border-radius:7px;padding:3px 7px 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#party i{display:block;height:5px;border-radius:3px;margin-top:2px;background:linear-gradient(90deg,#5ad06a calc(var(--h)*1%),#3a2a1c calc(var(--h)*1%))}#party .dn{color:#ff8f7a}
+#coop{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(8,5,3,.86)}#coop.hidden{display:none}
+#coop .box{background:linear-gradient(#2e2116,#1d140d);border:2px solid #c98a3a;border-radius:16px;padding:20px;width:min(360px,92vw);max-height:88vh;overflow:auto;display:grid;gap:10px;text-align:center}
+#coop h2{font-size:21px;color:#ffe2ad}#coop p{font-size:13px;color:#d8c6aa;line-height:1.6}#coop .btn{font-size:16px;padding:12px;width:100%}
+#coop .rm{display:flex;justify-content:space-between;gap:8px}#coop .mem{background:#1a120b;border:1px solid #4a3522;border-radius:10px;padding:9px 12px;font-weight:700;color:#ffe2ad;text-align:left}
+#coop input{font:700 16px 'M PLUS 1p';padding:9px 12px;border-radius:10px;border:1px solid #6b4a2a;background:#1a120b;color:#ffe2ad;width:100%}
 .dodgebtn{position:absolute;bottom:56px;width:84px;height:84px;border-radius:50%;border:3px solid #9fd8ff;background:radial-gradient(circle at 40% 35%,rgba(90,150,200,.55),rgba(20,40,70,.75));color:#e8f6ff;font:400 17px 'Reggae One','M PLUS 1p';cursor:pointer;touch-action:none;box-shadow:0 0 14px rgba(120,200,255,.35)}
 
 .dodgebtn small{display:block;font-size:10px;font-weight:700;opacity:.7}
@@ -149,11 +157,13 @@ h1{font-size:clamp(34px,10vw,50px);letter-spacing:.02em;line-height:1.25;color:#
   <button id="pause" title="ポーズ（Esc / P）">❚❚</button>
   <button id="dodgeL" class="dodgebtn">← 回避<small>A</small></button>
   <button id="dodgeR" class="dodgebtn">回避 →<small>D</small></button>
+  <div id="party"></div>
   <div id="stamL" class="stam"></div><div id="stamR" class="stam"></div>
   <div id="result" class="hidden"><div class="box" id="resultBox"></div></div>
   <div id="pauseOv" class="hidden"><div class="box" id="pauseBox"></div></div>
 </div>
 <div id="gacha" class="hidden"><div class="box" id="gachaBox"></div></div>
+<div id="coop" class="hidden"><div class="box" id="coopBox"></div></div>
 <div id="raid" class="hidden"></div>
 <div id="gfx" class="hidden"></div>
 <div id="title"></div>
@@ -162,7 +172,7 @@ h1{font-size:clamp(34px,10vw,50px);letter-spacing:.02em;line-height:1.25;color:#
 
 <script>
 // バージョン表記（画面左下）。仕様メモ（docs/仕様メモ.md）の見出しの番号と合わせて上げる
-const VERSION='v20';
+const VERSION='v21';
 // 更新番号は自動：GitHub の main に入った更新（コミット）の数を聞いて「v16.123」のように出す。最後の更新日も出す
 //   つながらないとき（オフラインなど）は前回わかった番号、それもなければ「v16」だけ
 const REPO='keitadeguchi2525/gametukuru',VERKEY='parryHunter_ver';
@@ -974,6 +984,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
 
 // ===================== 拠点UI =====================
 const $=s=>document.querySelector(s);
+// 行き先の印：h番号＝ふつうのダンジョン／u番号_k＝裏k／r巡目＝ボスラッシュ。「潜入する」を押すと、その場にソロ／マルチのボタンが出る
+let goSel='';
+const goBtns=(k,label,lock)=>goSel===k&&!lock?`<button class="btn" data-act="solo" data-k="${k}">ソロ</button><button class="btn" data-act="multi" data-k="${k}">マルチ</button>`:`<button class="btn" data-act="go" data-k="${k}" ${lock?'disabled':''}>${label}</button>`;
+const parseKey=k=>{const m=/^(?:h(\d+)|u(\d+)_(\d+)|r(\d+))$/.exec(String(k));return !m?null:m[4]?{l:+m[4]}:m[1]!==undefined?{i:+m[1]}:{i:+m[2],k:+m[3]}};
+const keyOpen=k=>{const o=parseKey(k);return !!o&&(o.l?rushUnlocked()&&rushStarts().includes(o.l):!!DUNGEONS[o.i]&&(o.k?uraOpen(o.k,o.i):unlocked(o.i)))};
+const keyName=k=>{const o=parseKey(k);return o.l?`ボスラッシュ（${o.l}巡目から）`:(o.k?`裏${o.k}・`:'')+DUNGEONS[o.i].name};
+function startKey(k){const o=parseKey(k);goSel='';if(!o)return;if(o.l)startRush(o.l);else startDungeon(o.i,o.k)}
 let tab='hunt';
 let huntTab='n',uraTier=1;   // ダンジョンの小タブ：n=通常 / u=裏（ボスラッシュと裏ダンジョン）
 // 武器は強さ順（攻撃力の低い順。同じならもとの並び）に並べる
@@ -1018,12 +1035,12 @@ function renderHub(){
         h+=`<div class="rt">手に入る素材</div><div class="row">${Object.entries(y).sort((a,b)=>b[1]-a[1]).map(([k])=>chip(k,MATS[k].n)).join('')}</div>
         <div class="rt">レア素材（1回踏破で出る確率）</div><div class="row">${Object.entries(rp).sort((a,b)=>b[1]-a[1]).map(([k,pr])=>chip(k,`${MATS[k].n}（${RARE_NAME[MATS[k].rare]} ${pct(pr)}）`)).join('')}</div>
         <p style="font-size:12px;color:#a89478">部位破壊を多くするほど素材は増える。</p>`}
-      h+=`<div class="row" style="justify-content:flex-end">${lock?'':`<button class="btn sub2" data-act="detail" data-id="${D.id}">${open?'詳細を閉じる':'詳細を表示'}</button>`}<button class="btn" data-act="hunt" data-i="${i}" ${lock?'disabled':''}>潜入する</button></div></div>`});
+      h+=`<div class="row" style="justify-content:flex-end">${lock?'':`<button class="btn sub2" data-act="detail" data-id="${D.id}">${open?'詳細を閉じる':'詳細を表示'}</button>`}${goBtns(`h${i}`,'潜入する',lock)}</div></div>`});
     // ボスラッシュ：★5を踏破するまでは「???」も出さない
     if(rushUnlocked())h+=`<div class="card" style="border-color:#c8a030;box-shadow:0 0 14px rgba(255,200,60,.25)"><h3>∞ ボスラッシュ（無限） ${S.rushClear?`<span class="tag ok">最高 ${S.rushClear}巡クリア</span>`:''}</h3>
       <p>★1〜★5のボスと続けて戦う。5体倒すと1巡クリアで、巡が進むほど敵が強くなる。</p>
       <p style="font-size:12px;color:#bba78a;margin-top:2px">クリアすると「ボスラッシュの証」がもらえて、好きなボスのガチャに使える。倒れても装備は失わない。</p>
-      <div class="row" style="justify-content:flex-end">${rushStarts().map(l=>`<button class="btn" data-act="rush" data-l="${l}">${l===1?'挑戦する（1巡目から）':`${l}巡目から`}</button>`).join('')}</div></div>`;
+      <div class="row" style="justify-content:flex-end">${rushStarts().map(l=>goBtns(`r${l}`,l===1?'挑戦する（1巡目から）':`${l}巡目から`)).join('')}</div></div>`;
     }else{
     if(!uraTierOpen(uraTier))uraTier=1;
     h+=`<div class="subtabs">${[1,2,3,4,5].map(k=>`<button class="${uraTier===k?'on':''}" data-act="utab" data-v="${k}" ${uraTierOpen(k)?'':'disabled'}>${uraTierOpen(k)?'':'🔒'}裏${k}</button>`).join('')}</div>`;
@@ -1032,7 +1049,7 @@ function renderHub(){
       DUNGEONS.forEach((D,i)=>{const lock=!uraOpen(k,i),done=uraDone(k,i);
         h+=`<div class="card ${lock?'locked':''}" style="border-color:#7a40b0;box-shadow:0 0 12px rgba(160,64,255,.2)"><h3>裏${k} ${uraStars(D.stars)} ${lock?'???':`${D.name}（全${D.floors.length}階）`} ${done?'<span class="tag ok">踏破済</span>':''}</h3>
         <p>${lock?'🔒 ひとつ前の裏ダンジョンを踏破すると解放':D.desc}</p>${lock?'':`<p style="font-size:12px;color:#bba78a;margin-top:2px">↩ 帰還できる階：${returnFloors(D).map(f=>f+'F').join('・')} のあと</p>`}
-        <div class="row" style="justify-content:flex-end"><button class="btn" data-act="ura" data-i="${i}" data-k="${k}" ${lock?'disabled':''}>潜入する</button></div></div>`})}
+        <div class="row" style="justify-content:flex-end">${goBtns(`u${i}_${k}`,'潜入する',lock)}</div></div>`})}
     }
   }else if(tab==='forge'){
     const sec=(title,list,kind)=>{h+=`<div class="sect">${title}</div><div class="grid2">`;
@@ -1174,7 +1191,8 @@ function renderHub(){
     <div class="sect">🗺 ダンジョン</div><ul>
     <li>決まった階をクリアしたときだけ「<b>帰還</b>」できる。帰れば手に入れた素材は自分のものになる。</li>
     <li><b>倒れると</b>その探索の素材をすべて失い、装備もいくつか失う。引き際が大事！</li>
-    <li>いちばん奥のボスを倒すと、次のダンジョンへ進める。</li></ul>
+    <li>いちばん奥のボスを倒すと、次のダンジョンへ進める。</li>
+    <li>「潜入する」で<b>マルチ</b>を選ぶと、最大4人で通信して攻略できる。もらえる素材はソロと同じ。</li></ul>
     <div class="sect">🎮 操作</div><ul>
     <li>スマホ：スワイプではじく／左右の<b>回避ボタン</b>でよける／左上の<b>❚❚</b>でポーズ。</li>
     <li>PC：マウスでドラッグしてはじく／<b>A＝左・D＝右</b>に回避／<b>Esc</b>でポーズ。</li></ul></div>`;
@@ -1188,9 +1206,9 @@ document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.cl
 $('#panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const act=b.dataset.act;
   if(act==='raid'){if(raidUnlocked())Raid.open()}
   else if(act==='title'){S.title=S.title===b.dataset.v?'':b.dataset.v;save();renderHub()}
-  else if(act==='hunt')startDungeon(+b.dataset.i);
-  else if(act==='rush')startRush(+b.dataset.l);
-  else if(act==='ura')startDungeon(+b.dataset.i,+b.dataset.k);
+  else if(act==='go'){goSel=goSel===b.dataset.k?'':b.dataset.k;sfx('click');renderHub()}
+  else if(act==='solo')startKey(b.dataset.k);
+  else if(act==='multi')Coop.open(b.dataset.k);
   else if(act==='utab'){uraTier=+b.dataset.v;sfx('click');renderHub()}
   else if(act==='tutorial'){startTutorial()}
   else if(act==='bossrush'){const i=+b.dataset.i;sfx('start');const D=DUNGEONS[i],pmax=100+armStat().hp;RUN={i,D,floor:D.floors.length-1,loot:{},php:pmax,pmax,test:true};startFloor()}
@@ -1341,8 +1359,12 @@ function floorEnemy(){const id=RUN.D.floors[RUN.floor],E=EN(id);
   // ボスラッシュ・裏ダンジョン：巡目に合わせて 体力×(1+RUSH_HP×(巡目-1))・攻撃力×rushDmgMul（雑魚は階の補正のうえに同じ倍率）
   const L=scaleLap(),ux=RUN.ura?URA_EXTRA:1,lm=(1+RUSH_HP*(L-1))*ux,ld=(L>1?rushDmgMul(L):1)*ux;
   const m=(E.minion?1+0.12*RUN.floor:1)*lm,dm=(E.minion?1+0.06*RUN.floor:1)*ld;
-  if(m===1&&dm===1)return E;
-  return {...E,hp:Math.round(E.hp*m),dmg:Math.round(E.dmg*dm),parts:E.parts.map(p=>p.hp?{...p,hp:Math.round(p.hp*m)}:p)}}
+  const cm=CO?CO_HP[CO.n]:1;   // マルチ：人数で体力をふやす（攻撃力は同じ）
+  if(m*cm===1&&dm===1)return E;
+  return {...E,hp:Math.round(E.hp*m*cm),dmg:Math.round(E.dmg*dm),parts:E.parts.map(p=>p.hp?{...p,hp:Math.round(p.hp*m*cm)}:p)}}
+// マルチの敵の体力の倍率（人数 → ソロの何倍か。部位も同じ）。体勢ゲージは全員の合算で、必要ポイントも人数倍
+const CO_HP={1:1,2:2.5,3:4,4:5.5},CO_MAX=4,CO_REVIVE=0.5;   // CO_REVIVE：倒れた人が次の階で復活するときの体力の割合
+let CO=null;   // いまのマルチの状態（ソロのときは null。中身は Coop）
 const isBossFloor=()=>RUN.floor===RUN.D.floors.length-1;
 function startFloor(){
   const E=floorEnemy();
@@ -1354,6 +1376,7 @@ function startFloor(){
   // 金色の雑魚：雑魚の階で GOLD_RATE の確率。強さは同じで、倒すとそのダンジョンのボスの討伐の証を必ず落とす（説明には書かない隠し要素）
   B.golden=!TUT&&!isBossFloor()&&Math.random()<GOLD_RATE;if(B.golden)B.E={...E,name:'金色の'+E.name};
   artParts();if(artOn(E.id)&&!artReady(E.id))prepArt(E.id,true);
+  if(CO)CO.floor();
   B.lastNeed=needNow();
   fx={parts:[],floats:[],trails:[],slashes:[],bolts:[],zaps:[],icons:[],special:[],flash:null};
   $('#hub').classList.add('hidden');$('#battle').classList.remove('hidden');$('#result').classList.add('hidden');
@@ -1421,11 +1444,12 @@ function drawWarning(){
     ctx.strokeText(`BOSS ${B.E.name} 出現`,W/2,cy+gap+bh/2+f2*1.4);ctx.fillStyle='#ffd0a0';ctx.fillText(`BOSS ${B.E.name} 出現`,W/2,cy+gap+bh/2+f2*1.4)}
   ctx.restore();
 }
-function endToHub(){if(S.inRun){delete S.inRun;save()}PAUSED=false;$('#pauseOv').classList.add('hidden');bgm('hub');B=null;RUN=null;$('#battle').classList.add('hidden');$('#hub').classList.remove('hidden');renderHub()}
+function endToHub(){if(CO)CO.quit();if(S.inRun){delete S.inRun;save()}PAUSED=false;$('#pauseOv').classList.add('hidden');bgm('hub');B=null;RUN=null;$('#battle').classList.add('hidden');$('#hub').classList.remove('hidden');renderHub()}
 // 体勢ポイント：敵ごとに必要ポイントがあり（PT×段階）、時間で増える。パリィ=25pt、強撃=50pt、PERFECT=+5pt、被弾=-25pt
 const PT=25,PERFECT_PT=5,BASE_CRIT=0.1,CRIT_MUL=1.8;
 const needLv=()=>Math.min(B.E.need[1],B.E.need[0]+Math.floor(B.t/B.E.needEvery));
-function needNow(){return PT*needLv()}
+function needNow(){return PT*needLv()*(CO?CO.n:1)}
+const canBreak=()=>!(CO&&!CO.host)&&B.posture>=needNow();   // 崩しに入るか（マルチではまとめ役が決める）
 function addPosture(v,x,y,label){if(v<=0)return;B.posture+=v;float(`${label?label+' ':''}体勢 +${v}`,x,y,'#9fe0ff',18,0.9)}
 
 function float(t,x,y,c,size=22,life=0.9){fx.floats.push({t,x,y,c,size,life,max:life})}
@@ -1475,7 +1499,7 @@ const coldDmg=()=>(B.g.blizzard?BLIZZARD_DMG:COLD_DMG)*rushColdMul(scaleLap())*(
 const CURSE_RATE=0.5;   // 反転の呪いの間、攻撃が反転攻撃（紫の輪）になる確率
 const needDir=a=>a.cursed?a.dir:OPP[a.dir];   // 攻撃が来た方向へはじき返す（呪い中は逆）
 function enterBroken(extra=0){
-  B.frozenBreak=perk('gFreeze')>0;if(B.frozenBreak){extra+=G_FREEZE_SEC;sfx('iceCrash');float(`凍結！ 崩し時間 +${G_FREEZE_SEC}秒`,W/2,H*0.38,'#bff4ff',24,1.4)}
+  B.frozenBreak=!CO&&perk('gFreeze')>0;if(CO)B.bonus/=CO.n;if(B.frozenBreak){extra+=G_FREEZE_SEC;sfx('iceCrash');float(`凍結！ 崩し時間 +${G_FREEZE_SEC}秒`,W/2,H*0.38,'#bff4ff',24,1.4)}
   B.state='broken';B.brokenMax=B.E.breakTime+B.bonus+extra;B.brokenT=B.brokenMax;B.bonus=0;B.combo=0;
   float('体勢崩し！',W/2,H*0.32,'#ffd04a',46,1.4);B.shake=14;sfx('break');
   // ゴルム：岩鎧は形態変化後3回目の体勢崩しで砕ける
@@ -1487,13 +1511,13 @@ function enterBroken(extra=0){
 function afterResolve(){ // 1回の攻撃が終わったあとの共通処理
   const a=B.atk;
   if(a.fl){if(B.flurry.idx>=B.flurry.total){finishFlurry();return}B.state='recover';B.timer=0.05;return}
-  if(B.posture>=needNow()){enterBroken();return}
+  if(canBreak()){enterBroken();return}
   B.state='recover';B.timer=a.res?0.22:0.3;
 }
 function finishFlurry(){
   const f=B.flurry;B.flurry=null;if(TUT)tutEvent('flurry',f.ok===f.total);
   if(f.ok===f.total&&!f.dodged){B.posture+=PT;sfx('bonus');float(`${f.total}連撃 見切り！ 体勢+${PT}`,W/2,H*0.26,'#9fe0ff',24,1.3)}
-  if(B.posture>=needNow())enterBroken();else{B.state='recover';B.timer=0.3}
+  if(canBreak())enterBroken();else{B.state='recover';B.timer=0.3}
 }
 function tryParry(ang){
   const a=B.atk,c=PC();
@@ -1532,14 +1556,14 @@ const invuln=invVsAttack;
 function failLock(){if(B.atk&&B.atk.fl)return;B.noDodgeT=PARRY_FAIL_LOCK}   // 連撃中の失敗はすぐ回避できる
 // 回避カウンター（回避ビルドだけ）：回避に成功した直後の少しの間、崩していなくても敵をこすって攻撃できる
 function startCounter(){if(B.state==='broken'||B.over)return;B.counterT=COUNTER_TIME;sfx('parry')}
-const canRub=()=>!B.over&&(B.state==='broken'||B.counterT>0);
+const canRub=()=>!B.over&&!B.down&&(B.state==='broken'||B.counterT>0);
 // ===== 回避のスタミナ（v16）=====
 // 回避1回でスタミナを1使う。満タンは5（続けて回避できるのは5回まで）。0のあいだは回避できない
 // 最後に回避してから STAM_DELAY 秒は回復が止まる。そのあと STAM_REGEN 秒で丸が1つ満ちる。
 // 回復の途中で回避しても使うのは1つだけで、途中までたまった分は残る。装備では変わらない
 const STAM_MAX=5,STAM_REGEN=0.8,STAM_DELAY=0.6;
 function doDodge(dir='R'){if(PAUSED)return;
-  if(!B||B.over||B.dodgeCD>0)return;
+  if(!B||B.over||B.down||B.dodgeCD>0)return;
   if(B.noDodgeT>0){if(!B.lockMsg){B.lockMsg=0.3;sfx('fail');float('体勢が崩れて回避できない！',W/2,H*0.7,'#ff8f7a',20,0.7)}return}
   if(B.stam<1){if(!B.lockMsg){B.lockMsg=0.3;sfx('fail');float('スタミナ切れ！ 少し待とう',W/2,H*0.7,'#ffd27a',20,0.7)}return}
   B.stam--;B.stamWait=STAM_DELAY;   // 使うのはちょうど1つ。回復中の丸のたまり具合（stamP）はそのまま残し、少しのあいだ止めるだけ
@@ -1573,7 +1597,7 @@ function resolveHit(){
   const raw=B.E.dmg*mul*rand(0.9,1.1);const def=armStat().def;const dmg=Math.round(raw*100/(100+def)*cutMul());
   sfx('hurt',a.kind==='heavy');B.php-=dmg;B.hurt=0.4;B.shake=a.kind==='heavy'?20:14;B.posture=Math.max(0,B.posture-PT);
   float('-'+dmg,W/2,H*0.76,'#ff5a4a',a.kind==='heavy'?40:32,0.9);
-  if(B.php<=0){B.php=0;B.over=true;bgm(null);setTimeout(died,900)}
+  if(B.php<=0){B.php=0;fallen()}
 }
 
 // --- プレイヤーの攻撃（こすり） ---
@@ -1606,7 +1630,7 @@ const G_FREEZE_CH=1/12,G_FREEZE_PCT=0.07;                  // 氷撃：1/12で�
 const G_TRI_CH=1/12,G_TRI_PCT=0.10;                         // 三宝の一撃（トライアド）：1/12で落雷・氷撃・闇の光線のどれか、最大HPの10%（期待値はネクロシスより少し下）
 const cutMul=()=>1-Math.min(0.8,perk('dmgCut'));          // 被ダメージの倍率（岩王剣で0.5）
 // ボス武器の割合ダメージの基準になる体力。ボスラッシュでは1巡目の体力を基準にする（巡で増えた体力ぶんは割合で削れない）
-const pctHp=()=>B.maxHp/((1+RUSH_HP*(scaleLap()-1))*(RUN&&RUN.ura?URA_EXTRA:1));
+const pctHp=()=>B.maxHp/(CO?CO_HP[CO.n]:1)/((1+RUSH_HP*(scaleLap()-1))*(RUN&&RUN.ura?URA_EXTRA:1));
 function specialHit(frac,type){if(!B||B.over)return;const t=B.tf;
   const dmg=Math.max(1,Math.round(pctHp()*frac*(B.g.armor>0?0.2:1)));B.hp-=dmg;guardPhase();
   fx.special.push({type,x:t.x,y:t.y,life:type==='bolt'?0.4:0.6,max:type==='bolt'?0.4:0.6});
@@ -1627,8 +1651,8 @@ function drawSpecialFX(dt){if(!fx.special||!fx.special.length)return;
       ctx.fillStyle=g;ctx.fillRect(e.x-w,0,w*2,e.y+80);ctx.fillStyle='rgba(255,255,255,0.8)';ctx.fillRect(e.x-6*al,0,12*al,e.y+80)}
     ctx.restore()}
   fx.special=fx.special.filter(e=>e.life>0)}
-function breakPart(p){
-  p.broken=true;p.hp=0;const bonus=atkStat()*2;B.hp-=bonus;guardPhase();
+function breakPart(p,far){   // far：マルチで仲間が壊した（素材は自分ももらえる。追加ダメージは壊した人だけ）
+  p.broken=true;p.hp=0;const bonus=far?0:atkStat()*2;B.hp-=bonus;guardPhase();
   const t=B.tf,pt=toScreen(p.x*t.u,p.y*t.u);
   burst(pt.x,pt.y,'#ffe08a',40,520,true);B.shake=16;
   // ボスラッシュでは素材を落とさない（「獲得」も出さない）。裏ダンジョンは実際にもらえる数を出す
@@ -1638,6 +1662,7 @@ function breakPart(p){
   if(got.length)float(got.map(([k,q])=>`${MATS[k].n}×${q}`).join('  ')+' 獲得',pt.x,pt.y+10,'#bdf0a8',20,1.6);
 }
 function victory(){
+  if(CO&&!CO.win())return;   // マルチ：倒したかどうかはまとめ役が決める
   B.over=true;B.hp=0;B.dying=true;bgm(null);sfx('kill');const drops={},rares={};
   // ボスラッシュでは素材・レア・討伐の証は落とさない（報酬は1巡クリアのボスラッシュの証だけ）
   const rm=uraMul();   // 裏ダンジョン：裏kは素材の数（uraQty）・レア確率が (1+0.5k)倍
@@ -1662,7 +1687,8 @@ function addLoot(dst,src){for(const k in src)dst[k]=(dst[k]||0)+src[k]}
 function bankRun(){for(const k in RUN.loot)addMat(k,RUN.loot[k]);delete S.inRun;save()}
 function showBox(html){$('#resultBox').innerHTML=html;$('#result').classList.remove('hidden')}
 function floorCleared(rares){
-  addLoot(RUN.loot,B.loot);RUN.php=B.php;
+  addLoot(RUN.loot,B.loot);RUN.php=B.down?Math.max(1,Math.round(RUN.pmax*(CO_REVIVE-FLOOR_HEAL))):B.php;
+  if(CO)setTimeout(()=>{if(CO)CO.box()},0);
   if(RUN.rush){rushCleared();return}
   const rk=Object.keys(rares);
   const rareHtml=rk.length?`<div class="rarebanner">✦ レアドロップ ✦</div><div class="row">${rk.map(k=>chip(k,`${MATS[k].n}（${RARE_NAME[MATS[k].rare]}）`)).join('')}</div>`:'';
@@ -1743,7 +1769,7 @@ let PAUSED=false;
 const canPause=()=>B&&!B.over&&$('#result').classList.contains('hidden');
 function pauseGame(){if(PAUSED||!canPause())return;PAUSED=true;ptr=null;sfx('click');pauseMenu()}
 function pauseMenu(){
-  $('#pauseBox').innerHTML=`<h2>ポーズ中</h2><p>${TUT?'チュートリアル':`${runName()}　${runFloorText()}`}</p>
+  $('#pauseBox').innerHTML=`<h2>${CO?'メニュー':'ポーズ中'}</h2>${CO?'<p style="color:#ffb0a0">マルチでは戦闘は止まりません</p>':''}<p>${TUT?'チュートリアル':`${runName()}　${runFloorText()}`}</p>
     <div class="audio"><button class="sbtn" id="pzSfx"></button><button class="sbtn" id="pzBgm"></button></div>
     <div class="pbtns"><button class="btn" id="pzResume">戦闘に戻る</button><button class="btn sub2" id="pzQuit">${TUT?'チュートリアルをやめる':'あきらめて帰る（敗北扱い）'}</button></div>`;
   $('#pauseOv').classList.remove('hidden');
@@ -1755,12 +1781,14 @@ function pauseMenu(){
     $('#pzNo').onclick=()=>{sfx('click');pauseMenu()};
     $('#pzYes').onclick=giveUp}}
 function resumeGame(){if(!PAUSED||(TUT&&TUT.intro))return;PAUSED=false;ptr=null;$('#pauseOv').classList.add('hidden');last=performance.now();sfx('click')}
-function giveUp(){PAUSED=false;$('#pauseOv').classList.add('hidden');if(!B||B.over)return;B.over=true;bgm(null);died()}
+function giveUp(){PAUSED=false;$('#pauseOv').classList.add('hidden');if(!B||B.over)return;if(CO)CO.quit();B.over=true;bgm(null);died()}
 $('#pause').onclick=e=>{e.stopPropagation();PAUSED?resumeGame():pauseGame()};
 addEventListener('keydown',e=>{if(!B)return;const k=e.key.toLowerCase();if(k==='escape'||k==='p'){e.preventDefault();PAUSED?resumeGame():pauseGame()}});
 // ブラウザを裏に回したら自動でポーズ
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!CO)pauseGame()});
 
+// 体力が0になったとき。マルチでは、仲間が残っていればその階が終わるまで見守る（次の階で復活）
+function fallen(){if(CO){CO.down();return}B.over=true;bgm(null);setTimeout(died,900)}
 function died(){
   // チュートリアルでは倒れない：体力を戻して続ける
   if(TUT){if(!B)return;B.over=false;B.php=B.pmax;B.atk=null;B.flurry=null;B.state='idle';B.timer=1.2;bgm(RUN.D.id);float('チュートリアルなので体力が戻った！',W/2,H*0.3,'#9fffc0',22,1.6);return}
@@ -1805,7 +1833,7 @@ cv.addEventListener('pointerup',e=>{if(!ptr)return;const p=ptr;ptr=null;if(!B)re
 cv.addEventListener('pointercancel',()=>ptr=null);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 function gesture(dx,dy){
-  if(!B||B.over||B.state==='orbs')return;const ang=Math.atan2(dy,dx)*180/Math.PI;
+  if(!B||B.over||B.down||B.state==='orbs')return;const ang=Math.atan2(dy,dx)*180/Math.PI;
   if(B.state==='windup'&&!B.atk.res&&!B.atk.fail){tryParry(ang);return}
   if(hitTest(ptr?ptr.sx:W/2,ptr?ptr.sy:H/2)){const c=PC();burst(c.x,c.y-120,'#ccc',8,160);float('ガキン！ 弾かれた',W/2,H*0.3,'#cfc4b4',18,0.8);float('まず体勢を崩せ！',W/2,H*0.25,'#ffb070',18,1)}
 }
@@ -3045,9 +3073,9 @@ function drawHUD(){
   if(B.state==='broken'){bar(bx,T+44,bw,10,B.brokenT/B.brokenMax,'#ffcc3a');hudText('体勢崩し中！ 部位を押したまま こすって攻撃',W/2,T+76,"400 16px 'Reggae One','M PLUS 1p'",'#ffd04a')}
   else{const n=needNow(),pw2=Math.min(bw*0.72,320),px=W/2-pw2/2,py=T+46;
     bar(px,py,pw2,11,Math.min(1,B.posture/n),'#9fe0ff');
-    ctx.strokeStyle='rgba(0,0,0,0.55)';ctx.lineWidth=1;for(let v=PT;v<n;v+=PT){const x=px+pw2*v/n;ctx.beginPath();ctx.moveTo(x,py);ctx.lineTo(x,py+11);ctx.stroke()}
-    hudText('体勢',px-8,py+11,"700 13px 'M PLUS 1p'",'#e0cba8','right');hudText(`${B.posture}/${n}`,px+pw2+8,py+11,"700 13px 'M PLUS 1p'",'#e8f6ff','left');
-    if(needLv()<E.need[1]){const left=E.needEvery-(B.t%E.needEvery);hudText(`${Math.ceil(left)}秒後に必要ポイント+${PT}（最大${PT*E.need[1]}）`,W/2,py+30,"700 12px 'M PLUS 1p'",'#c8b490')}
+    ctx.strokeStyle='rgba(0,0,0,0.55)';ctx.lineWidth=1;for(let v=PT*(CO?CO.n:1);v<n;v+=PT*(CO?CO.n:1)){const x=px+pw2*v/n;ctx.beginPath();ctx.moveTo(x,py);ctx.lineTo(x,py+11);ctx.stroke()}
+    hudText('体勢',px-8,py+11,"700 13px 'M PLUS 1p'",'#e0cba8','right');hudText(`${Math.round(B.posture)}/${n}`,px+pw2+8,py+11,"700 13px 'M PLUS 1p'",'#e8f6ff','left');
+    if(needLv()<E.need[1]){const left=E.needEvery-(B.t%E.needEvery);hudText(`${Math.ceil(left)}秒後に必要ポイント+${PT*(CO?CO.n:1)}（最大${PT*E.need[1]*(CO?CO.n:1)}）`,W/2,py+30,"700 12px 'M PLUS 1p'",'#c8b490')}
     if(B.bonus>0)hudText(`崩し時間 +${B.bonus.toFixed(1)}秒`,W/2,py+47,"700 13px 'M PLUS 1p'",'#fff27a')}
   // 自分の体力（左下）
   const pw=Math.min(W*0.42,260),hy=H-40,hp=`HP ${Math.ceil(B.php)} / ${B.pmax}`;
@@ -3111,7 +3139,7 @@ function guardPhase(){ // 形態変化・岩鎧の境目を一撃で飛び越え
 function cancelBreak(msg){
   B.frozenBreak=false;
   if(B.state==='broken')float(msg||'崩しが解除された！',W/2,H*0.34,'#ff9a6a',24,1.6);
-  B.posture=0;B.bonus=0;B.flurry=null;B.combo=0;B.state='idle';B.timer=1.4;B.roar=1.2;ptr&&(ptr.acc=0);
+  if(CO)CO.zero();B.posture=0;B.bonus=0;B.flurry=null;B.combo=0;B.state='idle';B.timer=1.4;B.roar=1.2;ptr&&(ptr.acc=0);
 }
 // ===== 妖蛾ルミナス：鱗粉の玉 =====
 const ORB_CD=[7,9],ORB_FIRST=3;   // 鱗粉の玉が出る間隔（秒）／戦闘開始から最初の玉まで
@@ -3132,7 +3160,7 @@ function updateOrbs(dt){let left=0;
   if(left===0){B.g.orbCD=rand(ORB_CD[0],ORB_CD[1]);
     if(B.orbPop===ORB_N){B.posture+=PT;sfx('bonus');float(`全部撃ち落とした！ 体勢+${PT}`,W/2,H*0.26,'#e8ff90',26,1.4)}
     else float(`${B.orbPop}/${ORB_N}個 撃ち落とした`,W/2,H*0.26,'#cdb89a',20,1.2);
-    if(B.posture>=needNow())enterBroken();else{B.state='recover';B.timer=0.6}}}
+    if(canBreak())enterBroken();else{B.state='recover';B.timer=0.6}}}
 function drawOrbs(){if(!B.orbs||!B.orbs.length)return;
   for(const o of B.orbs){if(o.done||o.t<0)continue;const k=o.t/ORB_LIFE,pl=1+0.12*Math.sin(B.t*18),r=ORB_R*Math.min(1,o.t/0.12)*pl;
     ctx.save();ctx.globalCompositeOperation='lighter';const g=ctx.createRadialGradient(o.x,o.y,0,o.x,o.y,r*1.8);
@@ -3160,7 +3188,7 @@ function updateHazards(dt){const hz=hazard();
       if(ic.type==='bolt'||ic.type==='dark')fx.flash={c:hz.c,life:0.2,max:0.2};
       if(ok){float(`${hz.name}を回避！`,W/2,H*0.62,'#bff4ff',26,0.9);if(TUT)tutEvent('hzdodge');const dg=dodgeGain();if(dg>0){addPosture(dg,W/2,H*0.62+30,'見切り');startCounter()}}
       else{const dmg=Math.round(B.E.dmg*(hz.dmg||HZ_DMG)*rand(0.9,1.1)*100/(100+armStat().def)*cutMul());sfx('hurt',true);B.php-=dmg;B.hurt=0.5;B.shake=20;B.posture=Math.max(0,B.posture-PT);
-        float(`${hz.name}が直撃！ -${dmg}`,W/2,H*0.74,'#ff5a4a',34,1.0);if(B.php<=0){B.php=0;B.over=true;bgm(null);setTimeout(died,900)}}}}
+        float(`${hz.name}が直撃！ -${dmg}`,W/2,H*0.74,'#ff5a4a',34,1.0);if(B.php<=0){B.php=0;fallen()}}}}
   B.hz=B.hz.filter(ic=>!ic.landed||ic.life<0.4)}
 function drawHazards(){if(!B.hz||!B.hz.length)return;const hz=hazard();if(!hz)return;const pp=PP(),gy=pp.y-20,top=150;
   for(const ic of B.hz){if(ic.t<0)continue;const T=ic.type;
@@ -3208,10 +3236,10 @@ function drawCold(){if(!B||B.E.gimmick!=='cold'||B.dying)return;const k=(B.g.bli
     for(let i=0;i<70;i++){const x=W-((i*97.3+B.t*700*(1+(i%3)*0.3))%(W+200))+100,y=(i*53.7+B.t*90)%H;ctx.moveTo(x,y);ctx.lineTo(x+26,y-6)}ctx.stroke()}}
 function gimmicks(dt){
   const E=B.E,g=B.g;
-  if(E.gimmick==='orbs'){if(B.state==='orbs')updateOrbs(dt);else if(B.state!=='broken'){g.orbCD-=dt;if(g.orbCD<=0&&B.state==='idle'&&!B.flurry){spawnOrbs();return}}}
+  if(E.gimmick==='orbs'){if(B.state==='orbs')updateOrbs(dt);else if(B.state!=='broken'){g.orbCD-=dt;if(!B.down&&g.orbCD<=0&&B.state==='idle'&&!B.flurry){spawnOrbs();return}}}
   const hz=hazard();
   if(hz){updateHazards(dt);if(B.over)return;
-    if(B.state!=='broken'&&B.state!=='orbs'&&!B.hz.length){g.hzCD-=dt;
+    if(!B.down&&B.state!=='broken'&&B.state!=='orbs'&&!B.hz.length){g.hzCD-=dt;
       if(g.hzCD<=0){spawnHazard(0);
         // 2連続：ダンジョンごとの確率。氷霊獣グラシエルはHP50%以下で50%
         // 3連続：ボス戦だけ、たまに（tri）
@@ -3222,10 +3250,10 @@ function gimmicks(dt){
   if(E.gimmick==='cold'&&!g.blizzard&&B.hp<=B.maxHp*0.5){g.blizzard=true;sfx('blizzard');fx.flash={c:'#e8f8ff',life:0.5,max:0.5};B.shake=14;
     float('吹雪！ さらに凍える',W/2,H*0.28,'#e8f8ff',30,1.8);float(`${COLD_EVERY}秒ごとに HP -${BLIZZARD_DMG}`,W/2,H*0.28+30,'#bff4ff',18,1.8)}
   // 寒さのダメージ（COLD_EVERY 秒ごと。ボス撃破後・自分が倒れたあとは減らない）
-  if(E.gimmick==='cold'&&!B.over){g.coldFlash=Math.max(0,(g.coldFlash||0)-dt*2);g.coldT=(g.coldT||0)+dt;
+  if(E.gimmick==='cold'&&!B.over&&!B.down){g.coldFlash=Math.max(0,(g.coldFlash||0)-dt*2);g.coldT=(g.coldT||0)+dt;
     if(g.coldT>=COLD_EVERY){g.coldT-=COLD_EVERY;const d=coldDmg()*cutMul();B.php-=d;g.coldFlash=0.6;sfx('chill');
       float(`❄ -${Math.round(d*10)/10}`,W/2+rand(-30,30),H*0.78,'#bff4ff',g.blizzard?24:18,0.8);
-      if(B.php<=0){B.php=0;B.over=true;bgm(null);setTimeout(died,900);return}}}
+      if(B.php<=0){B.php=0;fallen();return}}}
   if(E.gimmick==='armor'&&!g.armorDone&&(B.hp<=B.maxHp*0.6||g.trig)){g.armorDone=true;g.armor=g.armorMax;
     sfx('armor');float('岩鎧をまとった！',W/2,H*0.28,'#d8c8b0',30,1.8);float('体勢崩し3回目で砕ける',W/2,H*0.28+30,'#d8c8b0',18,1.8);B.shake=16;burst(B.tf.x,B.tf.y,'#9a8a78',40,500);cancelBreak()}
   if(E.gimmick==='storm'){
@@ -3278,8 +3306,8 @@ function update(dt){
   drawStam();
   if(B.over)return;
   { // 瀕死の鼓動（体力35%未満で、減るほど速く）
-    const r=B.php/B.pmax;if(r<0.35&&r>0){B.hb=(B.hb||0)-dt;if(B.hb<=0){sfx('heart');B.hb=60/(70+(0.35-r)*240)}}}
-  const n=needNow();if(!TUT&&n>B.lastNeed){B.lastNeed=n;sfx('warn');float(`敵が警戒を強めた！ 必要ポイント +${PT}`,W/2,H*0.2,'#ff9a6a',20,1.6)}
+    const r=B.down?1:B.php/B.pmax;if(r<0.35&&r>0){B.hb=(B.hb||0)-dt;if(B.hb<=0){sfx('heart');B.hb=60/(70+(0.35-r)*240)}}}
+  const n=needNow();if(!TUT&&n>B.lastNeed){B.lastNeed=n;sfx('warn');float(`敵が警戒を強めた！ 必要ポイント +${PT*(CO?CO.n:1)}`,W/2,H*0.2,'#ff9a6a',20,1.6)}
   gimmicks(dt);if(B.over)return;
   if(B.epoison.length){ // ボス武器の毒：敵に1秒ごとダメージ
     for(const p of B.epoison){p.next-=dt;if(p.next<=0&&p.ticks>0){p.next+=1;p.ticks--;const d=Math.max(1,Math.round(pctHp()*G_POISON_PCT*(B.g.armor>0?0.2:1)));B.hp-=d;guardPhase();
@@ -3288,9 +3316,9 @@ function update(dt){
   if(B.poison.length){ // 毒の継続ダメージ（防御では減らない）
     let d=0;for(const p of B.poison){const k=Math.min(dt,p.left);d+=p.dps*k*cutMul();p.left-=dt}B.poison=B.poison.filter(p=>p.left>0);
     B.php-=d;B.poisonAcc+=d;if(B.poisonAcc>=4){float('-'+Math.round(B.poisonAcc),W/2+rand(-30,30),H*0.78,'#b0ff40',18,0.7);B.poisonAcc=0}
-    if(B.php<=0){B.php=0;B.over=true;bgm(null);setTimeout(died,900);return}}
+    if(B.php<=0){B.php=0;fallen();return}}
   if(TUT&&tutCur()&&tutCur().id==='hz'&&!B.hz.length&&B.g.hzCD>1.6&&!TUT.wait)B.g.hzCD=1.6;   // チュートリアルの落石は間をあけずに降らす
-  if(B.state==='idle'){B.timer-=dt;if(B.timer<=0){if(TUT&&(tutCur().noAtk||TUT.wait))B.timer=0.5;else beginAttack()}}
+  if(B.state==='idle'){B.timer-=dt;if(B.timer<=0){if(TUT&&(tutCur().noAtk||TUT.wait))B.timer=0.5;else if(B.down)B.timer=0.5;else beginAttack()}}
   else if(B.state==='windup'){
     if(a.holdLeft>0&&a.t>=a.holdAt)a.holdLeft-=dt;else a.t+=dt;
     if(a.warpAt&&!a.warped&&a.t>=a.warpAt){const p0=attackPoint(a);a.warped=true;a.dir=OPP[a.dir];const p1=attackPoint(a),t=B.tf; // 雷光転移：向きが反対へ
@@ -3305,13 +3333,14 @@ function update(dt){
     if(!a.lunged&&a.t>=a.w){a.lunged=true;if(!a.res)impact()}
     if(!a.res&&a.t>=a.w+LATE){resolveHit();if(!B.over)afterResolve()}}
   else if(B.state==='recover'){B.timer-=dt;if(B.timer<=0)nextAttack()}
-  else if(B.state==='broken'){B.brokenT-=dt;if(B.brokenT<=0){if(TUT)setTimeout(()=>tutEvent('breakEnd'),0);B.frozenBreak=false;B.posture=0;B.state='idle';B.timer=1.0;B.combo=0;float('体勢を立て直した',W/2,H*0.25,'#cdb89a',20,1)}}
+  else if(B.state==='broken'){B.brokenT-=dt;if(B.brokenT<=0){if(TUT)setTimeout(()=>tutEvent('breakEnd'),0);B.frozenBreak=false;if(CO)CO.zero();B.posture=0;B.state='idle';B.timer=1.0;B.combo=0;float('体勢を立て直した',W/2,H*0.25,'#cdb89a',20,1)}}
 }
 
 let last=performance.now();
 function loop(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
-  if(B){if(!PAUSED)update(dt);
+  if(CO)CO.tick(dt);
+  if(B){if(!PAUSED||CO)update(dt);
     ctx.save();if(B.shake>0)ctx.translate((Math.random()-0.5)*B.shake,(Math.random()-0.5)*B.shake);
     if(B.walk>0){drawWalk();ctx.restore();if(B.warn>0)drawWarning();requestAnimationFrame(loop);return}
     drawBG();drawEnemy();drawBreath();drawTelegraph();drawPlayer();if(B.flRow&&B.atk&&B.atk.fl)drawFlurryRow(W/2,B.flRow.y,B.flRow.col);drawHazards();drawFX(dt);drawSpecialFX(dt);ctx.restore();drawOrbs();drawCold();drawLowHP();drawHUD();if(!TUT)drawGimmickHUD();drawTut();if(B.warn>0)drawWarning();
@@ -3855,12 +3884,122 @@ function ui(){const u=$('ui'),f=root.activeElement&&root.activeElement.id==='nm'
    u.append(row('titan',`${MATS.titan.n} ×${w.n}`));if(w.co)u.append(row('titancore',`${MATS.titancore.n} ×1`));if(w.tt){const q=el('p',{textContent:`称号「${w.tt}」を手に入れた！`});q.style.cssText='background:#04090ccc;border-radius:8px;padding:4px 10px;color:#ffd84a';u.append(q)}}
   if(RM&&RM.host)u.append(el('button',{className:'go',textContent:'もう一度戦う',onclick:()=>{if(solo)RM=null;depart()}}));else u.append(el('p',{textContent:'部屋主が「もう一度戦う」を押すと、次の戦いが始まります'}));u.append(el('button',{textContent:'部屋の一覧へもどる',onclick:()=>leave()}))}
  else u.hidden=true}
-function rooms(){const d=el('div',{id:'rms'});d.style.cssText='display:grid;gap:8px';const l=NET.room?NET.room.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.open):[];
+function rooms(){const d=el('div',{id:'rms'});d.style.cssText='display:grid;gap:8px';const l=NET.room?NET.room.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.open&&!p.presence.dg):[];
  if(!NET.room)d.append(el('p',{textContent:NET.st}));else if(!l.length)d.append(el('p',{textContent:NET.st||'いまひらいている部屋はありません'}));
  for(const p of l){const id=String(p.presence.open).replace(/[^a-z0-9]/g,'').slice(0,12),c=+p.presence.c||1;d.append(el('button',{className:'rm',disabled:c>=MAXP,onclick:()=>joinRoom(id,p.peer)},el('span',{textContent:clean(p.presence.n)+'の部屋'}),el('span',{textContent:`${c} / ${MAXP}人　${c>=MAXP?'満員':'入る'}`})))}return d}
 function close(){if(NET.room&&NET.room.leave&&!(window.claude&&window.claude.use)){try{NET.room.leave()}catch(e){}NET.room=null}on=false;host.classList.add('hidden');bgm('hub');renderHub()}
 const open=()=>{au();msg='';NET.st=NET.room?'':'つないでいます……';SC='lobby';size();host.classList.remove('hidden');ui();initNet();last=performance.now();if(!on){on=true;requestAnimationFrame(loop)}};
-return{open,_t:{tick,get G(){return G},get RM(){return RM},cur,swipe,rub,core,DIR,root}};
+return{open,net:{NET,loadPeerJS,pjRoom,meOf,waitMe,clean,okT,get name(){return myName},set name(v){myName=v||'ハンター';try{localStorage.setItem('parryRaid_name',myName)}catch(e){}}},_t:{tick,get G(){return G},get RM(){return RM},cur,swipe,rub,core,DIR,root}};
+})();
+// ===================== マルチ（通信でダンジョンを攻略。最大4人） =====================
+// しくみ：敵の動きとパリィ・回避の判定は、それぞれの端末で別々に進む（通信の遅れで判定がずれない）。
+//   敵の体力・部位・体勢ゲージ・崩し・階の進みは全員で1つ。部屋をひらいた人の端末がまとめ役で、0.2秒ごとに st を配る。
+//   ほかの人は、自分が与えた分（ダメージ・体勢・部位）だけを番号つきで送り、まだ数えられていない分を引いて表示する。
+//   素材・レア・証は、1人ずつ自分の端末で抽選する（ソロと同じ量・同じ確率）
+const Coop=(()=>{
+const N=Raid.net,el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e},num=(v,a,b)=>Math.max(a,Math.min(b,+v||0));
+let lobby=null,key='',SC='',msg='',RM=null,opened=0;
+const shown=()=>!$('#coop').classList.contains('hidden');
+const inClaude=()=>!!(window.claude&&window.claude.use);
+const pres=()=>{if(lobby)lobby.presence({n:N.name,dg:key||'-',open:RM&&RM.host&&SC==='wait'?RM.id:'',c:RM?RM.l.length:0}).catch(()=>{})};
+async function net(){if(lobby)return pres();const o=++opened;try{lobby=inClaude()?(N.NET.room||(N.NET.room=await window.claude.use('room'))):(await N.loadPeerJS(),await N.pjRoom('lobbyd'))}catch(e){lobby=null}
+  if(o!==opened){return}if(!lobby)msg='オンラインにつながりませんでした。ソロでは遊べます。';else{msg='';if(!lobby.coopWired){try{lobby.coopWired=true}catch(e){}lobby.onPeers(()=>{if(shown()&&SC==='lobby')ui()})}pres()}ui()}
+function open(k){if(!keyOpen(k))return;key=k;SC='lobby';msg=lobby?'':'つないでいます……';$('#coop').classList.remove('hidden');ui();net()}
+function close(){$('#coop').classList.add('hidden');SC='';key='';if(lobby){if(inClaude())lobby.presence({open:'',dg:''}).catch(()=>{});else{opened++;try{lobby.leave()}catch(e){}lobby=null}}}
+function dropRoom(m){if(RM&&RM.nr)try{RM.nr.leave()}catch(e){}RM=null;SC='lobby';msg=m||'';pres();ui()}
+const me=()=>({n:N.name,t:myTitle()});
+async function make(){SC='busy';ui();const id=Math.random().toString(36).slice(2,8);try{const nr=await lobby.join('d-'+id);await N.waitMe(nr);RM={id,host:true,nr,key,me:N.meOf(nr),l:[]};RM.hid=RM.me;RM.l=[{id:RM.me,...me()}];wire(nr);SC='wait';pres()}catch(e){RM=null;SC='lobby';msg='部屋を作れませんでした。もう一度ためしてください。'}ui()}
+async function join(id,hid){SC='busy';ui();try{const nr=await lobby.join('d-'+id);await N.waitMe(nr);const rm=RM={id,host:false,nr,hid,key,me:N.meOf(nr),l:[]};wire(nr);SC='wait';
+  let n=0;const hi=()=>{if(RM!==rm||rm.l.length||SC!=='wait')return;if(++n>12)return dropRoom('部屋に入れませんでした。');nr.emit('hi',me()).catch(()=>{});setTimeout(hi,900)};hi()}catch(e){RM=null;SC='lobby';msg='部屋に入れませんでした。'}ui()}
+const send=(t,d)=>{if(RM&&RM.nr)RM.nr.emit(t,d).catch(()=>{})};
+function wire(nr){const h=f=>m=>{if(m.isMe||!RM||RM.nr!==nr)return;f(m.data||{},m.peer)},fromHost=f=>h((d,p)=>{if(p===RM.hid&&!RM.host)f(d)});
+  nr.on('hi',h((d,p)=>{if(!RM.host||SC!=='wait')return;if(RM.l.length<CO_MAX&&!RM.l.some(q=>q.id===p)){RM.l.push({id:p,n:N.clean(d.n),t:N.okT(d.t)});sfx('bonus');pres()}send('mem',{l:RM.l,k:RM.key});ui()}));
+  nr.on('mem',fromHost(d=>{if(!Array.isArray(d.l)||CO)return;RM.l=d.l.slice(0,CO_MAX).map(q=>({id:String(q.id),n:N.clean(q.n),t:N.okT(q.t)}));if(!RM.l.some(q=>q.id===RM.me))return dropRoom('部屋がいっぱいでした。');if(d.go)begin();else ui()}));
+  nr.on('st',fromHost(d=>{if(CO)CO.recv(d)}));nr.on('dmg',h((d,p)=>{if(CO&&CO.host)CO.add(d,p)}));
+  nr.on('hb',h((d,p)=>{if(CO&&CO.host)CO.beat(d,p)}));
+  nr.onPeers(ch=>{if(!RM||RM.nr!==nr)return;for(const q of ch.left||[]){if(CO){CO.gone(q.peer);continue}
+    if(!RM.host&&q.peer===RM.hid)return dropRoom('部屋を作った人が抜けました。');if(RM.host&&RM.l.some(z=>z.id===q.peer)){RM.l=RM.l.filter(z=>z.id!==q.peer);send('mem',{l:RM.l,k:RM.key});pres();ui()}}})}
+function depart(){if(!RM||!RM.host||RM.l.length<2)return;send('mem',{l:RM.l,k:RM.key,go:1});begin()}
+function begin(){SC='run';$('#coop').classList.add('hidden');CO=session();pres();startKey(RM.key)}
+
+// ---- 攻略中 ----
+function session(){
+  const c={host:RM.host,me:RM.me,n:RM.l.length,ps:RM.l.map(q=>({...q,h:100,dn:false})),f:0,seen:0};
+  let T=0,tS=0,lh=0,lp=0,lq={},un={d:0,p:0,b:0,q:{},x:[]},out=[],seq=0,ack={},last={},pend='',boxed=false,wonF=0,lastB=0,act=0;
+  const mine=()=>c.ps.find(q=>q.id===c.me)||{},blank=()=>({d:0,p:0,b:0,q:{},x:[]});
+  const mark=()=>{lh=B.hp;lp=B.posture;lastB=B.bonus;for(const p of B.parts)lq[p.id]=p.hp};
+  // 前に数えたときからの変化（＝自分が与えた分）を集める。まとめ役は、自分の画面の数字がそのまま全体の数字
+  const collect=()=>{if(!B)return;if(!c.host){const d=lh-B.hp;if(d>0)un.d+=d;if(B.state!=='broken')un.p+=B.posture-lp;if(B.bonus>lastB)un.b+=B.bonus-lastB;
+      for(const p of B.parts){if(p.body)continue;const v=(lq[p.id]||0)-p.hp;if(v>0)un.q[p.id]=(un.q[p.id]||0)+v}}mark()};
+  const rescale=n=>{n=num(n,1,CO_MAX);if(n===c.n)return;const k=CO_HP[n]/CO_HP[c.n];c.n=n;if(B&&!B.over){B.maxHp*=k;B.hp*=k;for(const p of B.parts){p.maxHp*=k;p.hp*=k}B.posture*=0.5;B.lastNeed=needNow();mark()}};
+  const snap=()=>({f:c.f,n:c.n,hp:B?Math.round(B.hp*10)/10:0,mx:B?B.maxHp:1,po:B?Math.round(B.posture):0,t:B?+B.t.toFixed(1):0,s:B&&B.state==='broken'?+B.brokenT.toFixed(2):0,br:B?B.parts.filter(p=>p.broken).map(p=>p.id):[],
+    q:B?Object.fromEntries(B.parts.filter(p=>!p.body&&!p.broken).map(p=>[p.id,Math.round(p.hp*10)/10])):{},w:wonF===c.f?1:0,a:act,ak:ack,ps:c.ps.map(q=>({id:q.id,h:Math.round(q.h),dn:q.dn?1:0}))});
+  const push=()=>{tS=.2;if(c.host)send('st',snap());else{const x={f:c.f,m:++seq,...un};out.push(x);un=blank();send('dmg',x);send('hb',{f:c.f,h:B?Math.round(100*B.php/B.pmax):0,dn:B&&B.down?1:0})}};
+  const goBroken=t=>{if(!B||B.over||B.walk>0||B.warn>0||B.state==='broken')return;B.flurry=null;B.atk=null;B.orbs=[];enterBroken();if(t)B.brokenT=B.brokenMax=t;lp=B.posture;lastB=B.bonus};
+  const party=()=>{$('#party').innerHTML='';for(const q of c.ps){if(q.id===c.me)continue;const d=el('div',{className:q.dn?'dn':'',textContent:q.dn?q.n+' 倒れた':q.n}),i=el('i');i.style.setProperty('--h',q.dn?0:q.h);d.append(i);$('#party').append(d)}};
+  // ソロに切りかえる（まとめ役や仲間がいなくなったとき）。敵の体力は1人ぶんに戻す
+  let fin=false;   // 帰還・踏破したあと（この先は仲間が抜けても何もしない）
+  const solo=m=>{if(fin)return end();collect();const dn=B&&B.down;rescale(1);end();toast(m||'仲間がいなくなったので、ここからはソロです');
+    if(B&&dn){B.down=false;B.php=Math.max(1,Math.round(B.pmax*.3))}   // 見守っていた人は体力3割で続ける
+    for(const i of['goNext','goHome']){const b=$('#'+i);if(b){b.hidden=false}}const w=$('#coWait');if(w)w.remove()};
+  function end(){if(CO===c)CO=null;$('#party').innerHTML='';if(RM&&RM.nr)try{RM.nr.leave()}catch(e){}RM=null;SC='';if(lobby&&!inClaude()){try{lobby.leave()}catch(e){}lobby=null}else pres();key=''}
+  const run=a=>{if(a==='h')fin=true;const b=$('#'+(a==='n'?'goNext':'goHome'));if(b&&b._go)b._go()};
+  const checkWipe=()=>{if(c.host&&B&&!B.over&&c.ps.every(q=>q.dn)){act='wipe';push();wipe()}};
+  const wipe=()=>{setTimeout(()=>{end()},300);const b=B;CO=null;$('#party').innerHTML='';if(b&&!b.over){b.over=true;bgm(null);setTimeout(died,900)}};
+  Object.assign(c,{
+    // 階のはじまり（startFloor から）
+    floor(){c.f++;boxed=false;un=blank();out=[];ack={};act=0;for(const q of c.ps){q.dn=false;q.h=100}B.down=false;mark();party();tS=0},
+    down(){if(!B||B.down||B.over)return;B.down=true;B.php=0;B.poison=[];B.hz=[];B.orbs=[];B.counterT=0;if(B.state!=='broken'){B.state='idle';B.timer=1;B.atk=null;B.flurry=null}mine().dn=true;mine().h=0;sfx('death');float('倒れた… 次の階で復活',W/2,H*.5,'#ff8f7a',28,2.4);push();party();checkWipe()},
+    win(){if(wonF===c.f){return true}if(!c.host){collect();B.hp=Math.max(1,B.hp);lh=B.hp;return false}wonF=c.f;setTimeout(push,0);return true},
+    zero(){if(!c.host){un.p=0;for(const o of out)o.p=0}lp=0},
+    quit(){end()},
+    gone(id){if(id===c.me)return;const q=c.ps.find(z=>z.id===id);if(!q)return;if(!c.host&&id===RM.hid)return solo('部屋を作った人が抜けたので、ここからはソロです');
+      if(!c.host)return;c.ps=c.ps.filter(z=>z.id!==id);if(!fin)toast(q.n+'が抜けた');if(c.ps.length<2)return solo();rescale(c.ps.length);party();push();checkWipe()},
+    beat(d,p){last[p]=T;const q=c.ps.find(z=>z.id===p);if(!q||d.f!==c.f)return;const dn=!!d.dn;if(dn&&!q.dn)float(q.n+'が倒れた…',W/2,H*.44,'#ff8f7a',24,2);q.h=num(d.h,0,100);q.dn=dn;party();checkWipe()},
+    // まとめ役：仲間が与えた分を足す
+    add(d,p){last[p]=T;if(!c.ps.some(z=>z.id===p)||d.f!==c.f||!B||(ack[p]||0)>=d.m)return;ack[p]=+d.m||0;if(B.over)return;
+      B.hp-=num(d.d,0,1e6);guardPhase();if(B.state!=='broken'){B.posture=Math.max(0,B.posture+num(d.p,-500,500))}B.bonus+=num(d.b,0,5);
+      for(const z of B.parts){if(z.body||z.broken)continue;const v=num((d.q||{})[z.id],0,1e6);if(v)z.hp-=v;if(z.hp<=0||(Array.isArray(d.x)&&d.x.includes(z.id)))breakPart(z,true)}},
+    // 仲間：まとめ役の数字に合わせる
+    recv(d){c.seen=T;if(!Array.isArray(d.ps))return;if(!d.ps.some(q=>q.id===c.me))return solo('つながりが切れたので、ここからはソロです');
+      if(d.f>c.f){if(d.f===c.f+1&&B&&wonF===c.f){pend='n';c.nx=d.n;if(boxed)go()}else if(d.f===c.f+1&&B){wonF=c.f;victory()}return}
+      if(d.f<c.f||!B)return;
+      let ch=false;c.ps=c.ps.filter(q=>{const z=d.ps.find(v=>v.id===q.id);if(!z){ch=true;return false}if(q.id!==c.me){const dn=!!z.dn;if(dn&&!q.dn)float(q.n+'が倒れた…',W/2,H*.44,'#ff8f7a',24,2);if(q.h!==z.h||q.dn!==dn)ch=true;q.h=num(z.h,0,100);q.dn=dn}return true});if(ch)party();
+      if(d.a==='wipe')return wipe();if(d.a==='h'){pend='h';if(boxed)go();return}
+      if(B.over)return;collect();if(d.n!==c.n)rescale(d.n);
+      const a=num((d.ak||{})[c.me],0,1e9);out=out.filter(o=>o.m>a);let od=un.d,op=un.p;const oq={...un.q};for(const o of out){od+=o.d;op+=o.p;for(const k in o.q)oq[k]=(oq[k]||0)+o.q[k]}
+      B.maxHp=num(d.mx,1,1e9);B.hp=Math.max(1,num(d.hp,0,1e9)-od);if(Math.abs(B.t-d.t)>1.5&&!(B.walk>0||B.warn>0))B.t=num(d.t,0,1e5);
+      if(B.state!=='broken'&&!d.s)B.posture=Math.max(0,num(d.po,0,1e5)+op);
+      for(const p of B.parts){if(p.body||p.broken)continue;if((d.br||[]).includes(p.id))breakPart(p,true);else if(d.q&&d.q[p.id]!==undefined)p.hp=Math.max(1,num(d.q[p.id],0,1e9)-(oq[p.id]||0))}
+      if(d.s>.35&&B.state!=='broken')goBroken(num(d.s,0,20));mark();
+      if(d.w&&wonF!==c.f){wonF=c.f;B.hp=0;victory()}},
+    // 階をクリアして結果の画面が出たとき：進む・帰るは部屋を作った人が決める
+    box(){boxed=true;const nx=$('#goNext'),gh=$('#goHome');if(!nx&&!gh)fin=true;for(const[b,a]of[[nx,'n'],[gh,'h']])if(b){const f=b.onclick;b._go=f;
+        if(c.host)b.onclick=()=>{if(a==='h'){act='h';push();fin=true;f()}else{f();push()}};else b.hidden=true}
+      if(!c.host&&(nx||gh)){const w=el('p',{id:'coWait',textContent:'部屋を作った人が決めるのを待っています……'});w.style.cssText='color:#ffd58a;font-weight:700';$('#resultBox').append(w);if(pend)go()}},
+    tick(d){T+=d;if(c.host){for(const q of[...c.ps])if(q.id!==c.me){if(last[q.id]===undefined)last[q.id]=T;if(T-last[q.id]>9){c.gone(q.id);if(CO!==c)return}}}
+      else{if(!c.seen)c.seen=T;if(T-c.seen>9)return solo('部屋を作った人とつながらなくなったので、ここからはソロです')}
+      if(B){const x=mine();x.h=B.down?0:100*B.php/B.pmax;if(!c.host&&!B.over)collect();
+        if(c.host&&!B.over&&!(B.walk>0||B.warn>0)){if(B.hp<=0)victory();else if(['idle','windup','recover'].includes(B.state)&&!(B.roar>0)&&B.posture>=needNow()&&!(B.state==='windup'&&B.atk&&B.atk.fl)){goBroken();push()}}}
+      if((tS-=d)<=0)push()}
+  });
+  const go=()=>{const p=pend;pend='';if(p==='n'&&c.nx)c.n=num(c.nx,1,CO_MAX);run(p)};
+  return c}
+// ---- 部屋の画面 ----
+function ui(){const u=$('#coopBox');if(!shown()||SC==='run')return;const foc=document.activeElement&&document.activeElement.id==='coName',old=$('#coRooms');if(foc&&old&&SC==='lobby'){old.replaceWith(rooms());return}
+  u.innerHTML='';const btn=(t,f,cls='',dis=false)=>{const b=el('button',{className:'btn '+cls,textContent:t,disabled:dis});b.onclick=f;return b};
+  if(key||RM)u.append(el('h2',{textContent:keyName(RM?RM.key:key)}));
+  if(SC==='busy')u.append(el('p',{textContent:'つないでいます……'}));
+  else if(SC==='lobby'){const i=el('input',{id:'coName',value:N.name,maxLength:10,autocomplete:'off'});i.setAttribute('aria-label','名前');i.oninput=()=>{N.name=i.value.trim()};i.onchange=pres;
+    u.append(el('p',{textContent:'最大4人で攻略する。人数が多いほど敵の体力がふえる。素材は1人ずつもらえて、量も確率もソロと同じ。'}),i,rooms(),btn('部屋を作る',make,'',!lobby),btn('もどる',close,'sub2'))}
+  else if(SC==='wait'&&RM){for(const[i,q]of RM.l.entries())u.append(el('div',{className:'mem',textContent:(q.t?`【${q.t}】`:'')+q.n+(i?'':'（部屋を作った人）')}));
+    u.append(el('p',{textContent:RM.host?`仲間を待っています（${RM.l.length} / ${CO_MAX}人）。2人から出発できる。`:RM.l.length?'部屋を作った人が出発するのを待っています':'部屋に入っています……'}));
+    if(RM.l.length>1)u.append(el('p',{textContent:`${RM.l.length}人だと敵の体力は${CO_HP[RM.l.length]}倍。倒れた人は次の階で復活する。全員倒れると、ソロと同じように${RM.key[0]==='r'?'戦利品':'戦利品と装備'}を失う。`}));
+    if(RM.host)u.append(btn('出発する',depart,'',RM.l.length<2));u.append(btn('部屋を出る',()=>dropRoom(),'sub2'))}}
+function rooms(){const d=el('div',{id:'coRooms'});d.style.cssText='display:grid;gap:8px';const l=lobby?lobby.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.open&&p.presence.dg===key):[];
+  if(msg)d.append(el('p',{textContent:msg}));else if(!l.length)d.append(el('p',{textContent:'いま、このダンジョンの部屋はありません。'}));
+  for(const p of l){const id=String(p.presence.open).replace(/[^a-z0-9]/g,'').slice(0,12),n=num(p.presence.c,1,CO_MAX),b=el('button',{className:'btn rm',disabled:n>=CO_MAX},el('span',{textContent:N.clean(p.presence.n)+'の部屋'}),el('span',{textContent:`${n} / ${CO_MAX}人`}));b.onclick=()=>join(id,p.peer);d.append(b)}return d}
+return{open,_t:{get RM(){return RM},get SC(){return SC}}};
 })();
 renderHub();requestAnimationFrame(loop);Title.open();
 // 前回ダンジョンの途中でゲームを閉じていたら：倒れたときと同じく装備（装備中の5つから1〜3つ）を失う（ボスラッシュ・テスト挑戦は印を付けないので対象外）
