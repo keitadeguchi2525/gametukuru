@@ -453,10 +453,10 @@ const WEAPONS=[
   {id:'x9',name:'冥星の刺剣',atk:35,build:'crit',...WPX([['d3',['shade','core'],0.7],['g1',['icecrys'],0.3]]),shape:'spear',blade:'#f0e8ff',glow:'#c0a0ff',perk:{crit:0.2,critDmg:0.35,parryPts:0.7}},
   {id:'r3',name:'王笏剣ルクスフェル',atk:38,build:'crit',...WP('d3',['soul']),shape:'royal',blade:'#fff6dc',glow:'#ffe070',perk:{crit:0.2,critDmg:0.45,parryPts:0.75},rareCost:{scepter:1,soulstone:2,voidcrystal:1}},
   // 共闘レイド限定の素材（巨神の欠片・核）で作る武器。raid＝共闘レイドで与えるダメージの倍率
-  {id:'rd1',name:'巨神剣ガルドラス',atk:40,build:'balance',...WP('d3',['shade']),shape:'great',blade:'#d8d0c0',glow:'#ffb050',perk:{raid:1.1},rareCost:{titan:12,titancore:1}},
-  {id:'rd2',name:'崩山の大槍',atk:34,build:'parry',...WP('d3',['shade']),shape:'spear',blade:'#c8d0c0',glow:'#ffd080',perk:{parryPts:1.5,raid:1.1},rareCost:{titan:12,titancore:1}},
-  {id:'rd3',name:'砕星の刺剣',atk:37,build:'crit',...WP('d3',['shade']),shape:'spear',blade:'#fff0d0',glow:'#ff9040',perk:{crit:0.2,critDmg:0.4,parryPts:0.72,raid:1.1},rareCost:{titan:12,titancore:1}},
-  {id:'rd4',name:'風穿ちの双刃',atk:36,build:'dodge',...WP('d3',['shade']),shape:'katana',blade:'#d0e8e0',glow:'#70e0c0',perk:{dodgePts:22,dodge:0.95,raid:1.1},rareCost:{titan:12,titancore:1}},
+  {id:'rd1',name:'巨神剣ガルドラス',atk:40,build:'balance',...WP('d3',['shade']),shape:'great',blade:'#d8d0c0',glow:'#ffb050',perk:{raid:1.1,gFist:0.08},rareCost:{titan:12,titancore:1}},
+  {id:'rd2',name:'崩山の大槍',atk:34,build:'parry',...WP('d3',['shade']),shape:'spear',blade:'#c8d0c0',glow:'#ffd080',perk:{parryPts:1.5,raid:1.1,gFist:0.04},rareCost:{titan:12,titancore:1}},
+  {id:'rd3',name:'砕星の刺剣',atk:37,build:'crit',...WP('d3',['shade']),shape:'spear',blade:'#fff0d0',glow:'#ff9040',perk:{crit:0.2,critDmg:0.4,parryPts:0.72,raid:1.1,gFist:0.04},rareCost:{titan:12,titancore:1}},
+  {id:'rd4',name:'風穿ちの双刃',atk:36,build:'dodge',...WP('d3',['shade']),shape:'katana',blade:'#d0e8e0',glow:'#70e0c0',perk:{dodgePts:22,dodge:0.95,raid:1.1,gFist:0.04},rareCost:{titan:12,titancore:1}},
   // ボスの特殊武器：ガチャ限定（工房では作れない。手に入れたら強化はできる）
   {id:'gw_golm',name:'岩王剣ゴルムガルド',atk:20,build:'special',gacha:'golm',...WP('d1',[]),cost:{},shape:'great',blade:'#cbb48e',glow:'#ffb040',perk:{dmgCut:0.5}},
   {id:'gw_lumina',name:'妖蛾刀ルミナ',atk:24,build:'special',gacha:'lumina',...WP('f1',[]),cost:{},shape:'katana',blade:'#e2ccff',glow:'#b0ff40',perk:{gPoison:1}},
@@ -578,6 +578,7 @@ function perkText(pk){if(!pk)return '';const o=[],pc=v=>Math.round(v*100);
     else if(k==='gBolt')o.push(`攻撃時 1/${Math.round(1/G_BOLT_CH)}で落雷（最大HPの${Math.round(G_BOLT_PCT*100)}%）`);
     else if(k==='gFreeze')o.push(`崩すと敵が凍り崩し時間 +${G_FREEZE_SEC}秒／攻撃時 1/${Math.round(1/G_FREEZE_CH)}で氷撃（最大HPの${Math.round(G_FREEZE_PCT*100)}%）`);
     else if(k==='gTri')o.push(`攻撃時 1/${Math.round(1/G_TRI_CH)}で三宝の一撃（落雷・氷撃・闇の光線のどれか／最大HPの${Math.round(G_TRI_PCT*100)}%）`);
+    else if(k==='gFist')o.push(`攻撃時 1/${Math.round(1/G_FIST_CH)}で巨神の一撃（最大HPの${Math.round(v*100)}%）`);
     else if(k==='gBeam')o.push(`攻撃時 1/${Math.round(1/G_BEAM_CH)}で闇の光線（最大HPの${Math.round(G_BEAM_PCT*100)}%）`)}
   return o.join('／')}
 const buildTag=b=>b?`<span class="tag build b-${b}">${BUILD_NAME[b]}</span>`:'';
@@ -603,14 +604,15 @@ const GACHA_ODDS={r1:0.5,r2:0.3,top:0.2};   // レア／激レア／大当たり
 const RAID_REF={atk:54,crit:0.18,critMul:1.8,parryPts:1.1,def:60,hp:152},RAID_CORE_RATE=0.25;
 const RAID_HIT=0.886;          // 基準の装備の「普通の攻撃＋三宝の一撃」の合計が、お試し版の普通の攻撃と同じになる倍率
 const RAID_SP_CH=1/25;         // 追加効果の確率（レイドでは割合ではなく固定ダメージ）
-const RAID_SP={gPoison:[150,'猛毒','#b0ff40'],gBolt:[170,'落雷','#fff27a'],gFreeze:[170,'氷撃','#bff0ff'],gBeam:[200,'闇の光線','#e0a0ff'],gTri:[100,'三宝の一撃','#ffe070']};
+const RAID_SP={gPoison:[150,'猛毒','#b0ff40'],gBolt:[170,'落雷','#fff27a'],gFreeze:[170,'氷撃','#bff0ff'],gBeam:[200,'闇の光線','#e0a0ff'],gTri:[100,'三宝の一撃','#ffe070'],gFist:[80,'巨神の一撃','#ffd08a']};
 const RAID_HEAL=0.1,RAID_DODGE=0.008;   // パリィ回復の効きめ／回避の体勢pt1につき、レイドの体勢ゲージが何倍ふえるか（レイドには回避がないため）
+const raidSpV=k=>k==='gFist'?perk('gFist')*1000:RAID_SP[k][0];   // 巨神の一撃は 巨神剣80・ほかの3本40
 const raidUnlocked=()=>!!S.cleared.d1;
 // h＝1ヒットの倍率（会心は別）、d＝与えるダメージ、p＝体勢ゲージ、t＝受けるダメージ、hl＝パリィ1回の回復（どれも基準との比。体力は100にそろえる）
 function raidGear(){const R0=RAID_REF,as=armStat(),hp=100+as.hp,c=critRate(),m=critMul(),h=atkStat()/R0.atk*perk('raid');
   const w=W_(S.eqW).perk||{},cut=Math.min(0.8,perk('dmgCut')-(w.dmgCut?w.dmgCut-0.2:0)),sp=Object.keys(RAID_SP).find(k=>perk(k))||'';   // 岩王剣の被ダメージカットはレイドでは20%
   const avg=x=>40*x,ref=avg(1)*RAID_HIT*(1+R0.crit*(R0.critMul-1))/1.126+RAID_SP.gTri[0]*RAID_SP_CH;
-  return {h,c,m,sp,d:(avg(h)*RAID_HIT*(1+c*(m-1))/1.126+(sp?RAID_SP[sp][0]*RAID_SP_CH:0))/ref,p:perk('parryPts')*(1+perk('dodgePts')*RAID_DODGE)/R0.parryPts,
+  return {h,c,m,sp,sv:sp?raidSpV(sp):0,d:(avg(h)*RAID_HIT*(1+c*(m-1))/1.126+(sp?raidSpV(sp)*RAID_SP_CH:0))/ref,p:perk('parryPts')*(1+perk('dodgePts')*RAID_DODGE)/R0.parryPts,
     t:R0.hp*(100+R0.def)/(hp*(100+as.def))*(1-cut),hl:perk('heal')*100/hp*RAID_HEAL,w:perk('parry')}}
 const gachaRares=b=>{const o={};for(const[k]of b.rares)o[MATS[k].rare]=k;return o};
 // ガチャを回す前に、使う証を選ぶ（そのボスの討伐の証 か ボスラッシュの証）
@@ -909,6 +911,7 @@ const SFX={
   rumble:()=>{noise(0.9,{vol:0.3,f:220,ftype:'lowpass',attack:0.15});tone(45,0.8,{vol:0.25,attack:0.2})},
   darkBeam:()=>{tone(mf(37),0.7,{type:'sawtooth',vol:0.14,to:mf(25)});noise(0.6,{vol:0.3,f:900,to:200,q:1.2});tone(mf(61),0.5,{vol:0.08,det:30})},
   blizzard:()=>{noise(1.6,{vol:0.35,f:1500,to:3500,q:0.7,attack:0.3});noise(1.2,{vol:0.2,f:500,ftype:'lowpass',attack:0.2})},
+  fist:()=>{noise(0.12,{vol:0.2,f:900,to:3000});tone(110,0.7,{vol:0.5,to:32,at:0.08});noise(0.7,{vol:0.45,f:420,to:120,ftype:'lowpass',at:0.08});noise(0.35,{vol:0.2,f:2600,to:900,at:0.12})},
   creak:()=>{noise(0.5,{vol:0.18,f:3000,q:6,attack:0.1});tone(1400,0.4,{type:'triangle',vol:0.04,to:1900})},
   chill:()=>{noise(0.3,{vol:0.14,f:4200,to:2000,q:0.9});tone(mf(100),0.18,{type:'triangle',vol:0.08})},
   iceCrash:()=>{noise(0.5,{vol:0.45,f:5000,to:1500,q:0.8});[96,100,103].forEach((m,i)=>tone(mf(m),0.3,{type:'triangle',vol:0.07,at:i*0.03}))},
@@ -1120,7 +1123,7 @@ function renderHub(){
       ${row('1ヒットの平均ダメージ',Math.round(avg),'会心も込みの目安（こすりの速さで増える）')}
       ${row('部位ダメージ',cmp(perk('part'),1,x2),'部位を壊すときのダメージ倍率')}
       ${raidUnlocked()?row('共闘レイドの強さ',Math.round(raidGear().d*100)+'%','三宝剣トライアド＋魂石一式の+5を100%とした、与えるダメージの目安'):''}
-      ${w.gacha?row('ボス武器の効果','',perkText(w.perk)):''}
+      ${w.gacha||(w.perk&&w.perk.gFist)?row(w.gacha?'ボス武器の効果':'武器の効果','',perkText(w.perk)):''}
     </table></div>`;
     h+=`<div class="card"><h3>🛡 パリィ・回避</h3><table class="stt">
       ${row('パリィの体勢pt',cmp(parryGain(false),PT,v=>'+'+v+'pt'),`強撃をはじくと +${parryGain(true)}pt／PERFECT はさらに +${PERFECT_PT}pt`)}
@@ -1617,6 +1620,7 @@ function strike(p,f,x,y,ang){
   if(perk('gBolt')&&Math.random()<G_BOLT_CH)specialHit(G_BOLT_PCT,'bolt');
   if(perk('gBeam')&&Math.random()<G_BEAM_CH)specialHit(G_BEAM_PCT,'beam');
   if(perk('gFreeze')&&Math.random()<G_FREEZE_CH)specialHit(G_FREEZE_PCT,'ice');
+  if(perk('gFist')&&Math.random()<G_FIST_CH)specialHit(perk('gFist'),'fist');
   if(perk('gTri')&&Math.random()<G_TRI_CH)specialHit(G_TRI_PCT,['bolt','ice','beam'][Math.floor(Math.random()*3)]);
 }
 // ===== ボス武器の追加効果（数値） =====
@@ -1628,20 +1632,30 @@ const G_BEAM_CH=0.1,G_BEAM_PCT=0.10;                       // 闇の光線：1/1
 const G_FREEZE_SEC=1;                                      // 凍結：この武器で崩すと崩し時間+1秒
 const G_FREEZE_CH=1/12,G_FREEZE_PCT=0.07;                  // 氷撃：1/12で最大HPの7%（v17で8%から下げた）
 const G_TRI_CH=1/12,G_TRI_PCT=0.10;                         // 三宝の一撃（トライアド）：1/12で落雷・氷撃・闇の光線のどれか、最大HPの10%（期待値はネクロシスより少し下）
+const G_FIST_CH=1/12;                                      // 巨神の一撃（レイド武器）：1/12で巨大な拳。最大HPの何%かは武器の perk の gFist（巨神剣8%、ほか4%）
 const cutMul=()=>1-Math.min(0.8,perk('dmgCut'));          // 被ダメージの倍率（岩王剣で0.5）
 // ボス武器の割合ダメージの基準になる体力。ボスラッシュでは1巡目の体力を基準にする（巡で増えた体力ぶんは割合で削れない）
 const pctHp=()=>B.maxHp/(CO?CO_HP[CO.n]:1)/((1+RUSH_HP*(scaleLap()-1))*(RUN&&RUN.ura?URA_EXTRA:1));
 function specialHit(frac,type){if(!B||B.over)return;const t=B.tf;
   const dmg=Math.max(1,Math.round(pctHp()*frac*(B.g.armor>0?0.2:1)));B.hp-=dmg;guardPhase();
-  fx.special.push({type,x:t.x,y:t.y,life:type==='bolt'?0.4:0.6,max:type==='bolt'?0.4:0.6});
+  fx.special.push({type,x:t.x,y:t.y,life:type==='bolt'?0.4:type==='fist'?0.75:0.6,max:type==='bolt'?0.4:type==='fist'?0.75:0.6});
   if(type==='bolt'){sfx('thunder');fx.flash={c:'#fff8c0',life:0.25,max:0.25};burst(t.x,t.y,'#fff27a',40,600,true)}
   else if(type==='ice'){sfx('iceCrash');fx.flash={c:'#bff4ff',life:0.3,max:0.3};burst(t.x,t.y,'#dff8ff',44,600,true)}
+  else if(type==='fist'){sfx('fist');fx.flash={c:'#ffd9a0',life:0.2,max:0.2};B.shake=22;burst(t.x,t.y,'#c8beac',46,620);burst(t.x,t.y,'#ffb050',26,520,true)}
   else{sfx('darkBeam');fx.flash={c:'#a040ff',life:0.3,max:0.3};burst(t.x,t.y,'#d070ff',40,600,true)}
-  const NM={bolt:['落雷','#fff27a'],beam:['闇の光線','#e0a0ff'],ice:['氷撃','#bff4ff']}[type];
-  B.shake=Math.max(B.shake,12);float(`${NM[0]}！ ${dmg}`,t.x,t.y-t.u*0.7,NM[1],30,1.1);
+  const NM={bolt:['落雷','#fff27a'],beam:['闇の光線','#e0a0ff'],ice:['氷撃','#bff4ff'],fist:['巨神の一撃','#ffd08a']}[type];
+  B.shake=Math.max(B.shake,12);float(`${NM[0]}！ ${dmg}`,t.x,t.y+t.u*(type==='fist'?1:-0.7),NM[1],30,1.1);
   if(B.hp<=0&&!B.over)victory()}
+// 巨神の拳：k＝0→1 の進み。はじめの2割で落ちてきて、めり込んでから消える（ダンジョンとレイドの両方で使う）
+function drawFist(g,x,y,s,k){const f=Math.min(1,k/0.2),al=k<0.55?1:Math.max(0,1-(k-0.55)/0.45),py=y-(1-f*f)*s*5;g.save();g.globalAlpha=al;g.globalCompositeOperation='source-over';g.lineJoin='round';
+  if(f>=1){g.strokeStyle='#ffc070';g.lineWidth=s*0.05;const q=(k-0.2)/0.8;g.globalAlpha=al*0.8;g.beginPath();g.ellipse(x,y+s*0.45,s*(0.8+q*1.6),s*(0.3+q*0.5),0,0,Math.PI*2);g.stroke();
+    g.lineWidth=s*0.06;for(let i=0;i<7;i++){const a=i*0.9+0.3,r1=s*0.7,r2=s*(1.1+0.35*(i%3));g.beginPath();g.moveTo(x+Math.cos(a)*r1,y+Math.sin(a)*r1*0.7);g.lineTo(x+Math.cos(a+0.12)*(r1+r2)/2,y+Math.sin(a+0.12)*(r1+r2)*0.35);g.lineTo(x+Math.cos(a)*r2,y+Math.sin(a)*r2*0.7);g.stroke()}g.globalAlpha=al}
+  g.translate(x,py);g.scale(s,s);g.strokeStyle='#14100c';g.lineWidth=0.05;const poly=(c,p)=>{g.fillStyle=c;g.beginPath();p.forEach((v,i)=>i?g.lineTo(...v):g.moveTo(...v));g.closePath();g.fill();g.stroke()};
+  poly('#4c5650',[[-0.42,-2.6],[0.42,-2.6],[0.5,-0.6],[-0.5,-0.6]]);poly('#8f9488',[[-0.62,-0.78],[0.6,-0.8],[0.78,-0.3],[0.74,0.14],[-0.74,0.14],[-0.78,-0.28]]);poly('#b0b2a4',[[-0.62,-0.78],[0.6,-0.8],[0.3,-0.42],[-0.4,-0.4]]);
+  for(let i=0;i<4;i++){const a=-0.74+i*0.37;poly(i%2?'#a4a698':'#989c8e',[[a+0.02,0.06],[a+0.35,0.06],[a+0.33,0.5],[a+0.19,0.6],[a+0.04,0.5]])}
+  g.strokeStyle='#ffc060';g.shadowColor='#ff9030';g.shadowBlur=14;g.lineWidth=0.06;g.beginPath();g.moveTo(-0.5,-0.2);g.lineTo(-0.15,-0.32);g.lineTo(0.08,-0.08);g.lineTo(0.5,-0.24);g.moveTo(-0.1,-2.2);g.lineTo(0.12,-1.6);g.lineTo(-0.08,-1.1);g.stroke();g.restore()}
 function drawSpecialFX(dt){if(!fx.special||!fx.special.length)return;
-  for(const e of fx.special){e.life-=dt;const al=Math.max(0,e.life/e.max);ctx.save();ctx.globalAlpha=al;ctx.globalCompositeOperation='lighter';
+  for(const e of fx.special){e.life-=dt;if(e.type==='fist'){drawFist(ctx,e.x,e.y,Math.min(W*0.2,110),1-Math.max(0,e.life)/e.max);continue}const al=Math.max(0,e.life/e.max);ctx.save();ctx.globalAlpha=al;ctx.globalCompositeOperation='lighter';
     if(e.type==='bolt'){ctx.strokeStyle='#fffbe0';ctx.shadowColor='#fff27a';ctx.shadowBlur=36;ctx.lineWidth=7;ctx.beginPath();let x=e.x,y=0;ctx.moveTo(x,y);
       let r=11;const rnd=()=>((r=(r*9301+49297)%233280)/233280);while(y<e.y){y+=30;x=e.x+(rnd()-0.5)*60;ctx.lineTo(x,y)}ctx.stroke();ctx.lineWidth=2;ctx.strokeStyle='#ffffff';ctx.stroke()}
     else if(e.type==='ice'){const r=40+120*(1-al);ctx.strokeStyle='#e8fbff';ctx.shadowColor='#9fe8ff';ctx.shadowBlur=24;ctx.lineWidth=4;
@@ -3765,7 +3779,7 @@ function showRes(id,r){if(!G)return;if(id==='*'&&!r.ok){fl('衝撃波！',W/2,H*
  else{if(me){G.hurt=.5;shake=20;boom(.8)}burst(...q,'#ff6a4a',me?26:10,340);fl('痛っ！',q[0],q[1],S*(me?.07:.038),'#ff7a5a')}}
 function allyHit(id){if(!G||id===RM.me)return;const p=pos(id);if(!p)return;const c=core();G.pk[id]={t:0,ang:-90+(R()-.5)*90,ok:1};G.co++;const px=c.x+(R()-.5)*S*.3,py=c.y+(R()-.5)*S*.3;slashes.push({x:px,y:py,a:R()*TAU,l:.2,c:COL[p.i],z:.7});burst(px,py,'#ffb050',4,260)}
 // 武器の追加効果（固定ダメージ）。毒だけは0.3秒ごとに5回に分けて入る（崩しが終わったら止まる）
-function special(px,py){const[v,n,c]=RAID_SP[MG.sp];fl(n+'！',px,py-S*.1,S*.085,c,1.1);shake=Math.max(shake,14);burst(px,py,c,40,520);tone(1300,160,.45,.2,'sawtooth');noise(.3,.4,2600);
+function special(px,py){const[,n,c]=RAID_SP[MG.sp],v=MG.sv;if(MG.sp==='gFist'){G.fist_={x:px,y:py,t:0};sfx('fist');shake=Math.max(shake,22)}fl(n+'！',px,py-S*.1,S*.085,c,1.1);shake=Math.max(shake,14);burst(px,py,c,40,520);tone(1300,160,.45,.2,'sawtooth');noise(.3,.4,2600);
  if(MG.sp==='gPoison')G.ps_={n:5,t:.3};else{G.ds+=v;fl(''+v,px,py-S*.02,S*.08,c,1)}}
 function poison(d){const q=G.ps_;if(!q)return;if(G.ph!=='brk'){G.ps_=null;return}if((q.t-=d)<=0){q.t=.3;const v=RAID_SP.gPoison[0]/5,c=core();G.ds+=v;fl(''+v,c.x+(R()-.5)*S*.3,c.y,S*.06,'#b0ff40',.7);if(--q.n<=0)G.ps_=null}}
 function rub(px,py,ang,sp){if(!G||G.ph!=='brk'||pMe().hp<=0||py>H*.72)return;const cr=R()<MG.c,v=Math.max(1,Math.round((20+Math.min(20,sp/90))*MG.h*RAID_HIT*(cr?MG.m:1)));G.ds+=v;if(MG.sp&&R()<RAID_SP_CH)special(px,py);G.co++;G.sw=0;G.ang=ang*180/Math.PI;slashes.push({x:px,y:py,a:ang,l:.22,c:'#ffffff',z:1.2});burst(px,py,cr?'#ff7a4a':'#ffd98a',cr?18:9,380);shake=Math.max(shake,cr?9:5);fl(cr?'会心 '+v:''+v,px+(R()-.5)*30,py-14,S*(cr?.075:.052),cr?'#ff8a5a':'#fff',.7);tone(cr?900:640,200,.09,.12,'square');noise(.06,.22,3500)}
@@ -3853,6 +3867,7 @@ function draw(){x.setTransform(D,0,0,D,0,0);x.save();if(!calm)x.translate((R()-.
  if(G){dimA+=((cur()&&pMe().hp>0?1:0)-dimA)*.2; // 自分がはじく番の間は、味方をうすくする（倒れた味方はうすくしない）
   for(const p of[...G.ps].reverse()){const q=pos(p.id);if(q&&q.k){x.save();if(p.hp>0)x.globalAlpha=1-.5*dimA;hunter(q,p);x.restore()}}rocksDraw();const m=G.ps.find(p=>p.id===RM.me);if(m)hunter(pos(m.id),m);ring()}
  else{const y=H*.11;txt('共闘レイド',W/2,y,S*.15,'#fff0d0');txt('ひとりでは、弾ききれない。',W/2,y+S*.085,S*.05,'#ffd9a0')}
+ if(G&&G.fist_)drawFist(x,G.fist_.x,G.fist_.y,S*.2,G.fist_.t/.75);   // 巨神の一撃
  x.save();x.globalCompositeOperation='lighter';x.lineCap='round';for(const s of slashes){const k=s.l/.22,L=S*.17*s.z;x.strokeStyle=al(s.c,k);x.lineWidth=S*.02*k*s.z;x.beginPath();x.moveTo(s.x-Math.cos(s.a)*L,s.y-Math.sin(s.a)*L);x.lineTo(s.x+Math.cos(s.a)*L,s.y+Math.sin(s.a)*L);x.stroke()}for(const q of parts){x.fillStyle=al(q.c,q.l*1.5);x.beginPath();x.arc(q.x,q.y,q.r,0,TAU);x.fill()}x.restore();
  for(const f of floats){const k=1-f.l/f.m,z=f.z*(1+.5*Math.pow(1-cl(k/.12),2));txt(f.s,cl(f.x,S*.1,W-S*.1),f.y-k*S*.06,Math.min(z,(W-20)/Math.max(1,f.s.length)),f.c,f.l/f.m*2.2)}
  if(G){if(G.ph==='in'){const a=cl((3.4-G.tm)/.5)*cl(G.tm/.5);txt(BOSS,W/2,H*.62,S*.13,'#ffb060',a);txt('来るぞ、構えろ！',W/2,H*.62+S*.08,S*.05,'#fff',a)}else if(G.ph!=='win'){hud();if(G.ph!=='lose')drawDown()}
@@ -3868,7 +3883,7 @@ function drawDown(){(G.dn||[]).forEach((q,i)=>{const a=cl(q.t/.15)*cl((2.4-q.t)/
 function tick(d){T+=d;shake*=Math.pow(.004,d);flash=Math.max(0,flash-d*2.6);eyeF*=Math.pow(.15,d);for(const q of parts){q.x+=q.u*d;q.y+=q.v*d;q.v+=600*d;q.u*=.985;q.l-=d}parts=parts.filter(q=>q.l>0);for(const l of[floats,slashes])for(let i=l.length;i--;)if((l[i].l-=d)<=0)l.splice(i,1);
  if(G){G.t+=d;G.sw+=d;G.end+=d;G.hurt=Math.max(0,G.hurt-d);downCheck(d);if(G.ph!=='win'&&G.ph!=='lose')bgm(fury()?'raid3':rage()?'raid2':'raid');G.slump+=((G.ph==='brk'?1:0)-G.slump)*Math.min(1,d*7);for(const k in G.pk)G.pk[k].t+=d;
   for(const a of G.at){if(a.hh>0&&a.t>=a.w*.55)a.hh-=d;else a.t+=d;for(const k in a.hit)a.hit[k].t+=d;if(a.my&&!a.done&&a.t>a.w+LATE)result(a,0);if(!a.bm&&!RK(a.k)&&a.t>a.w){a.bm=1;boom(.6);shake=Math.max(shake,12)}}G.at=G.at.filter(a=>a.t<a.w+1);
-  poison(d);G.dt-=d;if(G.ds&&G.dt<=0){G.dt=.2;const v=G.ds;G.ds=0;if(RM.host)hostDmg(RM.me,v);else send('dmg',{v})}
+  poison(d);if(G.fist_&&(G.fist_.t+=d)>.75)G.fist_=null;G.dt-=d;if(G.ds&&G.dt<=0){G.dt=.2;const v=G.ds;G.ds=0;if(RM.host)hostDmg(RM.me,v);else send('dmg',{v})}
   if(RM&&RM.host)hostTick(d);else G.tm-=d;
   // 生存確認：1秒ごとに合図を送り、とだえた人はCPUに交代。部屋主がとだえたらロビーへ
   if(RM&&!RM.solo&&(hbT-=d)<=0){hbT=1;if(!RM.host){send('hb',1);if(T-(RM.seen||T)>10)leave('部屋をひらいた人とつながらなくなりました')}
