@@ -213,6 +213,9 @@ const MATS={
   permafrost:{n:'永久凍土の核',c:'#dcf6ff',c2:'#2a6a9a',sh:'gem',rare:1},
   iceheart:{n:'氷霊の心臓',c:'#ffffff',c2:'#40a0e0',sh:'orb',rare:2},
   timeice:{n:'時止めの氷',c:'#ffffff',c2:'#3060ff',sh:'crystal',rare:3},
+  // 共闘レイド限定
+  titan:{n:'巨神の欠片',c:'#c8beac',c2:'#4a5a52',sh:'crystal'},
+  titancore:{n:'巨神の核',c:'#ffd070',c2:'#b04a10',sh:'orb',rare:2},
 };
 const RARE_NAME={1:'レア',2:'激レア',3:'超激レア'};
 const PROOF_RATE=0.25;   // ボスを倒したとき「討伐の証」が出る確率
@@ -439,6 +442,11 @@ const WEAPONS=[
   {id:'x6',name:'冥哭の大剣',atk:34,build:'parry',...WPX([['d3',['shade','crown'],0.7],['g1',['icefang'],0.3]]),shape:'great',blade:'#c8b8e8',glow:'#a080ff',perk:{parryPts:1.55}},
   {id:'x9',name:'冥星の刺剣',atk:35,build:'crit',...WPX([['d3',['shade','core'],0.7],['g1',['icecrys'],0.3]]),shape:'spear',blade:'#f0e8ff',glow:'#c0a0ff',perk:{crit:0.2,critDmg:0.35,parryPts:0.7}},
   {id:'r3',name:'王笏剣ルクスフェル',atk:38,build:'crit',...WP('d3',['soul']),shape:'royal',blade:'#fff6dc',glow:'#ffe070',perk:{crit:0.2,critDmg:0.45,parryPts:0.75},rareCost:{scepter:1,soulstone:2,voidcrystal:1}},
+  // 共闘レイド限定の素材（巨神の欠片・核）で作る武器。raid＝共闘レイドで与えるダメージの倍率
+  {id:'rd1',name:'巨神剣ガルドラス',atk:40,build:'balance',...WP('d3',['shade']),shape:'great',blade:'#d8d0c0',glow:'#ffb050',perk:{raid:1.1},rareCost:{titan:12,titancore:1}},
+  {id:'rd2',name:'崩山の大槍',atk:34,build:'parry',...WP('d3',['shade']),shape:'spear',blade:'#c8d0c0',glow:'#ffd080',perk:{parryPts:1.5,raid:1.1},rareCost:{titan:12,titancore:1}},
+  {id:'rd3',name:'砕星の刺剣',atk:37,build:'crit',...WP('d3',['shade']),shape:'spear',blade:'#fff0d0',glow:'#ff9040',perk:{crit:0.2,critDmg:0.4,parryPts:0.72,raid:1.1},rareCost:{titan:12,titancore:1}},
+  {id:'rd4',name:'風穿ちの双刃',atk:36,build:'dodge',...WP('d3',['shade']),shape:'katana',blade:'#d0e8e0',glow:'#70e0c0',perk:{dodgePts:22,dodge:0.95,raid:1.1},rareCost:{titan:12,titancore:1}},
   // ボスの特殊武器：ガチャ限定（工房では作れない。手に入れたら強化はできる）
   {id:'gw_golm',name:'岩王剣ゴルムガルド',atk:20,build:'special',gacha:'golm',...WP('d1',[]),cost:{},shape:'great',blade:'#cbb48e',glow:'#ffb040',perk:{dmgCut:0.5}},
   {id:'gw_lumina',name:'妖蛾刀ルミナ',atk:24,build:'special',gacha:'lumina',...WP('f1',[]),cost:{},shape:'katana',blade:'#e2ccff',glow:'#b0ff40',perk:{gPoison:1}},
@@ -485,9 +493,11 @@ const ARMOR_SETS=[
   {id:'xd',title:'霜雷',build:'balance',names:['霜雷の兜','霜雷の鎧','霜雷の籠手','霜雷の脚甲'],def:27,hp:21,d:'g1',mats:['frost','mstone'],x:['d2',['scale']],style:'plate',color:'#4a6a8a',trim:'#e0f0ff'},
   {id:'xh',title:'冥星',build:'crit',names:['冥星の冠','冥星の衣','冥星の腕輪','冥星の靴'],def:32,hp:24,d:'d3',mats:['shade','core'],x:['g1',['frost']],setPerk:{crit:0.7,critDmg:0.25,parryPts:0.62},style:'scale',color:'#3a2a6a',trim:'#e0c0ff'},
   {id:'xe',title:'守護竜',build:'parry',names:['守護竜の兜','守護竜の鎧','守護竜の籠手','守護竜の脚甲'],def:40,hp:30,d:'d3',mats:['shade','crown'],x:['d2',['scale']],rare:{soulstone:1},perkSlot:'hands',perk:{parryPts:1.1,heal:2},perkCost:{iceheart:1,gekirin:1},setPerk:{parryPts:1.35},style:'gold',color:'#2a4a7a',trim:'#a0e0ff'},
+  // 共闘レイド限定の素材で作る防具
+  {id:'rt',title:'巨神',build:'balance',names:['巨神の兜','巨神の鎧','巨神の籠手','巨神の脚甲'],def:38,hp:31,d:'d3',mats:['shade'],rare:{titan:6},perkSlot:'body',perk:{dmgCut:0.05},perkCost:{titan:8,titancore:1},setPerk:{crit:0.08,parryPts:1.1},style:'plate',color:'#5a6a62',trim:'#ffc070'},
   {id:'r8',title:'魂石',build:'balance',names:['魂石の頭巾','魂石の衣','魂石の手甲','魂石の長靴'],def:38,hp:32,d:'d3',mats:['shade','soul'],rare:{soulstone:1},perkSlot:'body',perk:{heal:3},perkCost:{soulstone:2},style:'cloak',color:'#3a1a5a',trim:'#e0a0ff'},
 ];
-const MULPERK=['parry','part','dodge','parryPts','atk'];   // 掛け算で効く効果（それ以外は足し算）
+const MULPERK=['parry','part','dodge','parryPts','atk','raid'];   // 掛け算で効く効果（それ以外は足し算）
 function mergePerk(a,b){const o={...(a||{})};for(const[k,v]of Object.entries(b||{}))o[k]=k in o?(MULPERK.includes(k)?o[k]*v:o[k]+v):v;return o}
 const ARMORS=[];
 const ARMOR_DEF_MUL=1.05;   // 防具の防御力（一式）に一律でかける倍率（v16で5%上げた）
@@ -517,8 +527,19 @@ function migrate(){ // 旧セーブ（防具1枠）→ 4部位へ
   if(!S.eq){const old=S.armors||{};S.armors={};
     for(const sid in old){if(ARMOR_SETS.find(x=>x.id===sid))for(const sl of SLOTS)S.armors[sid+'_'+sl.k]=old[sid];else if(ARMORS.find(x=>x.id===sid))S.armors[sid]=old[sid]}
     const e=ARMOR_SETS.find(x=>x.id===S.eqA)?S.eqA:'a0';S.eq={};for(const sl of SLOTS){const id=e+'_'+sl.k;S.eq[sl.k]=id;if(S.armors[id]===undefined)S.armors[id]=0}delete S.eqA}
+  // 称号の討伐数がまだないセーブ：踏破したことのあるボスは1体倒したことにする
+  if(!S.kills){S.kills={};for(const D of DUNGEONS)if(S.cleared[D.id])S.kills[D.floors[D.floors.length-1]]=1}
   for(const sl of SLOTS){if(S.armors['a0_'+sl.k]===undefined)S.armors['a0_'+sl.k]=0;if(!S.eq[sl.k])S.eq[sl.k]='a0_'+sl.k}
 }
+// ===== 称号：ボスの討伐数でもらえる（kills＝ボスid→倒した数。titan は共闘レイドの巨神）。選んだ称号は拠点と共闘レイドの名前に出る =====
+const TITLE_N=[1,10,30,100],TITLE_N_RAID=[1,5,20,50];
+const TITLES={golm:['岩砕き','岩獣ハンター','岩窟の覇者','岩王'],lumina:['蛾払い','妖蛾ハンター','月夜の覇者','蛾王'],volga:['雷よけ','雷竜ハンター','峡谷の覇者','雷王'],
+  glacier:['霜踏み','氷獣ハンター','霊廟の覇者','氷王'],necros:['冥界帰り','冥王ハンター','冥界の覇者','冥王殺し'],titan:['巨神に挑む者','巨神ハンター','巨神の天敵','巨神殺し']};
+const TITLE_NAMES=Object.values(TITLES).flat(),titleN=b=>b==='titan'?TITLE_N_RAID:TITLE_N;
+const hasTitle=t=>Object.keys(TITLES).some(b=>{const i=TITLES[b].indexOf(t);return i>=0&&((S.kills||{})[b]||0)>=titleN(b)[i]});
+// 1体倒したとき。新しくもらえた称号の名前を返す（なければ ''）
+function addKill(b){if(!TITLES[b])return '';S.kills=S.kills||{};const n=S.kills[b]=(S.kills[b]||0)+1,i=titleN(b).indexOf(n);save();return i<0?'':TITLES[b][i]}
+const myTitle=()=>S.title&&hasTitle(S.title)?S.title:'';
 let S=newSave();
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.mats)S=Object.assign(newSave(),d)}catch(e){}
 migrate();
@@ -538,7 +559,7 @@ const BUILD_NAME={balance:'バランス',parry:'パリィ特化',crit:'クリテ
 function perkText(pk){if(!pk)return '';const o=[],pc=v=>Math.round(v*100);
   for(const[k,v]of Object.entries(pk)){const d=pc(v-1),sg=x=>(x>0?'+':'')+x;
     if(k==='parryPts')o.push(`パリィの体勢pt ${sg(d)}%`);else if(k==='atk')o.push(`攻撃力 ${sg(d)}%`);
-    else if(k==='parry')o.push(`パリィ受付 ${sg(d)}%`);else if(k==='part')o.push(`部位ダメージ ${sg(d)}%`);
+    else if(k==='parry')o.push(`パリィ受付 ${sg(d)}%`);else if(k==='raid')o.push(`共闘レイドで与えるダメージ ${sg(d)}%`);else if(k==='part')o.push(`部位ダメージ ${sg(d)}%`);
     else if(k==='dodge')o.push(`回避受付 ${sg(d)}%`);else if(k==='crit')o.push(`会心率 ${sg(pc(v))}%`);
     else if(k==='critDmg')o.push(`会心ダメージ ${sg(pc(v))}%`);else if(k==='heal')o.push(`パリィ成功でHP${+v.toFixed(1)}回復`);
     else if(k==='dodgePts')o.push(`回避成功で体勢 +${Math.round(v)}pt`);
@@ -567,6 +588,20 @@ const OPEN_DETAIL={};   // 拠点の「詳細を表示」を開いているダ�
 let forgeTab='w';
 // ===== ガチャ =====
 const GACHA_ODDS={r1:0.5,r2:0.3,top:0.2};   // レア／激レア／大当たり（超激レア素材＋ボス武器の両方）
+// ===== 共闘レイドへの装備の反映 =====
+// 基準＝三宝剣トライアド＋魂石一式（どちらも+5）。この装備のとき、難しさがお試し版と同じになる
+const RAID_REF={atk:54,crit:0.18,critMul:1.8,parryPts:1.1,def:60,hp:152},RAID_CORE_RATE=0.25;
+const RAID_HIT=0.886;          // 基準の装備の「普通の攻撃＋三宝の一撃」の合計が、お試し版の普通の攻撃と同じになる倍率
+const RAID_SP_CH=1/25;         // 追加効果の確率（レイドでは割合ではなく固定ダメージ）
+const RAID_SP={gPoison:[150,'猛毒','#b0ff40'],gBolt:[170,'落雷','#fff27a'],gFreeze:[170,'氷撃','#bff0ff'],gBeam:[200,'闇の光線','#e0a0ff'],gTri:[100,'三宝の一撃','#ffe070']};
+const RAID_HEAL=0.1,RAID_DODGE=0.008;   // パリィ回復の効きめ／回避の体勢pt1につき、レイドの体勢ゲージが何倍ふえるか（レイドには回避がないため）
+const raidUnlocked=()=>!!S.cleared.d1;
+// h＝1ヒットの倍率（会心は別）、d＝与えるダメージ、p＝体勢ゲージ、t＝受けるダメージ、hl＝パリィ1回の回復（どれも基準との比。体力は100にそろえる）
+function raidGear(){const R0=RAID_REF,as=armStat(),hp=100+as.hp,c=critRate(),m=critMul(),h=atkStat()/R0.atk*perk('raid');
+  const w=W_(S.eqW).perk||{},cut=Math.min(0.8,perk('dmgCut')-(w.dmgCut?w.dmgCut-0.2:0)),sp=Object.keys(RAID_SP).find(k=>perk(k))||'';   // 岩王剣の被ダメージカットはレイドでは20%
+  const avg=x=>40*x,ref=avg(1)*RAID_HIT*(1+R0.crit*(R0.critMul-1))/1.126+RAID_SP.gTri[0]*RAID_SP_CH;
+  return {h,c,m,sp,d:(avg(h)*RAID_HIT*(1+c*(m-1))/1.126+(sp?RAID_SP[sp][0]*RAID_SP_CH:0))/ref,p:perk('parryPts')*(1+perk('dodgePts')*RAID_DODGE)/R0.parryPts,
+    t:R0.hp*(100+R0.def)/(hp*(100+as.def))*(1-cut),hl:perk('heal')*100/hp*RAID_HEAL,w:perk('parry')}}
 const gachaRares=b=>{const o={};for(const[k]of b.rares)o[MATS[k].rare]=k;return o};
 // ガチャを回す前に、使う証を選ぶ（そのボスの討伐の証 か ボスラッシュの証）
 function chooseGacha(bid){const b=ENEMIES.find(e=>e.id===bid),pk='proof_'+bid,n=S.mats[pk]||0,m=S.mats.proof_rush||0;if(!b||n+m<1)return;
@@ -965,10 +1000,14 @@ function renderHub(){
     if(!rushUnlocked())huntTab='n';
     if(rushUnlocked())h+=`<div class="subtabs">${[['n','通常'],['u','裏']].map(([k,n])=>`<button class="${huntTab===k?'on':''}" data-act="htab" data-v="${k}">${n}</button>`).join('')}</div>`;
     if(huntTab==='n'){
-    h+=`<div class="card" style="border-color:#3d8a90;box-shadow:0 0 14px rgba(80,200,210,.2)"><h3>共闘レイド：巨神ガルドラ <span class="tag">お試し版</span></h3>
+    // 共闘レイド：★1を踏破すると解放
+    if(!raidUnlocked())h+=`<div class="card locked"><h3>共闘レイド ???</h3><p>🔒 ★1「${DUNGEONS[0].name}」を踏破すると解放</p></div>`;
+    else{const q=raidGear();h+=`<div class="card" style="border-color:#3d8a90;box-shadow:0 0 14px rgba(80,200,210,.2)"><h3>共闘レイド：巨神ガルドラ ${(S.kills||{}).titan?`<span class="tag ok">討伐 ${S.kills.titan}回</span>`:''}</h3>
       <p>部屋をひらいて最大4人で戦う。足りない分はCPUの仲間が入るので、ひとりでも遊べる。</p>
-      <p style="font-size:12px;color:#bba78a;margin-top:2px">いまは報酬なし。装備の強さは関係なく、倒れても装備は失わない。</p>
-      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="raid">挑戦する</button></div></div>`;
+      <p style="font-size:12px;color:#bba78a;margin-top:2px">とても手ごわい。★5の装備を+5まで強化してからがおすすめ。倒れても装備は失わない。</p>
+      <p style="font-size:12px;color:#9fd8d4;margin-top:2px">いまの装備の強さ（おすすめの装備を100%として）：攻撃 ${Math.round(q.d*100)}%／体勢 ${Math.round(q.p*100)}%／耐久 ${Math.round(100/q.t)}%</p>
+      <div class="rt">討伐の報酬</div><div class="row">${chip('titan',MATS.titan.n+' ×3〜5')}${chip('titancore',`${MATS.titancore.n}（${Math.round(RAID_CORE_RATE*100)}%）`)}</div>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-act="raid">挑戦する</button></div></div>`}
     DUNGEONS.forEach((D,i)=>{const lock=!unlocked(i),open=OPEN_DETAIL[D.id]&&!lock;
       // 前のダンジョンを踏破していないうちは、星の数だけ見せて名前・説明は「???」
       h+=`<div class="card ${lock?'locked':''}"><h3>${'★'.repeat(D.stars)} ${lock?'???':`${D.name}（全${D.floors.length}階）`} ${S.cleared[D.id]?'<span class="tag ok">踏破済</span>':''}</h3>
@@ -1063,6 +1102,7 @@ function renderHub(){
       ${row('会心ダメージ',cmp(cm,CRIT_MUL,v=>'×'+v.toFixed(2)),'会心が出たときのダメージ倍率（基本 ×1.8）')}
       ${row('1ヒットの平均ダメージ',Math.round(avg),'会心も込みの目安（こすりの速さで増える）')}
       ${row('部位ダメージ',cmp(perk('part'),1,x2),'部位を壊すときのダメージ倍率')}
+      ${raidUnlocked()?row('共闘レイドの強さ',Math.round(raidGear().d*100)+'%','三宝剣トライアド＋魂石一式の+5を100%とした、与えるダメージの目安'):''}
       ${w.gacha?row('ボス武器の効果','',perkText(w.perk)):''}
     </table></div>`;
     h+=`<div class="card"><h3>🛡 パリィ・回避</h3><table class="stt">
@@ -1079,6 +1119,9 @@ function renderHub(){
       ${perk('dmgCut')?row('被ダメージカット',`<span class="up">${pct(Math.min(0.8,perk('dmgCut')))}</span>`,'攻撃・落下物・毒すべて'):''}
       ${perk('heal')?row('パリィ成功で回復',`<span class="up">HP +${+perk('heal').toFixed(1)}</span>`):''}
     </table></div>`;
+    const kl=S.kills||{};h+=`<div class="card"><h3>🎖 称号 <span style="font-size:12px;color:#bba78a;font-weight:700">いま：${myTitle()||'なし'}</span></h3><p style="font-size:12px;color:#a89478">ボスを倒した数でもらえる。押すと選べて、共闘レイドの名前に付く（もう一度押すと外れる）。</p>
+      ${Object.keys(TITLES).map(b=>{const n=kl[b]||0,N=titleN(b),nx=N.find(v=>v>n),D=DUNGEONS.find(d=>d.floors[d.floors.length-1]===b),nm=n?(D?EN(b).name:'巨神ガルドラ'):'???';
+        return `<div class="rt">${D?'★'.repeat(D.stars):'共闘レイド'} ${nm}　討伐 ${n}体${nx?`（次の称号まで あと${nx-n}体）`:''}</div><div class="row">${TITLES[b].map((t,i)=>n>=N[i]?`<button class="btn ${S.title===t?'':'sub2'} mini" data-act="title" data-v="${t}">${t}${S.title===t?' ✔':''}</button>`:`<span class="tag">🔒 ${N[i]}体</span>`).join('')}</div>`}).join('')}</div>`;
   }else if(tab==='inv'){
     // 持ち物：武器・防具はここから装備できる（作成と強化は工房）
     h+=`<div class="subtabs">${[['w','武器'],['a','防具'],['m','素材']].map(([k,n])=>`<button class="${invTab===k?'on':''}" data-act="itab" data-v="${k}">${n}</button>`).join('')}</div>`;
@@ -1126,7 +1169,8 @@ function renderHub(){
     <div class="sect">🛠 装備をそろえる</div><ul>
     <li>集めた素材で、<b>工房</b>で武器と防具を作って強化する。</li>
     <li>装備には<b>パリィ・会心・回避・バランス</b>の得意分野がある。数値は<b>ステータス</b>で見られる。</li>
-    <li>ボスを倒すと、たまに<b>討伐の証</b>が出る。<b>ガチャ</b>で特別なボス武器が当たるかも。</li></ul>
+    <li>ボスを倒すと、たまに<b>討伐の証</b>が出る。<b>ガチャ</b>で特別なボス武器が当たるかも。</li>
+    <li><b>共闘レイド</b>の巨神を倒すと、そこでしか手に入らない素材がもらえる。ボスを倒した数で<b>称号</b>も増える（ステータスで選べる）。</li></ul>
     <div class="sect">🗺 ダンジョン</div><ul>
     <li>決まった階をクリアしたときだけ「<b>帰還</b>」できる。帰れば手に入れた素材は自分のものになる。</li>
     <li><b>倒れると</b>その探索の素材をすべて失い、装備もいくつか失う。引き際が大事！</li>
@@ -1142,7 +1186,8 @@ function renderHub(){
 }
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.tab;renderHub()}});
 $('#panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const act=b.dataset.act;
-  if(act==='raid')Raid.open();
+  if(act==='raid'){if(raidUnlocked())Raid.open()}
+  else if(act==='title'){S.title=S.title===b.dataset.v?'':b.dataset.v;save();renderHub()}
   else if(act==='hunt')startDungeon(+b.dataset.i);
   else if(act==='rush')startRush(+b.dataset.l);
   else if(act==='ura')startDungeon(+b.dataset.i,+b.dataset.k);
@@ -1599,6 +1644,7 @@ function victory(){
   if(!RUN.rush)B.E.drops.forEach(([k,a,b])=>{const n=uraQty(ri(a,b));if(n>0){drops[k]=n;B.loot[k]=(B.loot[k]||0)+n}});
   if(!RUN.rush)B.E.rares.forEach(([k,p])=>{if(Math.random()<p*rm){rares[k]=1;B.loot[k]=(B.loot[k]||0)+1}});
   const t=B.tf;burst(t.x,t.y,B.E.glow,70,650,true);
+  if(!B.E.minion&&!RUN.test&&!TUT){const nt=addKill(B.E.id);if(nt)setTimeout(()=>toast(`称号「${nt}」を手に入れた！（ステータスで選べる）`),1500)}
   // ボスは25%で「討伐の証」（ガチャ1回ぶん）
   B.gotProof=false;const pk='proof_'+B.E.id;
   if(!RUN.rush&&!B.E.minion&&MATS[pk]&&Math.random()<PROOF_RATE){B.gotProof=true;B.loot[pk]=(B.loot[pk]||0)+1;dropIcon(pk,t.x,t.y,0.7);
@@ -3606,20 +3652,24 @@ async function initNet(){if(NET.room){lobbyPres();return}try{NET.room=window.cla
 const lobbyPres=()=>{if(NET.room)NET.room.presence({n:myName,open:RM&&RM.host&&SC==='wait'?RM.id:'',c:RM?RM.l.length:0}).catch(()=>{NET.st='この権限では部屋をひらけないようです。CPUの仲間とは戦えます。';if(SC==='lobby')ui()})};
 // RM：部屋 {id,host,nr,me,hid,l:[{id,n}]}
 let RM=null,SC='lobby',G=null,msg='';
+// 装備の強さ（raidGear）と称号。まとめ役が受けるダメージ・体勢ゲージに使う分だけ送る
+let MG={h:1,c:.14,m:1.9,sp:'',w:1};
+const myInfo=()=>{MG=raidGear();return{n:myName,t:myTitle(),g:[MG.t,MG.p,MG.hl].map(v=>+v.toFixed(3))}};
+const okT=v=>TITLE_NAMES.includes(v)?v:'',okG=g=>{const a=Array.isArray(g)?g:[];return[cl(+a[0]||1,.15,4),cl(+a[1]||1,.3,4),cl(+a[2]||0,0,5)]};
 const clean=s=>String(s||'だれか').slice(0,14);
 const meOf=nr=>{const p=nr.peers().find(p=>p.sameTab);return p?p.peer:''};
 async function openRoom(){au();if(!NET.room)return;const id=Math.random().toString(36).slice(2,8);SC='busy';ui();
- try{const nr=await NET.room.join('r-'+id);RM={id,host:true,nr,l:[]};await waitMe(nr);RM.me=RM.hid=meOf(nr);RM.l=[{id:RM.me,n:myName}];wire(nr);SC='wait';lobbyPres()}catch(e){RM=null;SC='lobby';msg='部屋をひらけませんでした。もう一度ためしてください。'}ui()}
+ try{const nr=await NET.room.join('r-'+id);RM={id,host:true,nr,l:[]};await waitMe(nr);RM.me=RM.hid=meOf(nr);RM.l=[{id:RM.me,...myInfo()}];wire(nr);SC='wait';lobbyPres()}catch(e){RM=null;SC='lobby';msg='部屋をひらけませんでした。もう一度ためしてください。'}ui()}
 async function joinRoom(id,hid){au();SC='busy';ui();try{const nr=await NET.room.join('r-'+id);await waitMe(nr);RM={id,host:false,nr,hid,me:meOf(nr),l:[]};wire(nr);SC='wait';
-  const rm=RM;let n=0;const hi=()=>{if(RM!==rm||RM.l.length||SC!=='wait')return;if(++n>12){leave('部屋に入れませんでした');return}nr.emit('hi',{n:myName}).catch(()=>{});setTimeout(hi,900)};hi()}catch(e){RM=null;SC='lobby';msg='部屋に入れませんでした。'}ui()}
+  const rm=RM;let n=0;const hi=()=>{if(RM!==rm||RM.l.length||SC!=='wait')return;if(++n>12){leave('部屋に入れませんでした');return}nr.emit('hi',myInfo()).catch(()=>{});setTimeout(hi,900)};hi()}catch(e){RM=null;SC='lobby';msg='部屋に入れませんでした。'}ui()}
 const waitMe=async nr=>{for(let i=0;i<60&&!(meOf(nr)&&(!nr.connected||nr.connected()));i++)await new Promise(r=>setTimeout(r,200))};
 function leave(m){if(RM&&RM.nr)try{RM.nr.leave()}catch(e){}RM=null;G=null;SC='lobby';bgm('hub');msg=m||'';lobbyPres();ui()}
 function wire(nr){const h=f=>m=>{if(m.isMe||!RM||RM.nr!==nr)return;f(m.data||{},m.peer)},fromHost=f=>h((d,p)=>{if(p===RM.hid&&!RM.host)f(d)});
- nr.on('hi',h((d,p)=>{if(!RM.host)return;if(SC==='wait'&&RM.l.length<MAXP&&!RM.l.some(q=>q.id===p)){RM.l.push({id:p,n:clean(d.n)});tone(660,880,.2,.1);lobbyPres()}if(SC==='wait'){nr.emit('mem',{l:RM.l}).catch(()=>{});ui()}}));
- nr.on('mem',fromHost(d=>{if(!Array.isArray(d.l))return;RM.l=d.l.slice(0,MAXP).map(q=>({id:String(q.id),n:clean(q.n)}));if(!RM.l.some(q=>q.id===RM.me)){leave('部屋がいっぱいでした');return}if(SC==='wait')ui()}));
+ nr.on('hi',h((d,p)=>{if(!RM.host)return;if(SC==='wait'&&RM.l.length<MAXP&&!RM.l.some(q=>q.id===p)){RM.l.push({id:p,n:clean(d.n),t:okT(d.t),g:okG(d.g)});tone(660,880,.2,.1);lobbyPres()}if(SC==='wait'){nr.emit('mem',{l:RM.l}).catch(()=>{});ui()}}));
+ nr.on('mem',fromHost(d=>{if(!Array.isArray(d.l))return;RM.l=d.l.slice(0,MAXP).map(q=>({id:String(q.id),n:clean(q.n),t:okT(q.t)}));if(!RM.l.some(q=>q.id===RM.me)){leave('部屋がいっぱいでした');return}if(SC==='wait')ui()}));
  nr.on('st',fromHost(d=>onState(d)));nr.on('atk',fromHost(d=>startAtk(d)));nr.on('fx',fromHost(d=>showRes(d.who,d)));
  nr.on('res',h((d,p)=>{showRes(p,d);if(RM.host&&G)hostRes(p,d)}));
- nr.on('dmg',h((d,p)=>{if(RM.host&&G)hostDmg(p,cl(+d.v||0,0,500));allyHit(p)}));
+ nr.on('dmg',h((d,p)=>{if(RM.host&&G)hostDmg(p,cl(+d.v||0,0,1500));allyHit(p)}));
  nr.on('hb',h((d,p)=>{if(RM.host)(RM.hb=RM.hb||{})[p]=T}));
  nr.on('rev',h((d,p)=>{const f=RM.host&&G&&G.ps.find(q=>q.id===p);if(f&&f.hp>0&&d.id!==p)hostRev(d.id)}));   // 倒れている人のタップと、自分へのタップは数えない
  nr.onPeers(ch=>{if(!RM||RM.nr!==nr)return;for(const p of ch.left||[]){if(!RM.host&&p.peer===RM.hid){leave('部屋をひらいた人が抜けました');return}
@@ -3628,20 +3678,22 @@ const send=(t,d)=>{if(RM&&RM.nr)RM.nr.emit(t,d).catch(()=>{})};
 
 // ===== 戦闘の進行（部屋をひらいた人の端末がまとめ役） =====
 // 攻撃は「これから何が来るか」を先に配り、パリィの判定は各自の画面でする → 通信の遅れで判定がずれない
-function depart(){au();const l=RM?RM.l:[{id:'me',n:myName}],ps=l.map(q=>({id:q.id,n:q.n,hp:PHP,dmg:0,pf:0,rv:0,ct:0}));if(!RM)RM={host:true,solo:true,me:'me',hid:'me',l};
+function depart(){au();const mi=myInfo(),l=RM?RM.l:[{id:'me',...mi}],ps=l.map(q=>({id:q.id,n:q.n,tl:okT(q.t),g:okG(q.g),hp:PHP,dmg:0,pf:0,rv:0,ct:0}));if(!RM)RM={host:true,solo:true,me:'me',hid:'me',l};
  for(let i=0;ps.length<MAXP;i++)ps.push({id:'ai'+i,n:AIN[i],ai:true,hp:PHP,dmg:0,pf:0,rv:0,ct:0});
  newG(ps);G.max=G.hp=HP_PER*ps.length;SC='fight';bgm('raid');lobbyPres();ui();hostSend()}
 function newG(ps){G={ps,hp:1,max:1,pos:0,need:NEED0,ch:0,ph:'in',tm:3.4,n:0,at:[],res:{},brk:0,t:0,sw:9,ang:-60,hurt:0,ds:0,dt:0,co:0,end:0,slump:0,fist:{L:null,R:null},pk:{}};boom(1);shake=20}
 const snap=()=>({ps:G.ps,hp:Math.max(0,Math.round(G.hp)),max:G.max,pos:G.pos,need:G.need,ph:G.ph,tm:G.tm});
 let snapT=0;const hostSend=()=>{snapT=.4;if(RM&&!RM.solo)send('st',snap())};
-function onState(d){if(!Array.isArray(d.ps))return;const ps=d.ps.slice(0,MAXP).map(q=>({id:String(q.id),n:clean(q.n)+(q.ai&&!/CPU/.test(q.n)?'':''),ai:!!q.ai,hp:+q.hp||0,dmg:+q.dmg||0,pf:+q.pf||0,rv:+q.rv||0,ct:+q.ct||0}));
+function onState(d){if(!Array.isArray(d.ps))return;const ps=d.ps.slice(0,MAXP).map(q=>({tl:okT(q.tl),id:String(q.id),n:clean(q.n)+(q.ai&&!/CPU/.test(q.n)?'':''),ai:!!q.ai,hp:+q.hp||0,dmg:+q.dmg||0,pf:+q.pf||0,rv:+q.rv||0,ct:+q.ct||0}));
  RM.seen=T;if(!G||d.ph==='in'&&(G.ph==='win'||G.ph==='lose')){newG(ps);SC='fight';bgm('raid');ui()}const old=G.ph;G.ps=ps;G.hp=+d.hp||0;G.max=+d.max||1;G.pos=+d.pos||0;G.need=+d.need||NEED0;G.tm=+d.tm||0;if(d.ph!==old){G.ph=String(d.ph);phaseFx(old)}}
 const alive=()=>G.ps.filter(p=>p.hp>0),rage=()=>G.hp<G.max*.6,fury=()=>G.hp<G.max*.25;
 function phaseFx(old){if(G.ph==='brk'){G.at=[];G.brk=0;G.co=0;flash=.5;flashC='#ffd080';shake=24;fl('体勢崩し！',W/2,H*.3,S*.13,'#ffd04a',1.6);fl('核をこすって斬れ！',W/2,H*.62,S*.062,'#fff',1.8);boom(1);tone(300,1200,.5,.12,'sawtooth')}
  if(old==='brk'&&G.ph==='idle'){boom(.8);shake=14;eyeF=1;fl(fury()?'巨神、最後の力！':rage()?'巨神が怒り狂った！':'巨神が立ち上がった',W/2,H*.3,S*.06,'#ff8a5a',1.2)}
  if(G.ph==='win'||G.ph==='lose')bgm(null);
- if(G.ph==='win'){G.end=0;flash=1.2;flashC='#ffffff';shake=30;boom(1.2);clang(1.4,1);for(let i=0;i<5;i++)burst(W/2+(R()-.5)*S,H*.3+(R()-.5)*S*.5,i%2?'#ffb050':'#fff0c0',50,700);[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,f,.9,.1,'triangle',.8+i*.11));setTimeout(ui,3000)}
+ if(G.ph==='win'){reward();G.end=0;flash=1.2;flashC='#ffffff';shake=30;boom(1.2);clang(1.4,1);for(let i=0;i<5;i++)burst(W/2+(R()-.5)*S,H*.3+(R()-.5)*S*.5,i%2?'#ffb050':'#fff0c0',50,700);[523,659,784,1047,1319,1568].forEach((f,i)=>tone(f,f,.9,.1,'triangle',.8+i*.11));setTimeout(ui,3000)}
  if(G.ph==='lose'){G.end=0;tone(200,50,1.6,.3,'sawtooth');setTimeout(ui,1800)}}
+// 討伐の報酬：各自の端末で、自分のセーブに入れる（1戦に1回だけ）
+function reward(){if(G.rw)return;const n=3+Math.floor(R()*3),co=R()<RAID_CORE_RATE?1:0;addMat('titan',n);if(co)addMat('titancore',1);G.rw={n,co,tt:addKill('titan')};save()}
 const setPh=(p,tm)=>{const o=G.ph;G.ph=p;G.tm=tm;phaseFx(o);hostSend()};
 function hostTick(d){G.tm-=d;snapT-=d;if(snapT<=0)hostSend();
  for(const q of G.ps)if(q.ai&&q.hp>0){const f=G.ps.find(z=>z.hp<=0);if(f&&R()<d*1.6)hostRev(f.id)}   // CPUも倒れた仲間を起こす
@@ -3657,9 +3709,9 @@ function hostAtk(){const al2=alive(),r=rage(),f=fury(),n=G.n++;let k;
  const w={smash:1.6,aim:1.15,rock:1.05,feint:1.0,combo:.74}[k]*(f?.78:r?.87:1),dirs={},who=k==='aim'?(r&&al2.length>2?[...al2].sort(()=>R()-.5).slice(0,2):[al2[Math.floor(R()*al2.length)]]):al2,hl=k==='feint'||(f&&k==='smash')?.3+R()*.35:0;
  for(const q of who)dirs[q.id]=k==='smash'?'U':DK[Math.floor(R()*5)];const a={id:n,k,w,hl,dirs};G.ha={...a,ht:0,hh:a.hl,got:{},ai:Object.fromEntries(who.map(q=>[q.id,(R()-.5)*.16]))};
  G.ph='atk';hostSend();send('atk',a);startAtk(a)}
-const hurt=(q,v)=>{if(q.hp<=0)return;q.hp=Math.max(0,q.hp-v);if(!q.hp)q.rv=0};
+const hurt=(q,v)=>{if(q.hp<=0)return;q.hp=Math.max(0,q.hp-v*(q.g?q.g[0]:1));if(q.hp<.5)q.hp=0;if(!q.hp)q.rv=0};
 function hostRes(id,d){const a=G.ha,q=G.ps.find(p=>p.id===id);if(!a||!q||d.id!==a.id||!a.dirs[id]||a.got[id]!==undefined)return;const ok=[0,1,2].includes(d.ok)?d.ok:0;a.got[id]=ok;
- if(ok){const g=(ok===2?GAIN_P:GAIN)*(a.k==='aim'?G.ps.length*.7/Object.keys(a.dirs).length:1)*(a.k==='smash'?1.3:a.k==='combo'?.6:1)/alive().length;G.pos+=g;q.ct+=g;if(ok===2)q.pf++}
+ if(ok){const g=(ok===2?GAIN_P:GAIN)*(a.k==='aim'?G.ps.length*.7/Object.keys(a.dirs).length:1)*(a.k==='smash'?1.3:a.k==='combo'?.6:1)/alive().length*(q.g?q.g[1]:1);if(q.g&&q.hp>0)q.hp=Math.min(PHP,q.hp+q.g[2]);G.pos+=g;q.ct+=g;if(ok===2)q.pf++}
  else{hurt(q,HIT[a.k]||26);G.pos=Math.max(0,G.pos-LOSE)}hostSend()}
 function hostEnd(a){const v=Object.values(a.got);if(a.k==='smash'&&v.length>1&&v.every(Boolean)){G.pos+=ALLBONUS;for(const q of G.ps)q.ct+=ALLBONUS/G.ps.length;send('fx',{who:'*',ok:3});showRes('*',{ok:3})}
  else if(a.k==='smash'&&v.some(z=>!z)){for(const q of G.ps)hurt(q,WAVE);send('fx',{who:'*',ok:0});showRes('*',{ok:0})}
@@ -3672,17 +3724,22 @@ function startAtk(a){if(!G||typeof a.dirs!=='object')return;G.at.push({...a,t:0,
 if(a.k==='combo'&&G.lk!=='combo')fl('連撃！',W/2,H*.3,S*.08,'#ffb060',.8);G.lk=a.k;
  if(a.k==='smash'){fl('全員で受け止めろ！',W/2,H*.3,S*.075,'#ff6a4a',1.3);eyeF=1}
  else if(a.k==='aim'){const q=G.ps.find(p=>a.dirs[p.id]);if(q)fl(q.id===RM.me?'狙われている！':q.n+'が狙われている！',W/2,H*.3,S*.06,q.id===RM.me?'#ff6a4a':'#ffd9a0',1.1)}}
+const early=()=>EARLY*MG.w;   // パリィ受付を延ばす装備の分
 const cur=()=>G&&G.at.find(a=>a.my&&!a.done);
 function swipe(ang){const a=cur();G.sw=0;G.ang=ang;if(!a){tone(500,250,.12,.05);return}
- const df=Math.abs(((ang-DIR[a.my])%360+540)%360-180);if(a.hl&&a.t>=a.w*.4&&a.t<a.w-EARLY)return result(a,0,'フェイント！ 釣られた');if(a.t<a.w-EARLY-.12){tone(300,200,.12,.08);return}
- if(a.t<a.w-EARLY||df>45)return result(a,0,df>45?'向きが違う！':'早い！');result(a,Math.abs(a.t-a.w)<=PERFECT?2:1)}
+ const df=Math.abs(((ang-DIR[a.my])%360+540)%360-180);if(a.hl&&a.t>=a.w*.4&&a.t<a.w-early())return result(a,0,'フェイント！ 釣られた');if(a.t<a.w-early()-.12){tone(300,200,.12,.08);return}
+ if(a.t<a.w-early()||df>45)return result(a,0,df>45?'向きが違う！':'早い！');result(a,Math.abs(a.t-a.w)<=PERFECT*MG.w?2:1)}
 function result(a,ok,why){a.done=true;const r={id:a.id,ok};if(why)fl(why,W/2,H*.56,S*.06,'#ff9a7a');showRes(RM.me,r);send('res',r);if(RM.host)hostRes(RM.me,r)}
 function showRes(id,r){if(!G)return;if(id==='*'&&!r.ok){fl('衝撃波！',W/2,H*.42,S*.1,'#ff7a4a',1.2);G.hurt=.4;shake=30;boom(1);return}if(id==='*'){fl('全員パリィ！！',W/2,H*.36,S*.12,'#8ff0ff',1.5);flash=.6;flashC='#bff6ff';shake=26;clang(1.3,1);return}
  const p=pos(id);if(!p)return;const me=id===RM.me,a=G.at.find(a=>a.id===r.id),q=[p.x,p.y-S*(me?.3:.19)],an=a?DIR[a.dirs[id]]:-90;if(a)a.hit[id]={ok:r.ok,t:0};G.pk[id]={t:0,ang:an,ok:r.ok};
  if(r.ok){clang(me?1:.35,r.ok===2);burst(...q,r.ok===2?'#fff0a0':'#bfe8ff',me?46:16,me?620:300);if(me){shake=Math.max(shake,r.ok===2?15:9);G.sw=0;G.ang=an;if(r.ok===2){flash=.25;flashC='#fff6c0'}}fl(r.ok===2?'PERFECT!':'パリィ！',q[0],q[1]-S*.05,S*(me?.09:.042),r.ok===2?'#fff27a':'#9fe0ff')}
  else{if(me){G.hurt=.5;shake=20;boom(.8)}burst(...q,'#ff6a4a',me?26:10,340);fl('痛っ！',q[0],q[1],S*(me?.07:.038),'#ff7a5a')}}
 function allyHit(id){if(!G||id===RM.me)return;const p=pos(id);if(!p)return;const c=core();G.pk[id]={t:0,ang:-90+(R()-.5)*90,ok:1};G.co++;const px=c.x+(R()-.5)*S*.3,py=c.y+(R()-.5)*S*.3;slashes.push({x:px,y:py,a:R()*TAU,l:.2,c:COL[p.i],z:.7});burst(px,py,'#ffb050',4,260)}
-function rub(px,py,ang,sp){if(!G||G.ph!=='brk'||pMe().hp<=0||py>H*.72)return;const cr=R()<.14,v=Math.round((20+Math.min(20,sp/90))*(cr?1.9:1));G.ds+=v;G.co++;G.sw=0;G.ang=ang*180/Math.PI;slashes.push({x:px,y:py,a:ang,l:.22,c:'#ffffff',z:1.2});burst(px,py,cr?'#ff7a4a':'#ffd98a',cr?18:9,380);shake=Math.max(shake,cr?9:5);fl(cr?'会心 '+v:''+v,px+(R()-.5)*30,py-14,S*(cr?.075:.052),cr?'#ff8a5a':'#fff',.7);tone(cr?900:640,200,.09,.12,'square');noise(.06,.22,3500)}
+// 武器の追加効果（固定ダメージ）。毒だけは0.3秒ごとに5回に分けて入る（崩しが終わったら止まる）
+function special(px,py){const[v,n,c]=RAID_SP[MG.sp];fl(n+'！',px,py-S*.1,S*.085,c,1.1);shake=Math.max(shake,14);burst(px,py,c,40,520);tone(1300,160,.45,.2,'sawtooth');noise(.3,.4,2600);
+ if(MG.sp==='gPoison')G.ps_={n:5,t:.3};else{G.ds+=v;fl(''+v,px,py-S*.02,S*.08,c,1)}}
+function poison(d){const q=G.ps_;if(!q)return;if(G.ph!=='brk'){G.ps_=null;return}if((q.t-=d)<=0){q.t=.3;const v=RAID_SP.gPoison[0]/5,c=core();G.ds+=v;fl(''+v,c.x+(R()-.5)*S*.3,c.y,S*.06,'#b0ff40',.7);if(--q.n<=0)G.ps_=null}}
+function rub(px,py,ang,sp){if(!G||G.ph!=='brk'||pMe().hp<=0||py>H*.72)return;const cr=R()<MG.c,v=Math.max(1,Math.round((20+Math.min(20,sp/90))*MG.h*RAID_HIT*(cr?MG.m:1)));G.ds+=v;if(MG.sp&&R()<RAID_SP_CH)special(px,py);G.co++;G.sw=0;G.ang=ang*180/Math.PI;slashes.push({x:px,y:py,a:ang,l:.22,c:'#ffffff',z:1.2});burst(px,py,cr?'#ff7a4a':'#ffd98a',cr?18:9,380);shake=Math.max(shake,cr?9:5);fl(cr?'会心 '+v:''+v,px+(R()-.5)*30,py-14,S*(cr?.075:.052),cr?'#ff8a5a':'#fff',.7);tone(cr?900:640,200,.09,.12,'square');noise(.06,.22,3500)}
 const pMe=()=>G.ps.find(p=>p.id===RM.me)||{hp:0};
 let P=null;
 cv.addEventListener('pointerdown',e=>{if(!G)return;P={sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,ac:0,t:performance.now(),lh:0,used:false};
@@ -3754,7 +3811,7 @@ function rocksDraw(){for(const a of G.at){if(!RK(a.k))continue;for(const id in a
   x.save();x.translate(px,py);x.rotate(T*4);rock(Array.from({length:8},(_,i)=>{const r=z*(.8+J[i+p.k*8]*.35);return[Math.cos(i/8*TAU)*r,Math.sin(i/8*TAU)*r]}),'#a89a88','#40403c',5);x.restore();x.restore()}}}
 // タイミングの輪は、攻撃が来る側に出す（矢印は出さない。輪が出た方へスワイプする）
 let dimA=0;
-function ring(){const a=cur();if(!a||a.t>a.w+LATE)return;const p=pos(RM.me),an=DIR[a.my]*Math.PI/180,q=[p.x+Math.cos(an)*S*.27,p.y-S*.3+Math.sin(an)*S*.27],k=cl((a.w-a.t)/a.w),go=a.t>=a.w-EARLY,big=!RK(a.k);x.lineWidth=S*(big?.02:.014);x.strokeStyle='#ffffff99';x.beginPath();x.arc(...q,S*.09,0,TAU);x.stroke();x.strokeStyle=go?'#ffe84a':big?'#ff4a2a':'#ff9a3a';x.beginPath();x.arc(...q,S*(.09+.2*k),0,TAU);x.stroke();
+function ring(){const a=cur();if(!a||a.t>a.w+LATE)return;const p=pos(RM.me),an=DIR[a.my]*Math.PI/180,q=[p.x+Math.cos(an)*S*.27,p.y-S*.3+Math.sin(an)*S*.27],k=cl((a.w-a.t)/a.w),go=a.t>=a.w-early(),big=!RK(a.k);x.lineWidth=S*(big?.02:.014);x.strokeStyle='#ffffff99';x.beginPath();x.arc(...q,S*.09,0,TAU);x.stroke();x.strokeStyle=go?'#ffe84a':big?'#ff4a2a':'#ff9a3a';x.beginPath();x.arc(...q,S*(.09+.2*k),0,TAU);x.stroke();
 }
 function hud(){const w=Math.min(W-28,S*1.05),l=W/2-w/2,y=H*.052;txt(BOSS,l,y-S*.018,S*.056,'#fff','1','left');txt(`${Math.ceil(cl(G.hp/G.max)*100)}%`,l+w,y-S*.018,S*.05,'#ffd9a0',1,'right');
  x.fillStyle='#04090cdd';x.fillRect(l-3,y-3,w+6,S*.036+6);G.sh=mix(G.sh??G.hp,G.hp,.06);x.fillStyle='#ffe0a0';x.fillRect(l,y,w*cl(G.sh/G.max),S*.036);x.fillStyle=lg(y,y+S*.036,'#ff7a4a','#c02a1a');x.fillRect(l,y,w*cl(G.hp/G.max),S*.036);x.fillStyle='#04090c';x.fillRect(l+w*.5,y,2,S*.036);
@@ -3769,7 +3826,7 @@ function draw(){x.setTransform(D,0,0,D,0,0);x.save();if(!calm)x.translate((R()-.
  x.save();x.globalCompositeOperation='lighter';x.lineCap='round';for(const s of slashes){const k=s.l/.22,L=S*.17*s.z;x.strokeStyle=al(s.c,k);x.lineWidth=S*.02*k*s.z;x.beginPath();x.moveTo(s.x-Math.cos(s.a)*L,s.y-Math.sin(s.a)*L);x.lineTo(s.x+Math.cos(s.a)*L,s.y+Math.sin(s.a)*L);x.stroke()}for(const q of parts){x.fillStyle=al(q.c,q.l*1.5);x.beginPath();x.arc(q.x,q.y,q.r,0,TAU);x.fill()}x.restore();
  for(const f of floats){const k=1-f.l/f.m,z=f.z*(1+.5*Math.pow(1-cl(k/.12),2));txt(f.s,cl(f.x,S*.1,W-S*.1),f.y-k*S*.06,Math.min(z,(W-20)/Math.max(1,f.s.length)),f.c,f.l/f.m*2.2)}
  if(G){if(G.ph==='in'){const a=cl((3.4-G.tm)/.5)*cl(G.tm/.5);txt(BOSS,W/2,H*.62,S*.13,'#ffb060',a);txt('来るぞ、構えろ！',W/2,H*.62+S*.08,S*.05,'#fff',a)}else if(G.ph!=='win'){hud();if(G.ph!=='lose')drawDown()}
-  if(G.ph==='win'&&G.end>1.4){const a=sm((G.end-1.4)*2);txt('討伐！',W/2,H*.2,S*.21*(1.5-.5*a),'#ffd84a',a);const l=[...G.ps].sort((p,q)=>q.dmg-p.dmg);l.forEach((p,i)=>{const y=H*.29+i*S*.1,b=cl((G.end-1.7-i*.15)*3),i0=G.ps.indexOf(p);x.globalAlpha=b;x.fillStyle='#04090ccc';x.fillRect(W/2-S*.45,y-S*.055,S*.9,S*.08);x.fillStyle=al(COL[i0],.55);x.fillRect(W/2-S*.45,y-S*.055,S*.9*p.dmg/(l[0].dmg||1),S*.08);x.globalAlpha=1;const f=`800 ${S*.044}px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif`;txt(p.n,W/2-S*.42,y,S*.044,'#fff',b,'left',f);txt(`${p.dmg}　PERFECT ${p.pf}`,W/2+S*.42,y,S*.044,'#ffe9b0',b,'right',f)})}
+  if(G.ph==='win'&&G.end>1.4){const a=sm((G.end-1.4)*2);txt('討伐！',W/2,H*.2,S*.21*(1.5-.5*a),'#ffd84a',a);const l=[...G.ps].sort((p,q)=>q.dmg-p.dmg);l.forEach((p,i)=>{const y=H*.29+i*S*.1,b=cl((G.end-1.7-i*.15)*3),i0=G.ps.indexOf(p);x.globalAlpha=b;x.fillStyle='#04090ccc';x.fillRect(W/2-S*.45,y-S*.055,S*.9,S*.08);x.fillStyle=al(COL[i0],.55);x.fillRect(W/2-S*.45,y-S*.055,S*.9*p.dmg/(l[0].dmg||1),S*.08);x.globalAlpha=1;const f=`800 ${S*.044}px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif`;txt((p.tl?`【${p.tl}】`:'')+p.n,W/2-S*.42,y,p.tl?S*.034:S*.044,'#fff',b,'left',p.tl?f.replace(/[\d.]+px/,S*.034+'px'):f);txt(`${p.dmg}　PERFECT ${p.pf}`,W/2+S*.42,y,S*.044,'#ffe9b0',b,'right',f)})}
   if(G.ph==='lose')txt('全滅……',W/2,H*.3,S*.17,'#ff7a5a',G.end*1.5)
   if(G.hurt>0){x.fillStyle=rg(W/2,H/2,Math.max(W,H)*.7,'#ff200000',al('#ff2000',G.hurt));x.fillRect(-40,-40,W+80,H+80)}}
  x.restore();if(flash>0){x.fillStyle=al(flashC,flash*(calm?.3:.8));x.fillRect(0,0,W,H)}}
@@ -3781,7 +3838,7 @@ function drawDown(){(G.dn||[]).forEach((q,i)=>{const a=cl(q.t/.15)*cl((2.4-q.t)/
 function tick(d){T+=d;shake*=Math.pow(.004,d);flash=Math.max(0,flash-d*2.6);eyeF*=Math.pow(.15,d);for(const q of parts){q.x+=q.u*d;q.y+=q.v*d;q.v+=600*d;q.u*=.985;q.l-=d}parts=parts.filter(q=>q.l>0);for(const l of[floats,slashes])for(let i=l.length;i--;)if((l[i].l-=d)<=0)l.splice(i,1);
  if(G){G.t+=d;G.sw+=d;G.end+=d;G.hurt=Math.max(0,G.hurt-d);downCheck(d);if(G.ph!=='win'&&G.ph!=='lose')bgm(fury()?'raid3':rage()?'raid2':'raid');G.slump+=((G.ph==='brk'?1:0)-G.slump)*Math.min(1,d*7);for(const k in G.pk)G.pk[k].t+=d;
   for(const a of G.at){if(a.hh>0&&a.t>=a.w*.55)a.hh-=d;else a.t+=d;for(const k in a.hit)a.hit[k].t+=d;if(a.my&&!a.done&&a.t>a.w+LATE)result(a,0);if(!a.bm&&!RK(a.k)&&a.t>a.w){a.bm=1;boom(.6);shake=Math.max(shake,12)}}G.at=G.at.filter(a=>a.t<a.w+1);
-  G.dt-=d;if(G.ds&&G.dt<=0){G.dt=.2;const v=G.ds;G.ds=0;if(RM.host)hostDmg(RM.me,v);else send('dmg',{v})}
+  poison(d);G.dt-=d;if(G.ds&&G.dt<=0){G.dt=.2;const v=G.ds;G.ds=0;if(RM.host)hostDmg(RM.me,v);else send('dmg',{v})}
   if(RM&&RM.host)hostTick(d);else G.tm-=d;
   // 生存確認：1秒ごとに合図を送り、とだえた人はCPUに交代。部屋主がとだえたらロビーへ
   if(RM&&!RM.solo&&(hbT-=d)<=0){hbT=1;if(!RM.host){send('hb',1);if(T-(RM.seen||T)>10)leave('部屋をひらいた人とつながらなくなりました')}
@@ -3793,8 +3850,10 @@ function ui(){const u=$('ui'),f=root.activeElement&&root.activeElement.id==='nm'
  if(SC==='busy')u.append(el('p',{textContent:'つないでいます……'}));
  else if(SC==='lobby'){const i=el('input',{id:'nm',value:myName,maxLength:10,autocomplete:'off'});i.oninput=()=>{myName=i.value.trim()||'ハンター';try{localStorage.setItem('parryRaid_name',myName)}catch(e){}};i.onchange=lobbyPres;
   if(msg)u.append(el('p',{textContent:msg}));u.append(el('label',{},'名前',i),el('button',{className:'go',id:'open',textContent:'部屋をひらく',disabled:!NET.room,onclick:openRoom}),rooms(),el('button',{id:'solo',textContent:'CPUの仲間とすぐ戦う',onclick:()=>{msg='';RM=null;depart()}}),el('button',{id:'back',textContent:'拠点へもどる',onclick:close}))}
- else if(SC==='wait'){const m=el('div',{className:'mem'});RM.l.forEach((q,i)=>{const d=el('div',{textContent:q.n+(i?'':'（部屋主）')});d.style.color=COL[i];m.append(d)});u.append(el('p',{textContent:RM.host?`仲間を待っています（${RM.l.length} / ${MAXP}人）。足りない分はCPUが入ります`:RM.l.length?'部屋主が出発するのを待っています':'部屋に入っています……'}),m);if(RM.host)u.append(el('button',{className:'go',id:'dep',textContent:'出発する',onclick:depart}));u.append(el('button',{textContent:'部屋を出る',onclick:()=>leave()}))}
- else if(G&&(G.ph==='win'||G.ph==='lose')){const solo=RM&&RM.solo;if(RM&&RM.host)u.append(el('button',{className:'go',textContent:'もう一度戦う',onclick:()=>{if(solo)RM=null;depart()}}));else u.append(el('p',{textContent:'部屋主が「もう一度戦う」を押すと、次の戦いが始まります'}));u.append(el('button',{textContent:'部屋の一覧へもどる',onclick:()=>leave()}))}
+ else if(SC==='wait'){const m=el('div',{className:'mem'});RM.l.forEach((q,i)=>{const d=el('div',{textContent:(q.t?`【${q.t}】`:'')+q.n+(i?'':'（部屋主）')});d.style.color=COL[i];m.append(d)});u.append(el('p',{textContent:RM.host?`仲間を待っています（${RM.l.length} / ${MAXP}人）。足りない分はCPUが入ります`:RM.l.length?'部屋主が出発するのを待っています':'部屋に入っています……'}),m);if(RM.host)u.append(el('button',{className:'go',id:'dep',textContent:'出発する',onclick:depart}));u.append(el('button',{textContent:'部屋を出る',onclick:()=>leave()}))}
+ else if(G&&(G.ph==='win'||G.ph==='lose')){const solo=RM&&RM.solo;if(G.ph==='win'&&G.rw){const w=G.rw,row=(k,v)=>{const d=el('div',{},el('img',{src:ICON[k],alt:''}),v);d.style.cssText='display:flex;align-items:center;gap:6px;justify-content:center;background:#04090ccc;border-radius:8px;padding:4px 10px';d.firstChild.style.cssText='width:30px;height:30px';return d};
+   u.append(row('titan',`${MATS.titan.n} ×${w.n}`));if(w.co)u.append(row('titancore',`${MATS.titancore.n} ×1`));if(w.tt){const q=el('p',{textContent:`称号「${w.tt}」を手に入れた！`});q.style.cssText='background:#04090ccc;border-radius:8px;padding:4px 10px;color:#ffd84a';u.append(q)}}
+  if(RM&&RM.host)u.append(el('button',{className:'go',textContent:'もう一度戦う',onclick:()=>{if(solo)RM=null;depart()}}));else u.append(el('p',{textContent:'部屋主が「もう一度戦う」を押すと、次の戦いが始まります'}));u.append(el('button',{textContent:'部屋の一覧へもどる',onclick:()=>leave()}))}
  else u.hidden=true}
 function rooms(){const d=el('div',{id:'rms'});d.style.cssText='display:grid;gap:8px';const l=NET.room?NET.room.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.open):[];
  if(!NET.room)d.append(el('p',{textContent:NET.st}));else if(!l.length)d.append(el('p',{textContent:NET.st||'いまひらいている部屋はありません'}));
