@@ -3623,7 +3623,7 @@ const al=(h,a)=>h+Math.round(cl(a)*255).toString(16).padStart(2,'0');
 const BOSS='巨神ガルドラ',MAXP=4,HP_PER=7800,PHP=100;
 const EARLY=.24,LATE=.12,PERFECT=.09;           // パリィの受付（着弾の前・後）
 const NEED0=110,NEED_UP=20,NEED_MAX=190,GAIN=25,GAIN_P=38,ALLBONUS=24;  // 体勢ゲージ（1回ぶんは人数で割る）
-const BREAK=5.2,REVIVE=25;                    // 崩し時間・仲間を起こすタップ数
+const BREAK=5.2,REVIVE=5;                     // 崩し時間・仲間を起こすのに必要な玉の数（全員の合計）
 const HIT={rock:26,combo:17,feint:34,aim:52,smash:44},WAVE=14;   // 失敗したときのダメージ。WAVE＝叩きつけを1人でも失敗したときの全員への衝撃波
 const LOSE=6;                                  // 失敗1回で減る体勢ゲージ
 const RK=k=>k==='rock'||k==='combo'||k==='feint';   // 岩が飛んでくる攻撃
@@ -3777,7 +3777,7 @@ function phaseFx(old){if(G.ph==='brk'){G.at=[];G.brk=0;G.co=0;flash=.5;flashC='#
 function reward(){if(G.rw)return;const n=3+Math.floor(R()*3),co=R()<RAID_CORE_RATE?1:0;addMat('titan',n);if(co)addMat('titancore',1);G.rw={n,co,tt:addKill('titan')};save()}
 const setPh=(p,tm)=>{const o=G.ph;G.ph=p;G.tm=tm;phaseFx(o);hostSend()};
 function hostTick(d){G.tm-=d;snapT-=d;if(snapT<=0)hostSend();
- for(const q of G.ps)if(q.ai&&q.hp>0){const f=G.ps.find(z=>z.hp<=0);if(f&&R()<d*1.6)hostRev(f.id)}   // CPUも倒れた仲間を起こす
+ for(const q of G.ps)if(q.ai&&q.hp>0){const f=G.ps.find(z=>z.hp<=0);if(f&&R()<d/ORB_EVERY)hostRev(f.id)}   // CPUも倒れた仲間を起こす（玉を割るのと同じくらいの速さ）
  if(G.ph==='in'&&G.tm<=0)setPh('idle',.6);
  else if(G.ph==='idle'&&G.tm<=0)hostAtk();
  else if(G.ph==='atk'){const a=G.ha;if(a.hh>0&&a.ht>=a.w*.55)a.hh-=d;else a.ht+=d;
@@ -3798,6 +3798,14 @@ function hostEnd(a){const v=Object.values(a.got);if(a.k==='smash'&&v.length>1&&v
  else if(a.k==='smash'&&v.some(z=>!z)){for(const q of G.ps)hurt(q,WAVE);send('fx',{who:'*',ok:0});showRes('*',{ok:0})}
  if(!alive().length)setPh('lose',9);else if(G.pos>=G.need){G.pos=G.need;setPh('brk',BREAK)}else setPh('idle',G.ch>0?.06:(a.k==='smash'?.75:.35)*(rage()?.65:1))}
 function hostDmg(id,v){if(G.ph!=='brk')return;const q=G.ps.find(p=>p.id===id);if(!q||q.hp<=0)return;q.dmg+=Math.round(v);G.hp-=v;if(G.hp<=0){G.hp=0;setPh('win',99)}}
+// ===== 復活の玉 =====　倒れた仲間の色の玉が、その人の体からときどきふわふわ出る。だれかがタップで割って、合計 REVIVE 個で復活
+//   玉は端末ごとに出す（ほかの人の画面の玉とは別。割った数だけを合計する）
+let orbs=[];const ORB_LIFE=7,ORB_EVERY=10;   // 出てから画面の外へ消えるまで／出る間隔（秒。1人につき。倒れて最初の1個は早めに出る）
+const orbAt=o=>{const p=pos(o.id);if(!p)return[-999,-999];const k=o.t/ORB_LIFE,y0=p.y-S*.1;return[cl(p.x+(W/2+o.d*W*.3-p.x)*k*.7+Math.sin(o.t*1.7+o.r)*S*.06,S*.09,W-S*.09),y0-(y0+S*.15)*Math.pow(k,1.25)+Math.sin(o.t*2.6+o.r)*S*.014]};
+function orbTick(d){for(const o of orbs)o.t+=d;const on=pMe()&&pMe().hp>0&&['idle','atk','brk'].includes(G.ph);orbs=on?orbs.filter(o=>o.t<ORB_LIFE&&G.ps.some(q=>q.id===o.id&&q.hp<=0)):[];if(!on)return;
+ const w=G.ob=G.ob||{};for(const q of G.ps){if(q.hp>0||q.id===RM.me){w[q.id]=1.2;continue}if((w[q.id]=(w[q.id]??1.2)-d)<=0){w[q.id]=ORB_EVERY*(.85+R()*.3);orbs.push({id:q.id,c:COL[G.ps.indexOf(q)],t:0,d:R()*2-1,r:R()*TAU})}}}
+function orbDraw(){for(const o of orbs){const[a,b]=orbAt(o),k=cl(o.t/.5),z=S*.058*(.4+.6*sm(cl(o.t/.6)))*(1+.07*Math.sin(o.t*6));x.save();x.globalAlpha=k;x.save();x.globalCompositeOperation='lighter';x.fillStyle=rg(a,b,z*2.4,al(o.c,.6),al(o.c,0));x.beginPath();x.arc(a,b,z*2.4,0,TAU);x.fill();x.restore();
+  const g=x.createRadialGradient(a-z*.3,b-z*.35,z*.1,a,b,z);g.addColorStop(0,'#ffffff');g.addColorStop(.35,o.c);g.addColorStop(1,al(o.c,.55));x.fillStyle=g;x.beginPath();x.arc(a,b,z,0,TAU);x.fill();x.lineWidth=S*.006;x.strokeStyle='#ffffffcc';x.stroke();x.restore()}}
 function hostRev(id){const q=G.ps.find(p=>p.id===id);if(!q||q.hp>0)return;if(++q.rv>=REVIVE){q.hp=40;q.rv=0;hostSend()}}
 
 // ===== 自分の画面での攻撃とパリィ =====
@@ -3824,7 +3832,8 @@ function rub(px,py,ang,sp){if(!G||G.ph!=='brk'||pMe().hp<=0||py>H*.72)return;con
 const pMe=()=>G.ps.find(p=>p.id===RM.me)||{hp:0};
 let P=null;
 cv.addEventListener('pointerdown',e=>{if(!G)return;P={sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,ac:0,t:performance.now(),lh:0,used:false,mt:0};
- for(const q of G.ps)if(q.hp<=0&&q.id!==RM.me&&pMe().hp>0){const p=pos(q.id);if(Math.hypot(e.clientX-p.x,e.clientY-(p.y-S*.08))<S*.14){P.used=true;tone(500+q.rv*60,700,.1,.1);burst(p.x,p.y-S*.08,'#8fffb0',8,180);if(RM.host)hostRev(q.id);else send('rev',{id:q.id});return}}});
+ // 復活の玉：指を置いた所にあれば割る。そのままスワイプすれば、攻撃もはじける
+ if(pMe().hp>0)for(let i=orbs.length;i--;){const o=orbs[i],[a,b]=orbAt(o);if(Math.hypot(e.clientX-a,e.clientY-b)<S*.12){orbs.splice(i,1);const q=G.ps.find(z=>z.id===o.id),n=q?q.rv:0;tone(620+n*110,1100+n*150,.16,.1,'triangle');burst(a,b,o.c,16,260);fl('+1',a,b-S*.04,S*.06,o.c,.6);if(RM.host)hostRev(o.id);else send('rev',{id:o.id});break}}});
 cv.addEventListener('pointermove',e=>{if(!P||!G)return;const a=e.clientX,b=e.clientY,n=performance.now();if(G.ph==='brk'){P.used=true;const d=Math.hypot(a-P.x,b-P.y);P.ac+=d;if(P.ac>S*.1&&n-P.lh>85){rub(a,b,Math.atan2(b-P.y,a-P.x),P.ac/Math.max(.03,(n-P.t)/1000));P.ac=0;P.lh=P.t=n}P.x=a;P.y=b;return}
  const dd=Math.hypot(a-P.sx,b-P.sy);if(!P.mt&&dd>5)P.mt=n;if(!P.used&&pMe().hp>0&&dd>38){P.used=true;swipe(Math.atan2(b-P.sy,a-P.sx)*180/Math.PI,Math.min(.08,(n-(P.mt||n))/1000))}});
 addEventListener('pointerup',()=>P=null);addEventListener('pointercancel',()=>P=null);
@@ -3891,7 +3900,7 @@ function hunter(p,q){const z=S*.00155*p.s,c=COL[p.i],dn=q.hp<=0,pk=G.pk[q.id],me
  const on=sw<.4,k=cl(sw/.1),up=G.ph==='win'?sm((G.end-WIN_ED+.1)/.4):0,ro=dn?-8:on?an-110+k*110:mix(-56,-94,up);fig(x,c,ro,T*2.1+p.k);x.restore();
  const y=me?p.y+S*.115:p.k===3?p.y-S*.2:p.y+S*.075,bw=S*(me?.36:.19);x.fillStyle='#04090ccc';x.fillRect(p.x-bw/2-2,y-2,bw+4,S*.018+4);x.fillStyle=q.hp>35?c:'#ff5a3a';x.fillRect(p.x-bw/2,y,bw*cl(q.hp/PHP),S*.018);txt(q.n,p.x,y+S*.062,S*(me?.042:.034),'#fff',1,'center',`800 ${Math.max(12,S*(me?.042:.034))}px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif`);
  if(q.tl){const z2=Math.max(10,S*(me?.034:.028));txt(q.tl,p.x,me||p.k===3?y-S*.016:y+S*.062+z2*1.25,z2,'#ffd98a',1,'center',`800 ${z2}px 'Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif`)}   // 選んでいる称号
- if(dn){const b=Math.abs(Math.sin(T*5));txt(me?(q.rv?'仲間が助けてくれている！':'倒れた……仲間を待て'):pMe().hp>0?'タップで助ける！':'',cl(p.x,S*.17,W-S*.17),p.y-S*(me?.17:.13),S*(me?.055:.042),me?'#ff9a7a':al('#8fffb0',.55+.45*b));x.fillStyle='#04090c';x.fillRect(p.x-S*.08,p.y-S*.11,S*.16,S*.016);x.fillStyle='#8fffb0';x.fillRect(p.x-S*.08,p.y-S*.11,S*.16*q.rv/REVIVE,S*.016)}}
+ if(dn){const b=Math.abs(Math.sin(T*5));txt(me?(q.rv?'仲間が助けてくれている！':'倒れた……仲間を待て'):pMe().hp>0?'玉をタップ！':'',cl(p.x,S*.17,W-S*.17),p.y-S*(me?.17:.13),S*(me?.055:.042),me?'#ff9a7a':al('#8fffb0',.55+.45*b));for(let i=0;i<REVIVE;i++){x.fillStyle=i<q.rv?c:'#04090ccc';x.strokeStyle='#ffffffaa';x.lineWidth=1.5;x.beginPath();x.arc(p.x+(i-(REVIVE-1)/2)*S*.038,p.y-S*.1,S*.014,0,TAU);x.fill();x.stroke()}}}
 function rocksDraw(){for(const a of G.at){if(!RK(a.k))continue;for(const id in a.dirs){const p=pos(id);if(!p||DIR[a.dirs[id]]===undefined)continue;const an=DIR[a.dirs[id]]*Math.PI/180,me=p.k===0,q=me?ringAt(p,an):[p.x,p.y-S*.19],h=a.hit[id],k=a.t/a.w;let d,z=S*.062*(me?.7+.9*cl(k):.42),far=me?farOf(q,an):.4;
   if(h&&h.ok)d=(a.t-Math.min(a.w,a.t-h.t))*S*2.6;else if(k<1)d=S*far*(1-Math.pow(k,me?1.35:1.7));else if(me&&!h&&a.t<a.w+LATE)d=0;else continue;if(d>S*1.6)continue;const px=q[0]+Math.cos(an)*d,py=q[1]+Math.sin(an)*d;x.save();x.globalAlpha=me?1:.4;if(me&&k<1){x.save();x.globalCompositeOperation='lighter';x.lineCap='round';const c=Math.cos(an),n=Math.sin(an);for(let m=0;m<3;m++){x.strokeStyle=al('#ffb060',.22);x.lineWidth=z*(1.9-m*.6);x.beginPath();x.moveTo(px,py);x.lineTo(px+c*S*.55,py+n*S*.55);x.stroke()}x.restore()}
   x.save();x.globalCompositeOperation='lighter';x.fillStyle=rg(px,py,z*2.4,'#ff8a3a88','#ff8a3a00');x.beginPath();x.arc(px,py,z*2.4,0,TAU);x.fill();for(let i=1;i<6;i++){x.fillStyle=al('#ff8a3a',.18*(1-i/6));x.beginPath();x.arc(px+Math.cos(an)*i*z*.6,py+Math.sin(an)*i*z*.6,z*(1-i*.12),0,TAU);x.fill()}x.restore();
@@ -3915,7 +3924,7 @@ function draw(){x.setTransform(D,0,0,D,0,0);x.save();if(!calm)x.translate((R()-.
  if(G&&G.ph!=='in'){const f=[-1,1].map(s=>[s,fistPos(s)]);for(const[s,q]of f)if(!q.a)arm(s);field();for(const[s,q]of f)if(q.a)arm(s)}else{arm(-1);arm(1);field()}
  if(G&&G.ph==='win')winDraw();
  if(G){dimA+=((cur()&&pMe().hp>0?1:0)-dimA)*.2; // 自分がはじく番の間は、味方をうすくする（倒れた味方はうすくしない）
-  for(const p of[...G.ps].reverse()){const q=pos(p.id);if(q&&q.k){x.save();if(p.hp>0)x.globalAlpha=1-.5*dimA;hunter(q,p);x.restore()}}rocksDraw();const m=G.ps.find(p=>p.id===RM.me);if(m)hunter(pos(m.id),m);ring()}
+  for(const p of[...G.ps].reverse()){const q=pos(p.id);if(q&&q.k){x.save();if(p.hp>0)x.globalAlpha=1-.5*dimA;hunter(q,p);x.restore()}}orbDraw();rocksDraw();const m=G.ps.find(p=>p.id===RM.me);if(m)hunter(pos(m.id),m);ring()}
  else{const y=H*.11;txt('共闘レイド',W/2,y,S*.15,'#fff0d0');txt('ひとりでは、弾ききれない。',W/2,y+S*.085,S*.05,'#ffd9a0')}
  if(G&&G.fist_)drawFist(x,G.fist_.x,G.fist_.y,S*.2,G.fist_.t/.75);   // 巨神の一撃
  x.save();x.globalCompositeOperation='lighter';x.lineCap='round';for(const s of slashes){const k=s.l/.22,L=S*.17*s.z;x.strokeStyle=al(s.c,k);x.lineWidth=S*.02*k*s.z;x.beginPath();x.moveTo(s.x-Math.cos(s.a)*L,s.y-Math.sin(s.a)*L);x.lineTo(s.x+Math.cos(s.a)*L,s.y+Math.sin(s.a)*L);x.stroke()}for(const q of parts){x.fillStyle=al(q.c,q.l*1.5);x.beginPath();x.arc(q.x,q.y,q.r,0,TAU);x.fill()}x.restore();
@@ -3931,7 +3940,7 @@ function downCheck(d){const a=G.al=G.al||{},l=G.dn=G.dn||[];for(const q of G.ps)
  for(let i=l.length;i--;)if((l[i].t+=d)>2.4)l.splice(i,1)}
 function drawDown(){(G.dn||[]).forEach((q,i)=>{const a=cl(q.t/.15)*cl((2.4-q.t)/.4),y=H*.485+i*S*.125,z=Math.min(S*.075,(W-40)/q.s.length);x.save();x.globalAlpha=a;const g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#1a040400');g.addColorStop(.5,'#1a0404e6');g.addColorStop(1,'#1a040400');x.fillStyle=g;x.fillRect(0,y-S*.075,W,S*.108);x.restore();txt(q.s,W/2,y,z,q.c,a)})}
 function tick(d){T+=d;shake*=Math.pow(.004,d);flash=Math.max(0,flash-d*2.6);eyeF*=Math.pow(.15,d);for(const q of parts){q.x+=q.u*d;q.y+=q.v*d;q.v+=600*d;q.u*=.985;q.l-=d}parts=parts.filter(q=>q.l>0);for(const l of[floats,slashes])for(let i=l.length;i--;)if((l[i].l-=d)<=0)l.splice(i,1);
- if(G){G.t+=d;G.sw+=d;G.end+=d;G.hurt=Math.max(0,G.hurt-d);downCheck(d);if(G.ph!=='win'&&G.ph!=='lose')bgm(fury()?'raid3':rage()?'raid2':'raid');if(G.ph==='win')winTick(d);G.slump+=((G.ph==='brk'||G.ph==='win'?1:0)-G.slump)*Math.min(1,d*7);for(const k in G.pk)G.pk[k].t+=d;
+ if(G){G.t+=d;G.sw+=d;G.end+=d;G.hurt=Math.max(0,G.hurt-d);downCheck(d);if(G.ph!=='win'&&G.ph!=='lose')bgm(fury()?'raid3':rage()?'raid2':'raid');if(G.ph==='win')winTick(d);orbTick(d);G.slump+=((G.ph==='brk'||G.ph==='win'?1:0)-G.slump)*Math.min(1,d*7);for(const k in G.pk)G.pk[k].t+=d;
   for(const a of G.at){if(a.hh>0&&a.t>=a.w*.55)a.hh-=d;else a.t+=d;for(const k in a.hit)a.hit[k].t+=d;if(a.my&&!a.done&&a.t>a.w+LATE)result(a,0);if(!a.bm&&!RK(a.k)&&a.t>a.w){a.bm=1;boom(.6);shake=Math.max(shake,12)}}G.at=G.at.filter(a=>a.t<a.w+1);
   poison(d);if(G.fist_&&(G.fist_.t+=d)>.75)G.fist_=null;G.dt-=d;if(G.ds&&G.dt<=0){G.dt=.2;const v=G.ds;G.ds=0;if(RM.host)hostDmg(RM.me,v);else send('dmg',{v})}
   if(RM&&RM.host)hostTick(d);else G.tm-=d;
@@ -3957,7 +3966,7 @@ function close(){if(NET.room&&NET.room.leave&&!(window.claude&&window.claude.use
 const open=()=>{au();msg='';NET.st=NET.room?'':'つないでいます……';SC='lobby';size();host.classList.remove('hidden');ui();initNet();last=performance.now();if(!on){on=true;requestAnimationFrame(loop)}};
 // フレンドの部屋に直接入る
 async function openJoin(id,hid){open();for(let i=0;i<60&&on&&SC==='lobby'&&(!NET.room||NET.room.connected&&!NET.room.connected());i++)await new Promise(r=>setTimeout(r,250));if(on&&SC==='lobby'&&NET.room)joinRoom(id,hid)}
-return{open,openJoin,fig,COL,net:{NET,PJ_OPT,loadPeerJS,pjRoom,meOf,waitMe,clean,okT,get name(){return myName},set name(v){myName=v||'ハンター';try{localStorage.setItem('parryRaid_name',myName)}catch(e){}}},_t:{tick,get on(){return on},get SC(){return SC},get G(){return G},get RM(){return RM},cur,swipe,rub,core,DIR,root}};
+return{open,openJoin,fig,COL,net:{NET,PJ_OPT,loadPeerJS,pjRoom,meOf,waitMe,clean,okT,get name(){return myName},set name(v){myName=v||'ハンター';try{localStorage.setItem('parryRaid_name',myName)}catch(e){}}},_t:{tick,get on(){return on},get SC(){return SC},get G(){return G},get RM(){return RM},cur,swipe,rub,core,DIR,root,get orbs(){return orbs},orbAt}};
 })();
 // ===================== マルチ（通信でダンジョンを攻略。最大4人） =====================
 // しくみ：敵の動きとパリィ・回避の判定は、それぞれの端末で別々に進む（通信の遅れで判定がずれない）。
