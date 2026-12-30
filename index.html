@@ -1529,7 +1529,7 @@ function finishFlurry(){
   if(f.ok===f.total&&!f.dodged){B.posture+=PT;sfx('bonus');float(`${f.total}連撃 見切り！ 体勢+${PT}`,W/2,H*0.26,'#9fe0ff',24,1.3)}
   if(canBreak())enterBroken();else{B.state='recover';B.timer=0.3}
 }
-function tryParry(ang){
+function tryParry(ang,lag=0){
   const a=B.atk,c=PC();
   if(a.res||a.fail)return;
   B.pAnim={ang,t:0,dur:0.16};
@@ -1537,7 +1537,7 @@ function tryParry(ang){
   if(a.t<a.w-earlyWin()){failLock();a.fail=true;sfx('fail');const bait=a.holdLeft>0||a.kind==='delay';if(bait)a.noDodge=true;float(bait?'ディレイに釣られた！ 回避もできない':'早すぎ！',c.x,c.y-60,'#ff8f7a',26);return}
   const nd=needDir(a);
   if(angDiff(ang,DIRS[nd])>30){failLock();a.fail=true;sfx('fail');float(a.cursed?`呪い！ 逆の${DNAME[nd]}だった`:`向きが違う！（${DNAME[nd]}）`,c.x,c.y-60,'#ff8f7a',24);return}
-  a.res=true;const perfect=Math.abs(a.t-a.w)<=PERFECT*perk('parry');if(CO)CO.act(perfect?'P':'p',DIRS[a.dir]);
+  a.res=true;const perfect=Math.min(Math.abs(a.t-a.w),Math.abs(a.t-lag-a.w))<=PERFECT*perk('parry');if(CO)CO.act(perfect?'P':'p',DIRS[a.dir]);
   const gain=parryGain(a.kind==='heavy')+(perfect?PERFECT_PT:0);B.posture+=gain;if(perfect)B.bonus+=0.6;
   const heal=perk('heal');if(heal){B.php=Math.min(B.pmax,B.php+heal)}
   sfx(perfect?'perfect':'parry');if(a.kind==='heavy')sfx('heavyParry');
@@ -1828,7 +1828,7 @@ function died(){
 // --- 入力 ---
 let ptr=null;
 cv.addEventListener('pointerdown',e=>{if(!B)return;const now=performance.now();popOrbAt(e.clientX,e.clientY);
-  ptr={sx:e.clientX,sy:e.clientY,lx:e.clientX,ly:e.clientY,t:now,acc:0,lastHit:now-RUBCD,accT:now,used:false,pts:[{x:e.clientX,y:e.clientY}],blocked:false};
+  ptr={sx:e.clientX,sy:e.clientY,lx:e.clientX,ly:e.clientY,t:now,acc:0,lastHit:now-RUBCD,accT:now,used:false,pts:[{x:e.clientX,y:e.clientY}],blocked:false,mt:0};
   try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(!ptr||!B)return;const now=performance.now(),x=e.clientX,y=e.clientY;
   const seg=Math.hypot(x-ptr.lx,y-ptr.ly);ptr.pts.push({x,y});if(ptr.pts.length>24)ptr.pts.shift();
@@ -1843,19 +1843,21 @@ cv.addEventListener('pointermove',e=>{if(!ptr||!B)return;const now=performance.n
       ptr.acc=0;ptr.lastHit=now;ptr.accT=now;
     }
   }else if(!ptr.used){
-    const dx=x-ptr.sx,dy=y-ptr.sy;
-    if(Math.hypot(dx,dy)>=45){ptr.used=true;gesture(dx,dy)}
+    const dx=x-ptr.sx,dy=y-ptr.sy,dd=Math.hypot(dx,dy);if(!ptr.mt&&dd>5)ptr.mt=now;
+    if(dd>=45){ptr.used=true;gesture(dx,dy,swipeLag(ptr))}
   }
   ptr.lx=x;ptr.ly=y});
 cv.addEventListener('pointerup',e=>{if(!ptr)return;const p=ptr;ptr=null;if(!B)return;
   const dx=e.clientX-p.sx,dy=e.clientY-p.sy;
-  if(B.state!=='broken'&&!p.used&&Math.hypot(dx,dy)>=28)gesture(dx,dy);
+  if(B.state!=='broken'&&!p.used&&Math.hypot(dx,dy)>=28)gesture(dx,dy,swipeLag(p));
   if(B.state!=='broken'&&Math.hypot(dx,dy)>28)fx.trails.push({pts:[...p.pts,{x:e.clientX,y:e.clientY}],life:0.28,max:0.28,c:'#a8e4ff'})});
 cv.addEventListener('pointercancel',()=>ptr=null);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-function gesture(dx,dy){
+// なぞり始めてから判定までの遅れ（秒。最大0.08）。PERFECT は、指を動かし始めた時刻でも判定する（共闘レイドと同じ）
+const swipeLag=p=>p.mt?Math.min(.08,(performance.now()-p.mt)/1000):0;
+function gesture(dx,dy,lag=0){
   if(!B||B.over||B.down||B.state==='orbs')return;const ang=Math.atan2(dy,dx)*180/Math.PI;
-  if(B.state==='windup'&&!B.atk.res&&!B.atk.fail){tryParry(ang);return}
+  if(B.state==='windup'&&!B.atk.res&&!B.atk.fail){tryParry(ang,lag);return}
   if(hitTest(ptr?ptr.sx:W/2,ptr?ptr.sy:H/2)){const c=PC();burst(c.x,c.y-120,'#ccc',8,160);float('ガキン！ 弾かれた',W/2,H*0.3,'#cfc4b4',18,0.8);float('まず体勢を崩せ！',W/2,H*0.25,'#ffb070',18,1)}
 }
 const dodgeBtns={L:$('#dodgeL'),R:$('#dodgeR')},stamEls=[$('#stamL'),$('#stamR')];
