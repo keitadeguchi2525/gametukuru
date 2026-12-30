@@ -3883,9 +3883,11 @@ function fistPos(s){const y=by(),rest={x:W/2+s*S*.6,y:y+S*.36+(G?G.slump*S*.12:0
  // 岩：自分に来る側の腕を振り上げて投げる（左から来るなら画面の左の腕、真上は両腕）
  const ra=G.at.find(a=>RK(a.k)&&a.my&&a.t<a.w+.25&&!(a.done&&a.t>a.w));if(ra){const c=Math.cos(DIR[ra.my]*Math.PI/180);if(Math.abs(c)<.1||c*s>0){const k=ra.t/ra.w,up={x:W/2+s*S*(Math.abs(c)<.1?.34:.5),y:y-S*.2},dn={x:W/2+s*S*.4,y:y+S*.42};
   const u=sm(cl(k/.3)),q=cl((k-.3)/.25),e=q*q,b=sm(cl((k-.7)/.5));return{x:mix(mix(mix(rest.x,up.x,u),dn.x,e),rest.x,b),y:mix(mix(mix(rest.y,up.y,u),dn.y,e),rest.y,b),k:mix(.95,1.15,u*(1-b)),hot:u*(1-b)}}}
- for(const a of G.at){if(RK(a.k))continue;const id=Object.keys(a.dirs).find(i=>a.dirs[i]);let p,an;if(a.k==='smash'){p={x:W/2+s*S*.13,y:H*.6};an=-90+s*12}else{const q=pos(id);if(!q)continue;an=DIR[a.dirs[id]];const side=an===-90?1:Math.cos(an*Math.PI/180)<0?-1:1;if(side!==s)continue;p={x:q.x,y:q.y-S*(q.k?.17:.3)}}
-  const v=[Math.cos(an*Math.PI/180),Math.sin(an*Math.PI/180)],up={x:p.x+v[0]*S*.5,y:p.y+v[1]*S*(a.k==='smash'?.95:.5)-S*.03},k=a.t/a.w;
-  if(k<.62){const e=sm(k/.62);return{x:mix(rest.x,up.x,e),y:mix(rest.y,up.y,e),k:mix(.95,1.12,e),hot:e,a}}if(k<1){const e=Math.pow((k-.62)/.38,2.6);return{x:mix(up.x,p.x+v[0]*S*.1,e),y:mix(up.y,p.y+v[1]*S*.1,e),k:mix(1.12,1.35,e),hot:1,a}}
+ for(const a of G.at){if(RK(a.k))continue;const mi=RM.me,ids=Object.keys(a.dirs).filter(i=>a.dirs[i]).sort((u,v)=>(v===mi)-(u===mi)),sd=i=>{const c=Math.cos(DIR[a.dirs[i]]*Math.PI/180);return c<-.1?-1:1};
+  let id=ids[0],p,an,far=.5;if(a.k!=='smash'&&id&&sd(id)!==s)id=id===mi?null:ids[1];   // 狙い撃ち：自分が狙われていれば、自分への拳だけを見せる（仲間への拳がかぶると紛らわしいため）
+if(a.k==='smash'){p={x:W/2+s*S*.13,y:H*.6};an=-90+s*12}else{const q=id&&pos(id);if(!q)continue;an=DIR[a.dirs[id]];p={x:q.x,y:q.y-S*(q.k?.17:.3)};if(!q.k){const n=an*Math.PI/180,o=ringAt(q,n);p={x:o[0]-Math.cos(n)*S*.1,y:o[1]-Math.sin(n)*S*.1};far=.1+Math.min(.42,farOf(o,n))}}
+  const v=[Math.cos(an*Math.PI/180),Math.sin(an*Math.PI/180)],mine=a.k==='aim'&&id===mi,up={x:p.x+v[0]*S*far,y:p.y+v[1]*S*(a.k==='smash'?.95:far)-(mine?0:S*.03)},k=a.t/a.w;
+  if(k<.62){const e=sm(cl(k/(mine?.3:.62)));return{x:mix(rest.x,up.x,e),y:mix(rest.y,up.y,e),k:mix(.95,1.12,e),hot:e,a}}if(k<1){const e=Math.pow((k-.62)/.38,2.6);return{x:mix(up.x,p.x+v[0]*S*.1,e),y:mix(up.y,p.y+v[1]*S*.1,e),k:mix(1.12,1.35,e),hot:1,a}}
   const e=sm((a.t-a.w)/.7);return{x:mix(p.x+v[0]*S*(.1+.5*Math.sin(e*Math.PI)),rest.x,e),y:mix(p.y+v[1]*S*(.1+.5*Math.sin(e*Math.PI)),rest.y,e),k:mix(1.35,.95,e),hot:1-e}}return rest}
 function arm(s){if(G&&G.ph==='win'&&G.end>=WIN_BOOM)return;const y=by(),f=fistPos(s),a=[W/2+s*S*.6,y-S*.22],b=[mix(a[0],f.x,.5)+s*S*.13,mix(a[1],f.y,.5)+S*.03],hot=G&&rage()?'#ff4a20':'#ff9a3a';
  const seg=(p,q,w1,w2,sd)=>{const n=Math.atan2(q[1]-p[1],q[0]-p[0])+Math.PI/2,c=Math.cos(n),z=Math.sin(n);rock([[p[0]+c*w1,p[1]+z*w1],[mix(p[0],q[0],.5)+c*w1*1.15,mix(p[1],q[1],.5)+z*w1*1.15],[q[0]+c*w2,q[1]+z*w2],[q[0]-c*w2,q[1]-z*w2],[mix(p[0],q[0],.45)-c*w1*1.1,mix(p[1],q[1],.45)-z*w1*1.1],[p[0]-c*w1,p[1]-z*w1]],'#7a877d','#2a4444',sd)};
@@ -3913,6 +3915,12 @@ let dimA=0;
 const ringAt=(p,an)=>[p.x+Math.cos(an)*S*.19,p.y-S*.3+Math.sin(an)*S*.19];
 const farOf=(q,an)=>{const c=Math.cos(an),n=Math.sin(an),m=S*.05;return Math.min(.95,(Math.abs(c)>.1?((c>0?W-q[0]:q[0])-m)/Math.abs(c):1e9)/S,(n<-.1?(q[1]-H*.17)/-n:1e9)/S)};
 // 色はふだんの戦闘と同じ：橙（大技は赤）＝まだ早い／黄色＝はじける。2つの輪がぴったり重なるときが着弾で、その前後 PERFECT 秒が PERFECT
+// 狙い撃ちの通り道（矢印のかわり）：自分が狙われたら、拳が来る線を画面のはしまで赤く光らせ、光の筋を輪へ流す
+function aimLane(){const a=cur();if(!a||a.k!=='aim'||a.t>a.w)return;const an=DIR[a.my]*Math.PI/180,q=ringAt(pos(RM.me),an),k=a.t/a.w,on=cl(k/.15),L=S*1.7,w=S*.12,pu=.75+.25*Math.sin(T*16);x.save();x.translate(...q);x.rotate(an);x.globalCompositeOperation='lighter';
+ const g=x.createLinearGradient(0,0,L,0);g.addColorStop(0,al('#ff5a30',.62*on*pu));g.addColorStop(1,al('#ff2a10',.3*on*pu));x.fillStyle=g;x.beginPath();x.moveTo(0,-w*.55);x.lineTo(L,-w*1.25);x.lineTo(L,w*1.25);x.lineTo(0,w*.55);x.fill();
+ x.lineCap='round';for(let i=0;i<9;i++){const u=1-((J[i+3]+T*1.5)%1),d=L*u,y=(J[i+20]*2-1)*w*(.45+.6*u);x.strokeStyle=al('#ffe0a0',.8*on*cl((1-u)*4));x.lineWidth=S*.009;x.beginPath();x.moveTo(d,y);x.lineTo(d+S*.13,y*1.08);x.stroke()}x.restore();
+ const c=Math.cos(an),n=Math.sin(an),e=Math.min(Math.abs(c)>.1?(c>0?W-q[0]:q[0])/Math.abs(c):1e9,n<-.1?q[1]/-n:1e9),ex=q[0]+c*e,ey=q[1]+n*e;   // 来る側の画面のはしも赤く光らせる
+ x.save();x.translate(ex,ey);x.rotate(an);x.scale(.42,1);x.globalCompositeOperation='lighter';const z=S*.62;x.fillStyle=rg(0,0,z,al('#ff3a18',.95*on*pu),'#ff3a1800');x.beginPath();x.arc(0,0,z,0,TAU);x.fill();x.restore()}
 function ring(){const a=cur();if(!a||a.t>a.w+LATE)return;const an=DIR[a.my]*Math.PI/180,q=ringAt(pos(RM.me),an),k=cl((a.w-a.t)/a.w),big=!RK(a.k),go=a.t>=a.w-early();
  x.lineWidth=S*(big?.02:.014);x.strokeStyle='#ffffff99';x.beginPath();x.arc(...q,S*.09,0,TAU);x.stroke();x.strokeStyle=go?'#ffe84a':big?'#ff4a2a':'#ff9a3a';x.beginPath();x.arc(...q,S*(.09+.2*k),0,TAU);x.stroke();
 }
@@ -3925,7 +3933,7 @@ function draw(){x.setTransform(D,0,0,D,0,0);x.save();if(!calm)x.translate((R()-.
  if(G&&G.ph!=='in'){const f=[-1,1].map(s=>[s,fistPos(s)]);for(const[s,q]of f)if(!q.a)arm(s);field();for(const[s,q]of f)if(q.a)arm(s)}else{arm(-1);arm(1);field()}
  if(G&&G.ph==='win')winDraw();
  if(G){dimA+=((cur()&&pMe().hp>0?1:0)-dimA)*.2; // 自分がはじく番の間は、味方をうすくする（倒れた味方はうすくしない）
-  for(const p of[...G.ps].reverse()){const q=pos(p.id);if(q&&q.k){x.save();if(p.hp>0)x.globalAlpha=1-.5*dimA;hunter(q,p);x.restore()}}orbDraw();rocksDraw();const m=G.ps.find(p=>p.id===RM.me);if(m)hunter(pos(m.id),m);ring()}
+  for(const p of[...G.ps].reverse()){const q=pos(p.id);if(q&&q.k){x.save();if(p.hp>0)x.globalAlpha=1-.5*dimA;hunter(q,p);x.restore()}}aimLane();orbDraw();rocksDraw();const m=G.ps.find(p=>p.id===RM.me);if(m)hunter(pos(m.id),m);ring()}
  else{const y=H*.11;txt('共闘レイド',W/2,y,S*.15,'#fff0d0');txt('ひとりでは、弾ききれない。',W/2,y+S*.085,S*.05,'#ffd9a0')}
  if(G&&G.fist_)drawFist(x,G.fist_.x,G.fist_.y,S*.2,G.fist_.t/.75);   // 巨神の一撃
  x.save();x.globalCompositeOperation='lighter';x.lineCap='round';for(const s of slashes){const k=s.l/.22,L=S*.17*s.z;x.strokeStyle=al(s.c,k);x.lineWidth=S*.02*k*s.z;x.beginPath();x.moveTo(s.x-Math.cos(s.a)*L,s.y-Math.sin(s.a)*L);x.lineTo(s.x+Math.cos(s.a)*L,s.y+Math.sin(s.a)*L);x.stroke()}for(const q of parts){x.fillStyle=al(q.c,q.l*1.5);x.beginPath();x.arc(q.x,q.y,q.r,0,TAU);x.fill()}x.restore();
