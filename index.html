@@ -3800,7 +3800,7 @@ function hostEnd(a){const v=Object.values(a.got);if(a.k==='smash'&&v.length>1&&v
 function hostDmg(id,v){if(G.ph!=='brk')return;const q=G.ps.find(p=>p.id===id);if(!q||q.hp<=0)return;q.dmg+=Math.round(v);G.hp-=v;if(G.hp<=0){G.hp=0;setPh('win',99)}}
 // ===== 復活の玉 =====　倒れた仲間の色の玉が、その人の体からときどきふわふわ出る。だれかがタップで割って、合計 REVIVE 個で復活
 //   玉は端末ごとに出す（ほかの人の画面の玉とは別。割った数だけを合計する）
-let orbs=[];const ORB_LIFE=7,ORB_EVERY=10;   // 出てから画面の外へ消えるまで／出る間隔（秒。1人につき。倒れて最初の1個は早めに出る）
+let orbs=[];const ORB_LIFE=7,ORB_EVERY=5;   // 出てから画面の外へ消えるまで／出る間隔（秒。1人につき。倒れて最初の1個は早めに出る）
 const orbAt=o=>{const p=pos(o.id);if(!p)return[-999,-999];const k=o.t/ORB_LIFE,y0=p.y-S*.1;return[cl(p.x+(W/2+o.d*W*.3-p.x)*k*.7+Math.sin(o.t*1.7+o.r)*S*.06,S*.09,W-S*.09),y0-(y0+S*.15)*Math.pow(k,1.25)+Math.sin(o.t*2.6+o.r)*S*.014]};
 function orbTick(d){for(const o of orbs)o.t+=d;const on=pMe()&&pMe().hp>0&&['idle','atk','brk'].includes(G.ph);orbs=on?orbs.filter(o=>o.t<ORB_LIFE&&G.ps.some(q=>q.id===o.id&&q.hp<=0)):[];if(!on)return;
  const w=G.ob=G.ob||{};for(const q of G.ps){if(q.hp>0||q.id===RM.me){w[q.id]=1.2;continue}if((w[q.id]=(w[q.id]??1.2)-d)<=0){w[q.id]=ORB_EVERY*(.85+R()*.3);orbs.push({id:q.id,c:COL[G.ps.indexOf(q)],t:0,d:R()*2-1,r:R()*TAU})}}}
@@ -3910,10 +3910,9 @@ let dimA=0;
 // 輪の場所：自分の体から、攻撃が来る側へずらす。farOf＝岩が見え始める遠さ（画面の中におさまる分だけ。S に対する割合）
 const ringAt=(p,an)=>[p.x+Math.cos(an)*S*.19,p.y-S*.3+Math.sin(an)*S*.19];
 const farOf=(q,an)=>{const c=Math.cos(an),n=Math.sin(an),m=S*.05;return Math.min(.95,(Math.abs(c)>.1?((c>0?W-q[0]:q[0])-m)/Math.abs(c):1e9)/S,(n<-.1?(q[1]-H*.17)/-n:1e9)/S)};
-// 色：橙＝まだ早い／水色＝はじける／黄色＝いまなら PERFECT（黄色の間が PERFECT の受付とぴったり同じ）
-function ring(){const a=cur();if(!a||a.t>a.w+LATE)return;const an=DIR[a.my]*Math.PI/180,q=ringAt(pos(RM.me),an),k=cl((a.w-a.t)/a.w),big=!RK(a.k),pf=Math.abs(a.t-a.w)<=PERFECT*MG.w,go=a.t>=a.w-early();
- if(pf){x.save();x.globalCompositeOperation='lighter';x.fillStyle=rg(...q,S*.2,'#ffe84acc','#ffe84a00');x.beginPath();x.arc(...q,S*.2,0,TAU);x.fill();x.restore()}
- x.lineWidth=S*(big?.02:.014);x.strokeStyle=pf?'#ffe84a':'#ffffff99';x.beginPath();x.arc(...q,S*.09,0,TAU);x.stroke();x.lineWidth*=pf?1.7:1;x.strokeStyle=pf?'#ffe84a':go?'#7fe0ff':big?'#ff4a2a':'#ff9a3a';x.beginPath();x.arc(...q,S*(.09+.2*k),0,TAU);x.stroke();
+// 色はふだんの戦闘と同じ：橙（大技は赤）＝まだ早い／黄色＝はじける。2つの輪がぴったり重なるときが着弾で、その前後 PERFECT 秒が PERFECT
+function ring(){const a=cur();if(!a||a.t>a.w+LATE)return;const an=DIR[a.my]*Math.PI/180,q=ringAt(pos(RM.me),an),k=cl((a.w-a.t)/a.w),big=!RK(a.k),go=a.t>=a.w-early();
+ x.lineWidth=S*(big?.02:.014);x.strokeStyle='#ffffff99';x.beginPath();x.arc(...q,S*.09,0,TAU);x.stroke();x.strokeStyle=go?'#ffe84a':big?'#ff4a2a':'#ff9a3a';x.beginPath();x.arc(...q,S*(.09+.2*k),0,TAU);x.stroke();
 }
 function hud(){const w=Math.min(W-28,S*1.05),l=W/2-w/2,y=H*.052;txt(BOSS,l,y-S*.018,S*.056,'#fff','1','left');txt(`${Math.ceil(cl(G.hp/G.max)*100)}%`,l+w,y-S*.018,S*.05,'#ffd9a0',1,'right');
  x.fillStyle='#04090cdd';x.fillRect(l-3,y-3,w+6,S*.036+6);G.sh=mix(G.sh??G.hp,G.hp,.06);x.fillStyle='#ffe0a0';x.fillRect(l,y,w*cl(G.sh/G.max),S*.036);x.fillStyle=lg(y,y+S*.036,'#ff7a4a','#c02a1a');x.fillRect(l,y,w*cl(G.hp/G.max),S*.036);x.fillStyle='#04090c';x.fillRect(l+w*.5,y,2,S*.036);
