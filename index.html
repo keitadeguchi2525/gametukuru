@@ -91,7 +91,7 @@ h1{font-weight:900;font-size:30px;letter-spacing:.06em;text-align:center;color:#
 .audio{display:flex;gap:8px;justify-content:center;margin:-4px 0 14px}
 .sbtn{font:700 12px 'M PLUS 1p';padding:5px 12px;border-radius:16px;border:1px solid #6b4a2a;background:#2a1e15;color:#ffd58a;cursor:pointer}
 .sbtn.off{color:#8a7a66;border-color:#3d2b1b}
-#dodgeL{left:16px}#dodgeR{right:16px}
+#dodgeL{left:16px}#dodgeR{right:16px}@media(hover:none),(pointer:coarse){#battle .dodgebtn small{display:none}}#battle:not(.hidden)~#ver{display:none}
 #party{position:absolute;left:8px;top:204px;display:grid;gap:4px;pointer-events:none;z-index:2;font:700 11px 'M PLUS 1p';color:#f0e0c4}
 #party:empty{display:none}#party div{width:92px;background:rgba(20,13,8,.72);border-radius:7px;padding:3px 7px 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #party i{display:block;height:5px;border-radius:3px;margin-top:2px;background:linear-gradient(90deg,#5ad06a calc(var(--h)*1%),#3a2a1c calc(var(--h)*1%))}#party .dn{color:#ff8f7a}#party b{display:block;font-size:9px;line-height:1.3;color:#ffd98a}
@@ -1516,7 +1516,7 @@ function enterBroken(extra=0){
   const g=B.g;if(g.armor>0){g.armor--;const t=B.tf;
     if(g.armor<=0){sfx('shatter');float('岩鎧が砕けた！',W/2,H*0.24,'#ffd04a',38,1.6);burst(t.x,t.y,'#d8c8b0',70,650);B.shake=22;
       const bonus=atkStat()*3;B.hp-=bonus;float('-'+bonus,t.x,t.y,'#fff',30,1);if(B.hp<=0&&!B.over)victory()}
-    else{sfx('crack');float(`岩鎧にヒビ！ あと${g.armor}回の崩しで砕ける`,W/2,H*0.24,'#d8c8b0',22,1.4);burst(t.x,t.y,'#b0a090',30,420)}}
+    else{sfx('crack');float('岩鎧にヒビ！',W/2,H*0.24,'#d8c8b0',22,1.4);burst(t.x,t.y,'#b0a090',30,420)}}
 }
 function afterResolve(){ // 1回の攻撃が終わったあとの共通処理
   const a=B.atk;if(!a)return;
@@ -1526,27 +1526,26 @@ function afterResolve(){ // 1回の攻撃が終わったあとの共通処理
 }
 function finishFlurry(){
   const f=B.flurry;if(!f)return;B.flurry=null;if(TUT)tutEvent('flurry',f.ok===f.total);
-  if(f.ok===f.total&&!f.dodged){B.posture+=PT;sfx('bonus');float(`${f.total}連撃 見切り！ 体勢+${PT}`,W/2,H*0.26,'#9fe0ff',24,1.3)}
+  if(f.ok===f.total&&!f.dodged){B.posture+=PT;sfx('bonus');float(`${f.total}連撃 見切り！`,W/2,H*0.26,'#9fe0ff',24,1.3)}
   if(canBreak())enterBroken();else{B.state='recover';B.timer=0.3}
 }
 function tryParry(ang,lag=0){
   const a=B.atk,c=PC();
   if(a.res||a.fail)return;
   B.pAnim={ang,t:0,dur:0.16};
-  if(a.kind==='breath'){failLock();a.fail=true;sfx('fail');float('パリィ不可！ 回避せよ',c.x,c.y-60,'#ff6a6a',24);return}
-  if(a.t<a.w-earlyWin()){failLock();a.fail=true;sfx('fail');const bait=a.holdLeft>0||a.kind==='delay';if(bait)a.noDodge=true;float(bait?'ディレイに釣られた！ 回避もできない':'早すぎ！',c.x,c.y-60,'#ff8f7a',26);return}
+  if(a.kind==='breath'){failLock();a.fail=true;sfx('fail');float('回避せよ！',c.x,c.y-60,'#ff6a6a',24);return}
+  if(a.t<a.w-earlyWin()){failLock();a.fail=true;sfx('fail');const bait=a.holdLeft>0||a.kind==='delay';if(bait)a.noDodge=true;float(bait?'釣られた！':'早すぎ！',c.x,c.y-60,'#ff8f7a',26);return}
   const nd=needDir(a);
-  if(angDiff(ang,DIRS[nd])>30){failLock();a.fail=true;sfx('fail');float(a.cursed?`呪い！ 逆の${DNAME[nd]}だった`:`向きが違う！（${DNAME[nd]}）`,c.x,c.y-60,'#ff8f7a',24);return}
+  if(angDiff(ang,DIRS[nd])>30){failLock();a.fail=true;sfx('fail');float(a.cursed?`逆！ ${DNAME[nd]}だった`:`${DNAME[nd]}だった！`,c.x,c.y-60,'#ff8f7a',24);return}
   a.res=true;const perfect=Math.min(Math.abs(a.t-a.w),Math.abs(a.t-lag-a.w))<=PERFECT*perk('parry');if(CO)CO.act(perfect?'P':'p',DIRS[a.dir]);
   const gain=parryGain(a.kind==='heavy')+(perfect?PERFECT_PT:0);B.posture+=gain;if(perfect)B.bonus+=0.6;
   const heal=perk('heal');if(heal){B.php=Math.min(B.pmax,B.php+heal)}
   sfx(perfect?'perfect':'parry');if(a.kind==='heavy')sfx('heavyParry');
   float((a.kind==='heavy'?'強撃':'')+(perfect?'PERFECT!':'パリィ！'),c.x,c.y-60,perfect?'#fff27a':'#9fe0ff',perfect?40:32,0.9);
-  float(`体勢 +${gain}`,c.x,c.y-20,'#9fe0ff',a.kind==='heavy'?22:18,0.9);
   burst(c.x,c.y,perfect?'#fff27a':'#bfe8ff',perfect?34:20,perfect?440:300,true);
   fx.slashes.push({ang:DIRS[a.dir],life:0.18,max:0.18,c:'#ffffff',parried:true});
   B.recoil=0.3;B.shake=perfect?10:a.kind==='heavy'?9:5;
-  if(a.warped){B.posture+=PT;float(`雷光転移を見切った！ 体勢+${PT}`,c.x,c.y+14,'#bff4ff',20,1.1)}
+  if(a.warped){B.posture+=PT;float('見切った！',c.x,c.y+14,'#bff4ff',20,1.1)}
   if(a.fl&&B.flurry)B.flurry.ok++;
   if(TUT)tutEvent(a.fl?(tutCur().id==='parry'?'parry':''):a.kind==='heavy'?'parryHeavy':a.kind==='delay'?'parryDelay':'parry');
   afterResolve();
@@ -1575,7 +1574,7 @@ const STAM_MAX=5,STAM_REGEN=0.8,STAM_DELAY=0.6;
 function doDodge(dir='R'){if(PAUSED)return;
   if(!B||B.over||B.down||B.dodgeCD>0)return;
   if(B.noDodgeT>0){if(!B.lockMsg){B.lockMsg=0.3;sfx('fail');float('体勢が崩れて回避できない！',W/2,H*0.7,'#ff8f7a',20,0.7)}return}
-  if(B.stam<1){if(!B.lockMsg){B.lockMsg=0.3;sfx('fail');float('スタミナ切れ！ 少し待とう',W/2,H*0.7,'#ffd27a',20,0.7)}return}
+  if(B.stam<1){if(!B.lockMsg){B.lockMsg=0.3;sfx('fail');float('スタミナ切れ！',W/2,H*0.7,'#ffd27a',20,0.7)}return}
   B.stam--;B.stamWait=STAM_DELAY;   // 使うのはちょうど1つ。回復中の丸のたまり具合（stamP）はそのまま残し、少しのあいだ止めるだけ
   B.dodgeCD=0.45;B.dodgeAt=B.t;B.dodgeDir=dir;sfx('dodge');B.dAnim={t:0,dur:0.38,side:dir==='L'?-1:1};
 }
@@ -1593,13 +1592,13 @@ function resolveHit(){
   const inv=invuln();   // 直前の回避成功で無敵中なら、何が来ても当たらない
   const inTime=!a.noDodge&&B.dodgeAt>=a.impactAt-win&&B.dodgeAt<=a.impactAt+LATE;
   const wrongSide=!inv&&inTime&&a.kind==='breath'&&B.dodgeDir!==safeSide(a);   // ブレス／投擲は飛んでくる側の反対へよける
-  if(wrongSide)float(`逆によけた！ ${SIDE_NAME[safeSide(a)]}へ回避`,W/2,H*0.66,'#ff8f7a',22,0.9);
+  if(wrongSide)float('逆によけた！',W/2,H*0.66,'#ff8f7a',22,0.9);
   if(inv||(inTime&&!wrongSide)){
     if(!inv)grantInv('atk');if(CO)CO.act('d',B.dodgeDir==='L'?180:0);
     // 回避で体勢ポイントが入るのは回避ビルドの装備（dodgePts）だけ。
     // 連撃中は「⚠ブレス/投擲を回避」はさばいた扱い。普通の攻撃を回避すると、回避ビルドでなければ連撃ボーナスはなくなる
     const dg=dodgeGain();
-    if(a.fl&&B.flurry){if(a.kind==='breath'||dg>0)B.flurry.ok++;else{B.flurry.dodged=true;float('回避（体勢は増えない）',W/2,H*0.7+34,'#cdb89a',16,0.9)}}
+    if(a.fl&&B.flurry){if(a.kind==='breath'||dg>0)B.flurry.ok++;else{B.flurry.dodged=true;}}
     sfx('dodgeOk');float('回避成功！',W/2,H*0.7,'#9fffc0',30,0.9);if(TUT&&a.kind==='breath')tutEvent('dodge');
     if(dg>0){addPosture(dg,W/2,H*0.7+34,'見切り');burst(W/2,H*0.7,'#9fffc0',16,300,true);startCounter()}
     return}
@@ -1614,7 +1613,7 @@ function resolveHit(){
 function strike(p,f,x,y,ang){
   let dmg=atkStat()*f*rand(0.9,1.1)*(p.weak&&!p.broken?p.weak:1)*(B.g.armor>0?0.2:1);
   const crit=Math.random()<critRate();if(crit)dmg*=critMul();dmg=Math.max(1,Math.round(dmg));
-  sfx(crit?'crit':'hit');B.hp-=dmg;guardPhase();p.flash=0.12;B.bounce=0.1;if(CO)CO.act('s',ang);
+  B.rubbed=true;sfx(crit?'crit':'hit');B.hp-=dmg;guardPhase();p.flash=0.12;B.bounce=0.1;if(CO)CO.act('s',ang);
   B.pAnim={ang,t:0,dur:0.12};
   float((crit?'会心 ':'')+dmg,x+rand(-14,14),y-10,crit?'#ff6a4a':'#fff',crit?28:20,0.7);
   burst(x,y,crit?'#ff9a6a':'#ffcf8a',crit?14:7,crit?340:220);B.shake=Math.max(B.shake,crit?7:3);
@@ -2981,7 +2980,7 @@ function drawTelegraph(){
       const ax=W/2+sx*Math.min(W*0.22,150),ay=H*0.82-70;arrowIcon(ax,ay,46+6*Math.sin(B.t*14),sd==='L'?180:0,'#9fffc0')}
     if(a.fl)B.flRow={y:ty+46,col};
     const sdn=SIDE_NAME[safeSide(a)];
-    label(a.fl&&B.flurry?`${B.flurry.total}連撃 ${B.flurry.idx}/${B.flurry.total}！ ⚠${b_name()} ${sdn}へ回避！`:`⚠ ${b_name()}（${SIDE_NAME[a.side]}側）！ ${sdn}へ回避`,col,ty);
+    label(`${sdn}へ回避！`,col,ty);
     return;
   }
   const inWin=a.t>=a.w-earlyWin()&&a.t<=a.w+LATE&&!a.fail;
@@ -2996,9 +2995,9 @@ function drawTelegraph(){
   if(a.warped&&!a.fail){a.warpFx=Math.max(0,(a.warpFx||0)-1/60);const R2=r+10+a.warpFx*40,n=18;ctx.save();ctx.strokeStyle='#bff4ff';ctx.shadowColor='#7ad0ff';ctx.shadowBlur=14;ctx.lineWidth=3;ctx.beginPath();
     for(let i=0;i<=n;i++){const an=i/n*Math.PI*2+B.t*2,rr=R2+(i%2?7:-5)+Math.sin(B.t*40+i)*2;const x=pt.x+Math.cos(an)*rr,y=pt.y+Math.sin(an)*rr;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();ctx.restore()}
   if(a.fl)B.flRow={y:ty+46,col};
-  const name=hot?'強撃':a.kind==='delay'?'斬撃':'斬撃';
-  const tx=a.fail?(a.noDodge?'ディレイに釣られた！ 回避もできない':B.noDodgeT>0?`失敗… ${B.noDodgeT.toFixed(1)}秒 回避できない`:'失敗… 今なら回避が間に合う！'):a.cursed?'呪い！ いつもと【逆】へはじけ':a.warped?'⚡ 雷光で反転！ 新しい向きをはじけ':a.fl&&B.flurry?`${B.flurry.total}連撃 ${B.flurry.idx}/${B.flurry.total}！`:`${name}！`;
-  label(tx,col,ty);
+  // 文字は、いつもと違うことをするときだけ（ふつうの斬撃・連撃は、輪と並びで分かるので出さない）
+  const tx=a.fail?(a.noDodge||B.noDodgeT>0?'':'回避！'):a.cursed?'逆へはじけ！':a.warped?'反転！':hot?'強撃！':'';
+  if(tx)label(tx,col,ty);
 }
 const GLYPH={R:'→',DR:'↘',D:'↓',DL:'↙',L:'←',UL:'↖',U:'↑',UR:'↗'};
 function arrowIcon(x,y,sz,deg,col){ctx.save();ctx.translate(x,y);ctx.rotate(deg*Math.PI/180);ctx.fillStyle=col;ctx.strokeStyle='#fff';ctx.lineWidth=2;
@@ -3011,18 +3010,23 @@ function drawArmor(p,u){const k=p.broken?0.85:1,cx=p.x*u,cy=p.y*u,rx=p.rx*u*k*1.
   ctx.restore()}
 // 文字のうしろに半透明の帯を敷いて、敵の絵と重なっても読めるようにする
 function gtxt(t,x,y){const c=ctx.fillStyle,w=ctx.measureText(t).width;ctx.save();ctx.shadowBlur=0;ctx.fillStyle='rgba(10,6,3,0.55)';ctx.beginPath();ctx.roundRect(x-w/2-8,y-14,w+16,19,8);ctx.fill();ctx.restore();ctx.fillStyle=c;ctx.fillText(t,x,y)}
+// 状態は短い札で1段だけ。説明は「ひとこと」として、はじめて起きたときに1つずつ数秒だけ出す（hint）
+function hint(k,t,c='#ffe2ad'){if(TUT)return;const h=RUN||B,set=h.hintSeen||(h.hintSeen={});if(set[k])return;set[k]=1;(B.hints||(B.hints=[])).push({t,c})}
+const HINT_SEC=3.6;
+function drawHint(){const q=B.hints;if(!q||!q.length||B.over||B.state==='broken')return;const h=q[0];if(h.at===undefined)h.at=B.t;const d=B.t-h.at;if(d>HINT_SEC){q.shift();return}
+  ctx.save();ctx.globalAlpha=Math.min(1,d/.25,(HINT_SEC-d)/.5);ctx.textAlign='center';ctx.font="700 14px 'M PLUS 1p'";ctx.fillStyle=h.c;gtxt(h.t,W/2,HUD_TOP+106);ctx.restore()}
 function drawGimmickHUD(){
-  const E=B.E,g=B.g,y=HUD_TOP+112;ctx.textAlign='center';ctx.font="700 13px 'M PLUS 1p'";ctx.save();ctx.shadowColor='rgba(0,0,0,0.9)';ctx.shadowBlur=4;
-  if(E.gimmick==='armor'&&g.armor>0){ctx.fillStyle='#e0d0b8';gtxt(`岩鎧 ${'■'.repeat(g.armor)}${'□'.repeat(g.armorMax-g.armor)}　ダメージ1/5・あと${g.armor}回の体勢崩しで砕ける`,W/2,y)}
-  if(E.gimmick==='storm'){const bw=150;
-    if(g.storm>0){ctx.fillStyle='#dff8ff';gtxt(`雷速モード 残り${Math.ceil(g.storm)}秒 — 雷光が走ったら向きが反対に！`,W/2,y-4);bar(W/2-bw/2,y+2,bw,5,g.storm/STORM_TIME,'#dff8ff')}
-    else{ctx.fillStyle='#9fe8ff';gtxt('雷ゲージ',W/2,y-4);bar(W/2-bw/2,y+2,bw,5,g.charge,'#9fe8ff')}}
-  if(E.gimmick==='orbs'){ctx.fillStyle='#e8ff90';gtxt(B.state==='orbs'?`鱗粉の玉 ${B.orbPop}/${ORB_N} 撃ち落とし`:'鱗粉の玉が出たら素早く撃ち落とせ',W/2,y)}
-  if(E.gimmick==='cold'){ctx.fillStyle=B.g.blizzard?'#ffffff':'#bff4ff';gtxt(`${B.g.blizzard?'❄ 吹雪':'❄ 寒さ'} — ${COLD_EVERY}秒ごとに HP -${Math.round(coldDmg()*10)/10}（あと${Math.max(0,COLD_EVERY-(B.g.coldT||0)).toFixed(1)}秒）`,W/2,y)}
-  {const hz=hazard();if(hz){ctx.fillStyle=hz.c;ctx.font="700 12px 'M PLUS 1p'";gtxt(`${hz.name}に注意（回避でのみ避けられる）`,W/2,y+24)}}
-  if(E.gimmick==='curse'){const core=B.parts.find(p=>p.id==='core');const t=[];if(!core.broken)t.push('冥核が再生中（破壊で停止）');if(g.phase2)t.push('第二形態');if(g.curse>0)t.push('反転の呪い（紫の輪は逆へ）');
-    ctx.fillStyle=g.curse>0?'#e090ff':'#ff9ab0';gtxt(t.join('　'),W/2,y)}
-  ctx.restore();
+  const E=B.E,g=B.g,y=HUD_TOP+82,L=[];   // L：[文字, 色, ゲージ(0〜1、なければ省く)]
+  const hz=hazard();if(hz)hint('hz_'+hz.name,hz.name==='闇の光線'?'闇の光線は、輪が重なったら回避':`${hz.name}は、落ちる瞬間に回避`,hz.c);
+  if(E.gimmick==='armor'&&g.armor>0){L.push([`岩鎧 ${'■'.repeat(g.armor)}${'□'.repeat(g.armorMax-g.armor)}`,'#e0d0b8']);hint('armor','岩鎧は、崩すたびにひびが入る','#e0d0b8')}
+  if(E.gimmick==='storm'){if(g.storm>0){L.push(['雷速','#dff8ff',g.storm/STORM_TIME]);hint('storm','雷光が走ったら、向きが反対になる','#dff8ff')}else L.push(['雷','#9fe8ff',g.charge])}
+  if(E.gimmick==='orbs'&&B.state==='orbs')L.push([`玉 ${B.orbPop}/${ORB_N}`,'#e8ff90']);
+  if(E.gimmick==='cold'){L.push(g.blizzard?['❄ 吹雪','#ffffff']:['❄ 寒さ','#bff4ff']);hint('cold','寒さで、体力が少しずつ減る','#bff4ff');if(g.blizzard)hint('bliz','吹雪の間は、体力の減りが速い','#ffffff')}
+  if(E.gimmick==='curse'){const core=B.parts.find(p=>p.id==='core');if(!core.broken){L.push(['冥核 再生中','#ff9ab0']);hint('core','冥核を壊すと、再生が止まる','#ff9ab0')}if(g.curse>0)L.push(['反転の呪い','#e090ff'])}
+  drawHint();if(!L.length)return;
+  ctx.save();ctx.font="700 12px 'M PLUS 1p'";const G=52,wd=L.map(l=>ctx.measureText(l[0]).width+16+(l[2]===undefined?0:G)),sum=wd.reduce((a,b)=>a+b,0)+6*(L.length-1);let x=W/2-sum/2;
+  L.forEach(([t,c,k],i)=>{ctx.fillStyle='rgba(10,6,3,.62)';ctx.beginPath();ctx.roundRect(x,y-14,wd[i],20,10);ctx.fill();ctx.textAlign='left';ctx.fillStyle=c;ctx.fillText(t,x+8,y);
+    if(k!==undefined){const gx=x+wd[i]-G;ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(gx,y-7,G-10,5);ctx.fillStyle=c;ctx.fillRect(gx,y-7,(G-10)*Math.max(0,Math.min(1,k)),5)}x+=wd[i]+6});ctx.restore();
 }
 const b_name=()=>B.E.breath.name;
 function warnIcon(x,y,sz,col){ctx.save();ctx.fillStyle=col;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-sz*0.45);ctx.lineTo(x+sz*0.48,y+sz*0.38);ctx.lineTo(x-sz*0.48,y+sz*0.38);ctx.closePath();ctx.fill();ctx.stroke();
@@ -3092,20 +3096,20 @@ function drawHUD(){
   // 敵の名前と体力
   hudText(E.name,W/2,T+18,"400 17px 'Reggae One','M PLUS 1p'",'#ffe2ad');
   bar(bx,T+26,bw,12,B.hp/B.maxHp,'#d8402a');
-  if(B.counterT>0&&B.state!=='broken'){hudText('カウンター！ こすって攻撃',W/2,H*0.6,"400 18px 'Reggae One','M PLUS 1p'",'#7fffe0');const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.7);g.addColorStop(0,'rgba(80,255,220,0)');g.addColorStop(1,`rgba(80,255,220,${0.25*B.counterT/COUNTER_TIME})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
-  if(B.state==='broken'){bar(bx,T+44,bw,10,B.brokenT/B.brokenMax,'#ffcc3a');hudText('体勢崩し中！ 部位を押したまま こすって攻撃',W/2,T+76,"400 16px 'Reggae One','M PLUS 1p'",'#ffd04a')}
+  if(B.counterT>0&&B.state!=='broken'){hudText('カウンター！',W/2,H*0.6,"400 18px 'Reggae One','M PLUS 1p'",'#7fffe0');const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.3,W/2,H/2,Math.max(W,H)*0.7);g.addColorStop(0,'rgba(80,255,220,0)');g.addColorStop(1,`rgba(80,255,220,${0.25*B.counterT/COUNTER_TIME})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
+  if(B.state==='broken'){bar(bx,T+44,bw,10,B.brokenT/B.brokenMax,'#ffcc3a');if(!B.rubbed)hudText('敵をこすって攻撃！',W/2,T+78,"400 18px 'Reggae One','M PLUS 1p'",'#ffd04a')}   // 1回でも攻撃したら消える
   else{const n=needNow(),pw2=Math.min(bw*0.72,320),px=W/2-pw2/2,py=T+46;
     bar(px,py,pw2,11,Math.min(1,B.posture/n),'#9fe0ff');
     ctx.strokeStyle='rgba(0,0,0,0.55)';ctx.lineWidth=1;for(let v=PT*(CO?CO.n:1);v<n;v+=PT*(CO?CO.n:1)){const x=px+pw2*v/n;ctx.beginPath();ctx.moveTo(x,py);ctx.lineTo(x,py+11);ctx.stroke()}
-    hudText('体勢',px-8,py+11,"700 13px 'M PLUS 1p'",'#e0cba8','right');hudText(`${Math.round(B.posture)}/${n}`,px+pw2+8,py+11,"700 13px 'M PLUS 1p'",'#e8f6ff','left');
-    if(needLv()<E.need[1]){const left=E.needEvery-(B.t%E.needEvery);hudText(`${Math.ceil(left)}秒後に必要ポイント+${PT*(CO?CO.n:1)}（最大${PT*E.need[1]*(CO?CO.n:1)}）`,W/2,py+30,"700 12px 'M PLUS 1p'",'#c8b490')}
-    if(B.bonus>0)hudText(`崩し時間 +${B.bonus.toFixed(1)}秒`,W/2,py+47,"700 13px 'M PLUS 1p'",'#fff27a')}
+    hudText('体勢',px-8,py+11,"700 13px 'M PLUS 1p'",'#e0cba8','right');if(B.bonus>0)hudText(`+${B.bonus.toFixed(1)}秒`,px+pw2+8,py+11,"700 13px 'M PLUS 1p'",'#fff27a','left');   // PERFECT でのびた崩し時間
+    // ゲージの下の細い線：いっぱいになると敵が警戒を強めて、必要な量がふえる
+    if(!TUT&&needLv()<E.need[1]){ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(px,py+15,pw2,3);ctx.fillStyle='#d89a5a';ctx.fillRect(px,py+15,pw2*(B.t%E.needEvery)/E.needEvery,3)}}
   // 自分の体力（左下）
   const pw=Math.min(W*0.42,260),hy=H-40,hp=`HP ${Math.ceil(B.php)} / ${B.pmax}`;
   hudText(hp,12,hy-6,"400 15px 'Reggae One','M PLUS 1p'",'#f0e0c4','left');
   const psn=B.poison&&B.poison.length;bar(12,hy,pw,12,B.php/B.pmax,psn?'#a0e030':B.php/B.pmax<0.3?'#ff5a4a':'#5ad06a');
-  if(psn){const tot=B.poison.reduce((a,p)=>a+p.dps*p.left,0),lft=Math.max(...B.poison.map(p=>p.left));ctx.font="400 15px 'Reggae One','M PLUS 1p'";
-    hudText(`☠ 毒×${B.poison.length} あと${Math.ceil(lft)}秒で -${Math.round(tot)}`,12+ctx.measureText(hp).width+18,hy-6,"400 13px 'Reggae One','M PLUS 1p'",'#b0ff40','left');
+  if(psn){const tot=B.poison.reduce((a,p)=>a+p.dps*p.left,0);ctx.font="400 15px 'Reggae One','M PLUS 1p'";
+    hudText(`☠ 毒 -${Math.round(tot)}`,12+ctx.measureText(hp).width+18,hy-6,"400 13px 'Reggae One','M PLUS 1p'",'#b0ff40','left');
     const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.max(W,H)*0.75);g.addColorStop(0,'rgba(120,200,0,0)');g.addColorStop(1,`rgba(110,190,0,${Math.min(0.35,0.12*B.poison.length)})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
   ctx.restore();
 }
@@ -3170,7 +3174,7 @@ const ORB_CD=[7,9],ORB_FIRST=3;   // 鱗粉の玉が出る間隔（秒）／戦�
 const POISON_PER=0.1,POISON_TIME=8;
 const ORB_N=7,ORB_LIFE=1.6,ORB_GAP=0.14,ORB_R=26;   // 玉の数／1個が破裂するまでの秒数／出現の間隔／半径
 function spawnOrbs(){B.state='orbs';B.orbs=[];B.orbHit=0;B.orbPop=0;sfx('orbSpawn');
-  float('鱗粉の玉！ タップ／スワイプで撃ち落とせ',W/2,H*0.3,'#e8ff90',24,1.6);
+  float('玉を撃ち落とせ！',W/2,H*0.3,'#e8ff90',24,1.6);
   for(let i=0;i<ORB_N;i++){let x,y,k=0;
     do{x=rand(50,W-50);y=rand(120,H-170);k++}while(k<40&&B.orbs.some(o=>Math.hypot(o.x-x,o.y-y)<Math.min(110,W*0.18)));
     B.orbs.push({x,y,t:-i*ORB_GAP,done:false,popped:false})}}
@@ -3181,7 +3185,7 @@ function updateOrbs(dt){let left=0;
     if(o.t>=ORB_LIFE){o.done=true;B.orbHit++;sfx('orbBoom');sfx('poison');burst(o.x,o.y,'#b0ff40',26,420,true);B.hurt=0.3;B.shake=Math.max(B.shake,8);
       B.poison.push({dps:B.pmax*POISON_PER/POISON_TIME,left:POISON_TIME});float('毒！',o.x,o.y,'#b0ff40',26,0.9)}}
   if(left===0){B.g.orbCD=rand(ORB_CD[0],ORB_CD[1]);
-    if(B.orbPop===ORB_N){B.posture+=PT;sfx('bonus');float(`全部撃ち落とした！ 体勢+${PT}`,W/2,H*0.26,'#e8ff90',26,1.4)}
+    if(B.orbPop===ORB_N){B.posture+=PT;sfx('bonus');float('全部撃ち落とした！',W/2,H*0.26,'#e8ff90',26,1.4)}
     else float(`${B.orbPop}/${ORB_N}個 撃ち落とした`,W/2,H*0.26,'#cdb89a',20,1.2);
     if(canBreak())enterBroken();else{B.state='recover';B.timer=0.6}}}
 function drawOrbs(){if(!B.orbs||!B.orbs.length)return;
@@ -3250,7 +3254,7 @@ function drawHazards(){if(!B.hz||!B.hz.length)return;const hz=hazard();if(!hz)re
       ctx.restore()}
     if(!fall)warnIcon(ic.x+46,top-20,26+3*Math.sin(B.t*20),inWin?'#ff4af0':hz.c)}
   const live=B.hz.filter(i=>!i.landed&&i.t>=0);
-  if(live.length)label(`⚠ ${hz.name}！ 落ちる瞬間に回避`,dodgeWin()>=Math.min(...live.map(i=>i.w-i.t))?'#ff4af0':hz.c,H*0.4)}
+  if(live.length)label(`⚠ ${hz.name}！`,dodgeWin()>=Math.min(...live.map(i=>i.w-i.t))?'#ff4af0':hz.c,H*0.4)}
 // ★4 寒さの画面効果：受付が短くなるほど画面のふちが白く凍る。吹雪中は雪が横に流れる
 function drawCold(){if(!B||B.E.gimmick!=='cold'||B.dying)return;const k=(B.g.blizzard?0.32:0.12)+Math.max(0,(B.g.coldFlash||0))*0.5;
   const big=Math.hypot(W,H)/2,g=ctx.createRadialGradient(W/2,H/2,big*(0.95-k*0.9),W/2,H/2,big*1.05);
@@ -3271,24 +3275,24 @@ function gimmicks(dt){
         else if(r<tri+dbl){spawnHazard(0.8);float(`${hz.name}が2連続！`,W/2,H*0.3,hz.c,22,1.2)}
         g.hzCD=hzEvery()*rand(0.8,1.2)}}}
   if(E.gimmick==='cold'&&!g.blizzard&&B.hp<=B.maxHp*0.5){g.blizzard=true;sfx('blizzard');fx.flash={c:'#e8f8ff',life:0.5,max:0.5};B.shake=14;
-    float('吹雪！ さらに凍える',W/2,H*0.28,'#e8f8ff',30,1.8);float(`${COLD_EVERY}秒ごとに HP -${BLIZZARD_DMG}`,W/2,H*0.28+30,'#bff4ff',18,1.8)}
+    float('吹雪！ さらに凍える',W/2,H*0.28,'#e8f8ff',30,1.8);}
   // 寒さのダメージ（COLD_EVERY 秒ごと。ボス撃破後・自分が倒れたあとは減らない）
   if(E.gimmick==='cold'&&!B.over&&!B.down){g.coldFlash=Math.max(0,(g.coldFlash||0)-dt*2);g.coldT=(g.coldT||0)+dt;
     if(g.coldT>=COLD_EVERY){g.coldT-=COLD_EVERY;const d=coldDmg()*cutMul();B.php-=d;g.coldFlash=0.6;sfx('chill');
       float(`❄ -${Math.round(d*10)/10}`,W/2+rand(-30,30),H*0.78,'#bff4ff',g.blizzard?24:18,0.8);
       if(B.php<=0){B.php=0;fallen();return}}}
   if(E.gimmick==='armor'&&!g.armorDone&&(B.hp<=B.maxHp*0.6||g.trig)){g.armorDone=true;g.armor=g.armorMax;
-    sfx('armor');float('岩鎧をまとった！',W/2,H*0.28,'#d8c8b0',30,1.8);float('体勢崩し3回目で砕ける',W/2,H*0.28+30,'#d8c8b0',18,1.8);B.shake=16;burst(B.tf.x,B.tf.y,'#9a8a78',40,500);cancelBreak()}
+    sfx('armor');float('岩鎧をまとった！',W/2,H*0.28,'#d8c8b0',30,1.8);B.shake=16;burst(B.tf.x,B.tf.y,'#9a8a78',40,500);cancelBreak()}
   if(E.gimmick==='storm'){
     // HP50%：崩しを強制解除して、すぐ雷速モード（v17）
     if(!g.half&&(B.hp<=B.maxHp*0.5||g.trig)){g.half=true;g.trig=false;cancelBreak();g.charge=0;g.storm=STORM_TIME;fx.flash={c:'#bff4ff',life:0.45,max:0.45};B.shake=20;
-      sfx('thunder');sfx('roar');float('雷竜が怒り狂った！',W/2,H*0.26,'#bff4ff',30,1.8);float('雷速モード！ 雷光が走ったら向きが反対に',W/2,H*0.26+30,'#bff4ff',16,1.8);burst(B.tf.x,B.tf.y,'#dff8ff',50,560,true)}
+      sfx('thunder');sfx('roar');float('雷竜が怒り狂った！',W/2,H*0.26,'#bff4ff',30,1.8);float('雷速モード！',W/2,H*0.26+34,'#bff4ff',22,1.8);burst(B.tf.x,B.tf.y,'#dff8ff',50,560,true)}
     if(g.storm>0){g.storm-=dt;if(Math.random()<0.6){const t=B.tf;burst(t.x+rand(-1,1)*t.u*0.7,t.y+rand(-1,1)*t.u*0.6,'#dff8ff',1,220,true)}
       if(g.storm<=0){g.storm=0;float('雷速モードが解けた',W/2,H*0.25,'#cdb89a',20,1)}}
     else{const head=B.parts.find(p=>p.id==='head');g.charge=Math.min(1,g.charge+dt/STORM_CHARGE*(head.broken?0.5:1));
       if(g.charge>0.6&&Math.random()<g.charge*0.35){const t=B.tf;burst(t.x+rand(-1,1)*t.u*0.6,t.y+rand(-1,1)*t.u*0.5,'#bff0ff',1,150,true)}
       if(g.charge>=1&&B.state==='idle'){g.charge=0;g.storm=STORM_TIME;fx.flash={c:'#bff4ff',life:0.35,max:0.35};B.roar=0.8;B.shake=12;
-        sfx('thunder');float('雷速モード！',W/2,H*0.26,'#bff4ff',32,1.8);float('雷光が走ったら、攻撃の向きが反対になる',W/2,H*0.26+30,'#bff4ff',16,1.8)}}}
+        sfx('thunder');float('雷速モード！',W/2,H*0.26,'#bff4ff',32,1.8);}}}
   if(E.gimmick==='curse'){
     const core=B.parts.find(p=>p.id==='core');
     if(!core.broken){for(const p of B.parts)if(!p.body&&!p.broken)p.hp=Math.min(p.maxHp,p.hp+p.maxHp*0.004*dt)}
@@ -3297,7 +3301,7 @@ function gimmicks(dt){
     if(!g.phase2&&(B.hp<=B.maxHp*0.5||g.trig)){g.phase2=true;g.trig=false;cancelBreak();B.E={...B.E,glow:'#ff3050',eye:'#ff2030',bg:['#3a1020','#100408']};
       sfx('roar');float('冥王が真の姿を現した！',W/2,H*0.28,'#ff6a8a',30,2);B.shake=22;burst(B.tf.x,B.tf.y,'#ff3050',60,600,true)}
     // 第二形態（HP50%以下）では反転の呪いがずっと続く。攻撃1発ごと（連撃の1発ずつも）に CURSE_RATE の確率で反転攻撃（紫の輪）
-    if(g.phase2&&!(g.curse>0)){g.curse=1;g.curseShow=1.6;sfx('curse');float('反転の呪い！ 紫の輪は逆へはじけ！',W/2,H*0.36,'#d070ff',26,2);fx.flash={c:'#a040ff',life:0.4,max:0.4}}
+    if(g.phase2&&!(g.curse>0)){g.curse=1;g.curseShow=1.6;sfx('curse');float('紫の輪は、逆へはじけ！',W/2,H*0.36,'#d070ff',26,2);fx.flash={c:'#a040ff',life:0.4,max:0.4}}
   }
 }
 function update(dt){
@@ -3330,7 +3334,7 @@ function update(dt){
   if(B.over)return;
   { // 瀕死の鼓動（体力35%未満で、減るほど速く）
     const r=B.down?1:B.php/B.pmax;if(r<0.35&&r>0){B.hb=(B.hb||0)-dt;if(B.hb<=0){sfx('heart');B.hb=60/(70+(0.35-r)*240)}}}
-  const n=needNow();if(!TUT&&n>B.lastNeed){B.lastNeed=n;sfx('warn');float(`敵が警戒を強めた！ 必要ポイント +${PT*(CO?CO.n:1)}`,W/2,H*0.2,'#ff9a6a',20,1.6)}
+  const n=needNow();if(!TUT&&n>B.lastNeed){B.lastNeed=n;sfx('warn');float('敵が警戒を強めた！',W/2,H*0.2,'#ff9a6a',20,1.6)}
   gimmicks(dt);if(B.over)return;
   if(B.epoison.length){ // ボス武器の毒：敵に1秒ごとダメージ
     for(const p of B.epoison){p.next-=dt;if(p.next<=0&&p.ticks>0){p.next+=1;p.ticks--;const d=Math.max(1,Math.round(pctHp()*G_POISON_PCT*(B.g.armor>0?0.2:1)));B.hp-=d;guardPhase();
